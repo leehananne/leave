@@ -1,0 +1,1 @@
+Original doodles drawn for Leave to sit beside Doodle Icons. Single ink: black strokes (about 7px on a 160×160 grid, round caps and joins), no fills. Render as a CSS mask over `var(--ink)` (see the Doodle component). Characters (traveller, planner) are for empty states and onboarding. The objects can also be stamp motifs at md and lg sizes.

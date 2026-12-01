@@ -1,0 +1,42 @@
+import type { Metadata, Viewport } from "next";
+import { Geist, Instrument_Serif } from "next/font/google";
+import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
+import { AppShell } from "@/components/shell/AppShell";
+import "@/styles/leave/tokens.css";
+import "@/styles/leave/bundle.css";
+import "./app.css";
+
+const geist = Geist({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-geist" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument" });
+
+export const metadata: Metadata = {
+  title: "Leave",
+  description: "Leave Singapore on the fewest leave days: the three best date windows per trip, by fare, leave and season.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Leave", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f1ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#111110" },
+  ],
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en-SG" className={`${geist.variable} ${serif.variable}`} data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
+      <body>
+        <SettingsProvider>
+          <AppShell>{children}</AppShell>
+        </SettingsProvider>
+      </body>
+    </html>
+  );
+}

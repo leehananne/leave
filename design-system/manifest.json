@@ -1,0 +1,849 @@
+{
+  "manifestVersion": 3,
+  "name": "Leave",
+  "namespace": "SeeDaWerld",
+  "files": [
+    "assets/Doodles/README.md",
+    "assets/Doodles/library.json",
+    "assets/Travel doodles/README.md",
+    "components/ActivitySticker/README.md",
+    "components/AirlineChip/README.md",
+    "components/ArchetypeBadge/README.md",
+    "components/Banner/README.md",
+    "components/BookingSignal/README.md",
+    "components/Button/README.md",
+    "components/ChatThread/README.md",
+    "components/Chip/README.md",
+    "components/ComparisonTable/README.md",
+    "components/DestinationStamp/README.md",
+    "components/Doodle/README.md",
+    "components/EmptyState/README.md",
+    "components/HeatStrip/README.md",
+    "components/KeyStats/README.md",
+    "components/LeaveMeter/README.md",
+    "components/PriceCell/README.md",
+    "components/RankSeal/README.md",
+    "components/ScoreBreakdown/README.md",
+    "components/SeasonIndicator/README.md",
+    "components/SegmentedControl/README.md",
+    "components/Sheet/README.md",
+    "components/Skeleton/README.md",
+    "components/Slider/README.md",
+    "components/SourcePopover/README.md",
+    "components/Sparkline/README.md",
+    "components/Switch/README.md",
+    "components/TabBar/README.md",
+    "components/TextField/README.md",
+    "components/TitleTabs/README.md",
+    "components/Toast/README.md",
+    "components/TopBar/README.md",
+    "components/TripCard/README.md",
+    "components/TripSummaryCard/README.md",
+    "components/WindowCard/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "ActivitySticker",
+      "group": "Stickers",
+      "summary": "An arch-shaped sticker (round top, radius-md bottom) naming what the trip is for."
+    },
+    {
+      "name": "AirlineChip",
+      "group": "Data",
+      "summary": "An airline as a 32px IATA monogram plus name, with a route summary and flags."
+    },
+    {
+      "name": "ArchetypeBadge",
+      "group": "Data",
+      "summary": "Outline pills that say why a window earned its place."
+    },
+    {
+      "name": "Banner",
+      "group": "Feedback",
+      "summary": "An inline message at the top of a card or screen for stale data, errors and explanations."
+    },
+    {
+      "name": "BookingSignal",
+      "group": "Data",
+      "summary": "A pill that answers \"Is this a good price, or should I wait?\"."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Pill-shaped actions: one primary per view, an accent orb for Add trip, and round icon buttons."
+    },
+    {
+      "name": "ChatThread",
+      "group": "Chat",
+      "summary": "The intake chat: bubbles, suggested replies, a typing indicator and a glass composer."
+    },
+    {
+      "name": "Chip",
+      "group": "Actions",
+      "summary": "Small 28px pills for attributes, public holidays, flags and removable values."
+    },
+    {
+      "name": "ComparisonTable",
+      "group": "Trip",
+      "summary": "The hero of trip detail: a real with three window columns and attribute rows."
+    },
+    {
+      "name": "DestinationStamp",
+      "group": "Stickers",
+      "summary": "The visual identity of a destination: a perforated postage-stamp frame with an inner ink rule, local-script name, activity motif, country name and airport code…"
+    },
+    {
+      "name": "Doodle",
+      "group": "Stickers",
+      "summary": "The hand-drawn illustration layer: loose black-ink doodles for empty states, onboarding, the chat welcome and other spaces that would otherwise be empty."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Feedback",
+      "summary": "The empty state: a small sticker composition, a serif title (display-l), one sentence and one action."
+    },
+    {
+      "name": "HeatStrip",
+      "group": "Data",
+      "summary": "One cell per departure day across the trip's date range, coloured by the effective cost of the best window starting that day."
+    },
+    {
+      "name": "KeyStats",
+      "group": "Data",
+      "summary": "The three numbers a person decides on, always shown together as big tiles: Price, Days off (how long you're away) and Leave (annual leave it costs)."
+    },
+    {
+      "name": "LeaveMeter",
+      "group": "Data",
+      "summary": "What a window costs in annual leave."
+    },
+    {
+      "name": "PriceCell",
+      "group": "Data",
+      "summary": "A fare with how far to trust it."
+    },
+    {
+      "name": "RankSeal",
+      "group": "Stickers",
+      "summary": "A circular seal with a double ring, rotated −8°, showing a window's rank in the serif italic (\"No.1\")."
+    },
+    {
+      "name": "ScoreBreakdown",
+      "group": "Data",
+      "summary": "The effective cost of a window (D-002) as a stacked bar plus a keyed list, in dollars."
+    },
+    {
+      "name": "SeasonIndicator",
+      "group": "Data",
+      "summary": "Season fit S (0–1) shown as five pill steps in viz-season, with the score and a short rationale."
+    },
+    {
+      "name": "SegmentedControl",
+      "group": "Navigation",
+      "summary": "A row of 36px pills where one is selected."
+    },
+    {
+      "name": "Sheet",
+      "group": "Overlays",
+      "summary": "A modal bottom sheet on mobile and a side panel (sdw-panel) on desktop."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Feedback",
+      "summary": "The loading state: surface-sunken blocks the shape of the content they stand in for, pulsing gently (no shimmer)."
+    },
+    {
+      "name": "Slider",
+      "group": "Inputs",
+      "summary": "A range input for the ranking weights, with a live value in tabular numerals."
+    },
+    {
+      "name": "SourcePopover",
+      "group": "Overlays",
+      "summary": "The explainability layer: any number can be tapped to show where it came from."
+    },
+    {
+      "name": "Sparkline",
+      "group": "Data",
+      "summary": "A 140×36 line of a window's daily price snapshots over 30 days, with the 30-day change as a caption."
+    },
+    {
+      "name": "Switch",
+      "group": "Inputs",
+      "summary": "A binary setting that applies immediately, with no Save button."
+    },
+    {
+      "name": "TabBar",
+      "group": "Navigation",
+      "summary": "The mobile primary navigation: a floating liquid-glass pill, 16px above the safe area, with 52px circular items."
+    },
+    {
+      "name": "TextField",
+      "group": "Inputs",
+      "summary": "48px fields with radius-md, a line-strong border and a visible label above."
+    },
+    {
+      "name": "TitleTabs",
+      "group": "Navigation",
+      "summary": "Screen-level tabs set in the display serif (display-m), with a small count in superscript."
+    },
+    {
+      "name": "Toast",
+      "group": "Feedback",
+      "summary": "A short surface-inverse pill confirming an action, optionally with one Undo."
+    },
+    {
+      "name": "TopBar",
+      "group": "Navigation",
+      "summary": "A quiet 44px text bar with ink-muted links at the edges, then a serif screen title below."
+    },
+    {
+      "name": "TripCard",
+      "group": "Trip",
+      "summary": "A trip on Home, as a link to its detail screen."
+    },
+    {
+      "name": "TripSummaryCard",
+      "group": "Chat",
+      "summary": "The structured trip record the chat produced, shown for review before it's saved (R1)."
+    },
+    {
+      "name": "WindowCard",
+      "group": "Trip",
+      "summary": "One ranked window as a card: the mobile form of a ComparisonTable column."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Travel doodles",
+      "order": [
+        "traveller.svg",
+        "planner.svg",
+        "passport.svg",
+        "boarding-pass.svg",
+        "stamp.svg",
+        "postmark.svg",
+        "mountain.svg",
+        "leaf.svg",
+        "waves.svg",
+        "footprints.svg",
+        "sun-umbrella.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Travel doodles/traveller.svg",
+          "id": "6ee7dedc0bc2df813b8e2bc317d158f6"
+        },
+        {
+          "path": "assets/Travel doodles/planner.svg",
+          "id": "63224546c5006420f7bbe833c91d7854"
+        },
+        {
+          "path": "assets/Travel doodles/passport.svg",
+          "id": "3080ea28050711e95aa11b21f8bbaf08"
+        },
+        {
+          "path": "assets/Travel doodles/boarding-pass.svg",
+          "id": "7d8b06e5dce449b60d4aa56ef5d42be3"
+        },
+        {
+          "path": "assets/Travel doodles/stamp.svg",
+          "id": "ca09949fdfd4f76e222db9858886a90a"
+        },
+        {
+          "path": "assets/Travel doodles/postmark.svg",
+          "id": "470df253a90c9031532fd8c4b365c46e"
+        },
+        {
+          "path": "assets/Travel doodles/mountain.svg",
+          "id": "97a6b4ae22f1e24e9b47a46242194641"
+        },
+        {
+          "path": "assets/Travel doodles/leaf.svg",
+          "id": "cd86be2be74d3fcfe484169eb9ee695b"
+        },
+        {
+          "path": "assets/Travel doodles/waves.svg",
+          "id": "432ff2d1fddfff476d76f26791a08e7c"
+        },
+        {
+          "path": "assets/Travel doodles/footprints.svg",
+          "id": "18983323af4a06e611d46235cb9f7bb4"
+        },
+        {
+          "path": "assets/Travel doodles/sun-umbrella.svg",
+          "id": "2f49b74c9b0be0f1aacf2d6afa367510"
+        }
+      ]
+    },
+    {
+      "name": "Doodles",
+      "tile": "s",
+      "order": [
+        "plane.svg",
+        "suitcase.svg",
+        "globe.svg",
+        "map.svg",
+        "location-pin.svg",
+        "calendar.svg",
+        "clock.svg",
+        "sun.svg",
+        "tree.svg",
+        "tree-2.svg",
+        "navigation.svg",
+        "search.svg",
+        "heart.svg",
+        "star.svg",
+        "bookmark.svg",
+        "gift.svg",
+        "bell.svg",
+        "flag.svg",
+        "tick.svg",
+        "message.svg",
+        "trophy.svg",
+        "bulb.svg",
+        "magic-wand.svg",
+        "home.svg",
+        "camera.svg",
+        "balloon.svg",
+        "sunny.svg",
+        "cloudy-day.svg",
+        "rain-light.svg",
+        "snow.svg",
+        "snowman.svg",
+        "bus.svg",
+        "ship.svg",
+        "hot-air-balloon.svg",
+        "coffee-cup.svg",
+        "piggy-bank.svg",
+        "wallet.svg",
+        "saving.svg",
+        "trend-down.svg",
+        "cutlery.svg",
+        "ice-cream.svg",
+        "happy-emoji.svg",
+        "confused-emoji.svg",
+        "wave-right.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Doodles/plane.svg",
+          "id": "70376b75af88aeb2101df81c64c7659f"
+        },
+        {
+          "path": "assets/Doodles/suitcase.svg",
+          "id": "d182c47c382c0e57ee92538a3e1f90be"
+        },
+        {
+          "path": "assets/Doodles/globe.svg",
+          "id": "7c2259db2f47b46fe8d7ae6dcae0277d"
+        },
+        {
+          "path": "assets/Doodles/map.svg",
+          "id": "479c37116f9940fc49f8940cab9d2356"
+        },
+        {
+          "path": "assets/Doodles/location-pin.svg",
+          "id": "c968e894260e444907cbc65f31150a0e"
+        },
+        {
+          "path": "assets/Doodles/calendar.svg",
+          "id": "c22a6a571231bd1cc329bcc39c950d67"
+        },
+        {
+          "path": "assets/Doodles/clock.svg",
+          "id": "301634276b7113066b18571cca1bf5d3"
+        },
+        {
+          "path": "assets/Doodles/sun.svg",
+          "id": "3c9be7b0b8680b7437bbaa11a4c11039"
+        },
+        {
+          "path": "assets/Doodles/tree.svg",
+          "id": "49210647a48a190760c0dda44057642b"
+        },
+        {
+          "path": "assets/Doodles/tree-2.svg",
+          "id": "18f1f1ed2ada825225df62adf07e0cb1"
+        },
+        {
+          "path": "assets/Doodles/navigation.svg",
+          "id": "5168bd8d9b10ac546bd73e4add410b76"
+        },
+        {
+          "path": "assets/Doodles/search.svg",
+          "id": "1e8acb1d79aa95a6390a2d9b45ce7e71"
+        },
+        {
+          "path": "assets/Doodles/heart.svg",
+          "id": "0cc726fece638ef7996f3004d3af061a"
+        },
+        {
+          "path": "assets/Doodles/star.svg",
+          "id": "6e9331204c6b4c7ccf628456f398010b"
+        },
+        {
+          "path": "assets/Doodles/bookmark.svg",
+          "id": "2305ee32c2199ab07ff9aed5d92ba543"
+        },
+        {
+          "path": "assets/Doodles/gift.svg",
+          "id": "779cb0b5aeff61af10aaabe570afa57c"
+        },
+        {
+          "path": "assets/Doodles/bell.svg",
+          "id": "11140d9e4bce7ed86859d2c5c10e5c30"
+        },
+        {
+          "path": "assets/Doodles/flag.svg",
+          "id": "02ef97404261f811de2d703ae041e00d"
+        },
+        {
+          "path": "assets/Doodles/tick.svg",
+          "id": "963f660c3247f4e9f023900609c54758"
+        },
+        {
+          "path": "assets/Doodles/message.svg",
+          "id": "cd2d65ec88f7d09ec0859937b64d785e"
+        },
+        {
+          "path": "assets/Doodles/trophy.svg",
+          "id": "2384e4143008f6390c8fc9cc4d0a00c0"
+        },
+        {
+          "path": "assets/Doodles/bulb.svg",
+          "id": "d0c2a1b9570a6b43afd6b4e6ee82e208"
+        },
+        {
+          "path": "assets/Doodles/magic-wand.svg",
+          "id": "8444b0ed7cb1f585feb2636db281599a"
+        },
+        {
+          "path": "assets/Doodles/home.svg",
+          "id": "7d4422228dd135e835c7a2af66e6c815"
+        },
+        {
+          "path": "assets/Doodles/camera.svg",
+          "id": "6327d7ae9f6a7681ea0831772d1a5e44"
+        },
+        {
+          "path": "assets/Doodles/balloon.svg",
+          "id": "d98d78a01668f8683df491ba04abf417"
+        },
+        {
+          "path": "assets/Doodles/sunny.svg",
+          "id": "61f266973177d9c7f5313dfbd4c5ab73"
+        },
+        {
+          "path": "assets/Doodles/cloudy-day.svg",
+          "id": "aeb552999edb198553f8e8bbf1de03a6"
+        },
+        {
+          "path": "assets/Doodles/rain-light.svg",
+          "id": "11f17bec955f2b2c9701e6497b3cc658"
+        },
+        {
+          "path": "assets/Doodles/snow.svg",
+          "id": "c284bf62540ed5651e87a3fd5b415523"
+        },
+        {
+          "path": "assets/Doodles/snowman.svg",
+          "id": "e6766e4403adcc0b32cda565d01d2d9f"
+        },
+        {
+          "path": "assets/Doodles/bus.svg",
+          "id": "c1a3f0c1fcbab2f737805fb322cee494"
+        },
+        {
+          "path": "assets/Doodles/ship.svg",
+          "id": "1f12c064dff149fbb8bdcd849004871c"
+        },
+        {
+          "path": "assets/Doodles/hot-air-balloon.svg",
+          "id": "b2367a871740a24ea3ebe57076cffeb1"
+        },
+        {
+          "path": "assets/Doodles/coffee-cup.svg",
+          "id": "d7240d3b14757f793c9cc0c93777bc66"
+        },
+        {
+          "path": "assets/Doodles/piggy-bank.svg",
+          "id": "f866f820c082ed99a6efe053e33ac159"
+        },
+        {
+          "path": "assets/Doodles/wallet.svg",
+          "id": "723a3bda7549dc9dfa38796a0636aa29"
+        },
+        {
+          "path": "assets/Doodles/saving.svg",
+          "id": "aeacc9fb2e579be8e406ce1b6cbf571f"
+        },
+        {
+          "path": "assets/Doodles/trend-down.svg",
+          "id": "00dfc34bd76d0ef3a7749e51e1e9488f"
+        },
+        {
+          "path": "assets/Doodles/cutlery.svg",
+          "id": "6160be162f854a67d41589a5b4e32cbc"
+        },
+        {
+          "path": "assets/Doodles/ice-cream.svg",
+          "id": "8a89cdf03de5601ce3625c3bc0a0c3c8"
+        },
+        {
+          "path": "assets/Doodles/happy-emoji.svg",
+          "id": "10cab9adc7e651f742deb9e7cc412d52"
+        },
+        {
+          "path": "assets/Doodles/confused-emoji.svg",
+          "id": "1d9fecf9f6428ef5c1e3e8954671010f"
+        },
+        {
+          "path": "assets/Doodles/wave-right.svg",
+          "id": "1e019ec36c96f13687509fa0ba2f634f"
+        }
+      ]
+    },
+    {
+      "name": "Other"
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Doodles/balloon.svg": {
+        "store": "blob",
+        "id": "d98d78a01668f8683df491ba04abf417",
+        "bytes": 2315,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/bell.svg": {
+        "store": "blob",
+        "id": "11140d9e4bce7ed86859d2c5c10e5c30",
+        "bytes": 2566,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/bookmark.svg": {
+        "store": "blob",
+        "id": "2305ee32c2199ab07ff9aed5d92ba543",
+        "bytes": 1833,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/bulb.svg": {
+        "store": "blob",
+        "id": "d0c2a1b9570a6b43afd6b4e6ee82e208",
+        "bytes": 4680,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/bus.svg": {
+        "store": "blob",
+        "id": "c1a3f0c1fcbab2f737805fb322cee494",
+        "bytes": 7248,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/calendar.svg": {
+        "store": "blob",
+        "id": "c22a6a571231bd1cc329bcc39c950d67",
+        "bytes": 6361,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/camera.svg": {
+        "store": "blob",
+        "id": "6327d7ae9f6a7681ea0831772d1a5e44",
+        "bytes": 5433,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/clock.svg": {
+        "store": "blob",
+        "id": "301634276b7113066b18571cca1bf5d3",
+        "bytes": 2617,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/cloudy-day.svg": {
+        "store": "blob",
+        "id": "aeb552999edb198553f8e8bbf1de03a6",
+        "bytes": 4550,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/coffee-cup.svg": {
+        "store": "blob",
+        "id": "d7240d3b14757f793c9cc0c93777bc66",
+        "bytes": 4575,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/confused-emoji.svg": {
+        "store": "blob",
+        "id": "1d9fecf9f6428ef5c1e3e8954671010f",
+        "bytes": 3079,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/cutlery.svg": {
+        "store": "blob",
+        "id": "6160be162f854a67d41589a5b4e32cbc",
+        "bytes": 4919,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/flag.svg": {
+        "store": "blob",
+        "id": "02ef97404261f811de2d703ae041e00d",
+        "bytes": 2340,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/gift.svg": {
+        "store": "blob",
+        "id": "779cb0b5aeff61af10aaabe570afa57c",
+        "bytes": 7143,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/globe.svg": {
+        "store": "blob",
+        "id": "7c2259db2f47b46fe8d7ae6dcae0277d",
+        "bytes": 4767,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/happy-emoji.svg": {
+        "store": "blob",
+        "id": "10cab9adc7e651f742deb9e7cc412d52",
+        "bytes": 3823,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/heart.svg": {
+        "store": "blob",
+        "id": "0cc726fece638ef7996f3004d3af061a",
+        "bytes": 2553,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/home.svg": {
+        "store": "blob",
+        "id": "7d4422228dd135e835c7a2af66e6c815",
+        "bytes": 3630,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/hot-air-balloon.svg": {
+        "store": "blob",
+        "id": "b2367a871740a24ea3ebe57076cffeb1",
+        "bytes": 3258,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/ice-cream.svg": {
+        "store": "blob",
+        "id": "8a89cdf03de5601ce3625c3bc0a0c3c8",
+        "bytes": 2360,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/location-pin.svg": {
+        "store": "blob",
+        "id": "c968e894260e444907cbc65f31150a0e",
+        "bytes": 1802,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/magic-wand.svg": {
+        "store": "blob",
+        "id": "8444b0ed7cb1f585feb2636db281599a",
+        "bytes": 3480,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/map.svg": {
+        "store": "blob",
+        "id": "479c37116f9940fc49f8940cab9d2356",
+        "bytes": 5897,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/message.svg": {
+        "store": "blob",
+        "id": "cd2d65ec88f7d09ec0859937b64d785e",
+        "bytes": 3748,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/navigation.svg": {
+        "store": "blob",
+        "id": "5168bd8d9b10ac546bd73e4add410b76",
+        "bytes": 1677,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/piggy-bank.svg": {
+        "store": "blob",
+        "id": "f866f820c082ed99a6efe053e33ac159",
+        "bytes": 7851,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/plane.svg": {
+        "store": "blob",
+        "id": "70376b75af88aeb2101df81c64c7659f",
+        "bytes": 3128,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/rain-light.svg": {
+        "store": "blob",
+        "id": "11f17bec955f2b2c9701e6497b3cc658",
+        "bytes": 3654,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/saving.svg": {
+        "store": "blob",
+        "id": "aeacc9fb2e579be8e406ce1b6cbf571f",
+        "bytes": 8547,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/search.svg": {
+        "store": "blob",
+        "id": "1e8acb1d79aa95a6390a2d9b45ce7e71",
+        "bytes": 2387,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/ship.svg": {
+        "store": "blob",
+        "id": "1f12c064dff149fbb8bdcd849004871c",
+        "bytes": 4608,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/snow.svg": {
+        "store": "blob",
+        "id": "c284bf62540ed5651e87a3fd5b415523",
+        "bytes": 6760,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/snowman.svg": {
+        "store": "blob",
+        "id": "e6766e4403adcc0b32cda565d01d2d9f",
+        "bytes": 6940,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/star.svg": {
+        "store": "blob",
+        "id": "6e9331204c6b4c7ccf628456f398010b",
+        "bytes": 3472,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/suitcase.svg": {
+        "store": "blob",
+        "id": "d182c47c382c0e57ee92538a3e1f90be",
+        "bytes": 5452,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/sun.svg": {
+        "store": "blob",
+        "id": "3c9be7b0b8680b7437bbaa11a4c11039",
+        "bytes": 6695,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/sunny.svg": {
+        "store": "blob",
+        "id": "61f266973177d9c7f5313dfbd4c5ab73",
+        "bytes": 5954,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/tick.svg": {
+        "store": "blob",
+        "id": "963f660c3247f4e9f023900609c54758",
+        "bytes": 872,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/tree-2.svg": {
+        "store": "blob",
+        "id": "18f1f1ed2ada825225df62adf07e0cb1",
+        "bytes": 5665,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/tree.svg": {
+        "store": "blob",
+        "id": "49210647a48a190760c0dda44057642b",
+        "bytes": 5175,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/trend-down.svg": {
+        "store": "blob",
+        "id": "00dfc34bd76d0ef3a7749e51e1e9488f",
+        "bytes": 2886,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/trophy.svg": {
+        "store": "blob",
+        "id": "2384e4143008f6390c8fc9cc4d0a00c0",
+        "bytes": 3871,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/wallet.svg": {
+        "store": "blob",
+        "id": "723a3bda7549dc9dfa38796a0636aa29",
+        "bytes": 3374,
+        "type": "image/svg+xml"
+      },
+      "assets/Doodles/wave-right.svg": {
+        "store": "blob",
+        "id": "1e019ec36c96f13687509fa0ba2f634f",
+        "bytes": 8497,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/boarding-pass.svg": {
+        "store": "blob",
+        "id": "7d8b06e5dce449b60d4aa56ef5d42be3",
+        "bytes": 1518,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/footprints.svg": {
+        "store": "blob",
+        "id": "18983323af4a06e611d46235cb9f7bb4",
+        "bytes": 1765,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/leaf.svg": {
+        "store": "blob",
+        "id": "cd86be2be74d3fcfe484169eb9ee695b",
+        "bytes": 850,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/mountain.svg": {
+        "store": "blob",
+        "id": "97a6b4ae22f1e24e9b47a46242194641",
+        "bytes": 767,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/passport.svg": {
+        "store": "blob",
+        "id": "3080ea28050711e95aa11b21f8bbaf08",
+        "bytes": 1490,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/planner.svg": {
+        "store": "blob",
+        "id": "63224546c5006420f7bbe833c91d7854",
+        "bytes": 3064,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/postmark.svg": {
+        "store": "blob",
+        "id": "470df253a90c9031532fd8c4b365c46e",
+        "bytes": 1676,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/stamp.svg": {
+        "store": "blob",
+        "id": "ca09949fdfd4f76e222db9858886a90a",
+        "bytes": 3584,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/sun-umbrella.svg": {
+        "store": "blob",
+        "id": "2f49b74c9b0be0f1aacf2d6afa367510",
+        "bytes": 1524,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/traveller.svg": {
+        "store": "blob",
+        "id": "6ee7dedc0bc2df813b8e2bc317d158f6",
+        "bytes": 3149,
+        "type": "image/svg+xml"
+      },
+      "assets/Travel doodles/waves.svg": {
+        "store": "blob",
+        "id": "432ff2d1fddfff476d76f26791a08e7c",
+        "bytes": 1075,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 212904
+  }
+}

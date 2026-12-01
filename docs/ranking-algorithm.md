@@ -1,0 +1,93 @@
+# Ranking algorithm
+
+Deterministic, pure functions; the LLM never ranks. Inputs are stored, so every ranking is reproducible.
+
+## 1. Window enumeration
+
+For a trip with date range `[earliest, latest]` and length set `D` (e.g. {7} or {5,6,7,8}):
+
+```
+windows = { (d, d + n − 1) : d ∈ [earliest, latest − n + 1], n ∈ D }
+```
+Annotate each window with `leave_days`, `days_off`, `holidays_covered` (`domain-rules.md` §2).
+
+Optional pre-filter: drop windows whose `leave_days` exceeds `max_leave` (trip setting).
+
+## 2. Two-stage pricing
+
+1. **Screening (cheap, indicative):** a calendar-style price per departure date for the route (SerpApi Google Flights Calendar engine). Gives `P_screen(w)` for every window.
+2. **Shortlist:** take the top K (default 10) windows by preliminary cost using `P_screen`.
+3. **Detailed pricing:** for the shortlist only, fetch itineraries, apply the allowlist + quality gates, take the cheapest valid itinerary → `P(w)`, plus carriers, stops, duration, `price_level`. Recompute `L(w)` from the itinerary's actual departure time (a weekday departure at or after 19:00 costs no leave — D-009). Screening assumes an evening departure is available, so it gives an optimistic leave count until detailed pricing confirms it.
+4. (P1) **Confirmation:** re-price the final top 3 with a bookable source (Duffel) → `P_confirmed(w)`.
+
+Detailed pricing can show that a cheap screened window has no valid itinerary on allowlisted airlines; it then drops out and the next window is promoted.
+
+## 3. Season fit
+
+`season(dest, month, activity) ∈ [0, 1]`, stored in `season_scores`.
+- Drafted once per (destination, activity) by Claude, which also writes a one-line rationale and flags crowd peaks (e.g. Golden Week late Apr–early May in Japan, Lunar New Year). Crowd peaks reduce the score.
+- Cached; manually overridable; never regenerated silently.
+- Window season fit = mean of the daily score across the window's days (handles windows that straddle months).
+
+## 4. Scoring
+
+Effective cost in SGD, lower is better:
+
+```
+cost(w) = P(w)
+        + λ · L(w)                 # leave day shadow price
+        + μ · (1 − S(w))           # season penalty
+        + ρ · stops(w)             # per-stop penalty
+        + τ · max(0, hours(w) − best_hours)
+```
+
+| Param | Meaning | Default |
+|---|---|---|
+| λ | SGD value of one leave day | 200 |
+| μ | SGD gap between perfect and worst season | 600 |
+| ρ | SGD per extra stop | 80 |
+| τ | SGD per hour above the fastest valid itinerary | 15 |
+
+Defaults are placeholders, tuned after the first few real trips. Because every term is in dollars, explanations stay legible: "#2 is S$180 cheaper but costs one more leave day (S$200), so #1 wins."
+
+**Why a dollar-denominated cost instead of a normalised weighted sum:** the weights have real meaning, rankings don't shift when an outlier enters the candidate set (min–max normalisation does that), and trade-offs read naturally in the UI.
+
+## 5. Pareto filter
+
+Before ranking, drop any window dominated on all of (P, L, 1−S): if another window is ≤ on all three and < on at least one, it's never a sensible choice whatever the weights. The surviving set is what the "see all windows" view emphasises.
+
+## 6. Top-3 selection with diversity
+
+```
+sorted = Pareto survivors ordered by cost ascending
+top = []
+for w in sorted:
+    if all(not overlaps(w, t) and |w.depart − t.depart| ≥ Δ for t in top):
+        top.append(w)
+    if len(top) == 3: break
+```
+Δ default = 7 days. If fewer than 3 survive, relax Δ, then fall back to dominated windows, and label them as such.
+
+**Archetype tags** (for UI badges): for each of the top 3, tag it if it is the best of the shortlist on price ("Cheapest"), leave ("Least leave"), season ("Best season") or efficiency ("Most days off per leave day").
+
+## 7. Booking signal
+- `price_level` from Google Flights insights (low / typical / high), when available.
+- Trend: 7-day and 30-day change of `P(w)` from `fare_snapshots`.
+- Label: **Good price** (low level, or ≥ 10% below the window's 30-day median) · **Typical** · **High — consider waiting**.
+- Staleness: snapshot > 48 h old → shown as stale; screening-only prices are labelled "indicative".
+
+## 8. Worked example (illustrative numbers)
+Trip: 9 days, Japan, food trip (season 0.8 outside crowd peaks), May 2027.
+
+| | W1: 15–23 May | W2: 22–30 May | W3: 1–9 May |
+|---|---|---|---|
+| Price (SGD) | 1,150 | 980 | 1,400 |
+| Leave days | 3 | 5 | 5 (Labour Day falls on Sat) |
+| Season fit | 0.8 | 0.8 | 0.5 (Golden Week crowds) |
+| cost = P + 200L + 600(1−S) | 1,150 + 600 + 120 = **1,870** | 980 + 1,000 + 120 = **2,100** | 1,400 + 1,000 + 300 = **2,700** |
+| Rank | 1 · Least leave | 2 · Cheapest | 3 |
+
+## 9. Testing
+- Property tests: ranking is invariant to the order of the input windows; raising λ never moves a higher-leave window up.
+- Golden tests: fixed snapshots → fixed top 3.
+- Leave test cases from `domain-rules.md` §2.
