@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import {
+  countLeave,
+  itineraryAllowed,
+  enumerateWindows,
+  rank,
+  compare,
+  hueFor,
+  DEFAULT_SETTINGS,
+  fmtRange,
+  type PricedWindow,
+  type Segment,
+} from ".";
+
+describe("leave counting (domain-rules.md §2 test cases)", () => {
+  // These cases assume no evening discount: departure time unknown → full day.
+  const cases: [string, string, number, number][] = [
+    ["2027-05-15", "2027-05-23", 3, 9], // Tue 18, Wed 19, Fri 21
+    ["2027-03-20", "2027-03-28", 4, 9], // 22–25 Mar; 26 is Good Friday
+    ["2027-02-05", "2027-02-08", 1, 4], // Fri 5; Mon 8 is the observed CNY holiday
+    ["2027-08-07", "2027-08-09", 0, 3], // National Day Mon 9
+  ];
+  it.each(cases)("%s → %s costs %d leave, %d days off", (d, r, leave, off) => {
+    const res = countLeave(d, r);
+    expect(res.leaveDays).toBe(leave);
+    expect(res.daysOff).toBe(off);
+  });
+
+  it("weekday departure at or after 19:00 costs no leave (D-009)", () => {
+    expect(countLeave("2027-11-19", "2027-11-25", { departTime: "19:40" }).leaveDays).toBe(4);
+    expect(countLeave("2027-11-19", "2027-11-25", { departTime: "18:59" }).leaveDays).toBe(5);
+    expect(countLeave("2027-11-19", "2027-11-25", { departTime: "19:40", departurePolicy: "full" }).leaveDays).toBe(5);
+    expect(countLeave("2027-11-19", "2027-11-25", { departurePolicy: "half" }).leaveDays).toBe(4.5);
+  });
+
+  it("marks pips: free evening, weekend, leave, holiday", () => {
+    const kinds = countLeave("2027-02-05", "2027-02-08", { departTime: "20:00" }).days.map((d) => d.kind);
+    expect(kinds).toEqual(["free", "holiday", "weekend", "holiday"]);
+  });
+
+  it("Saturday holiday gives a day off only with in_lieu and a chosen date", () => {
+    const base = countLeave("2027-04-26", "2027-05-04").leaveDays; // Labour Day falls on Sat 1 May
+    const lieu = countLeave("2027-04-26", "2027-05-04", { saturdayPolicy: "in_lieu", inLieuDates: ["2027-05-03"] }).leaveDays;
+    expect(base - lieu).toBe(1);
+  });
+
+  it("efficiency divides by max(L, 0.5)", () => {
+    expect(countLeave("2027-08-07", "2027-08-09").efficiency).toBe(6);
+  });
+});
+
+describe("allowlist (domain-rules.md §3)", () => {
+  const seg = (marketing: string, operating: string): Segment => ({
+    from: "SIN", to: "HND", marketing, operating, departs: "", arrives: "",
+  });
+  it("filters on the operating carrier of every segment", () => {
+    const allow = DEFAULT_SETTINGS.allowlist;
+    expect(itineraryAllowed([seg("SQ", "SQ")], allow)).toBe(true);
+    expect(itineraryAllowed([seg("JL", "BA")], allow)).toBe(false); // JL-numbered, BA-operated
+    expect(itineraryAllowed([seg("SQ", "SQ"), seg("SQ", "MU")], allow)).toBe(false);
+    expect(itineraryAllowed([seg("QF", "QF")], [...allow, "QF"])).toBe(false); // hard-excluded
+  });
+});
+
+describe("window enumeration", () => {
+  it("creates every (depart, return) pair for each length", () => {
+    const ws = enumerateWindows("2027-11-01", "2027-11-10", [5, 7]);
+    expect(ws).toHaveLength(6 + 4);
+    expect(ws[0]).toEqual({ depart: "2027-11-01", ret: "2027-11-05" });
+  });
+});
+
+const W = (depart: string, ret: string, price: number, season: number, extra: Partial<PricedWindow> = {}): PricedWindow => ({
+  depart, ret, price, season, seasonNote: "", confidence: "detailed", fetchedAt: "2027-01-01T00:00:00Z",
+  carrier: "SQ", stops: 0, flightMinutes: 420, ...extra,
+});
+
+describe("ranking (ranking-algorithm.md §8 worked example)", () => {
+  const s = { ...DEFAULT_SETTINGS, mu: 600, lambda: 200, departurePolicy: "full" as const };
+  const windows = [W("2027-05-15", "2027-05-23", 1150, 0.8), W("2027-05-22", "2027-05-30", 980, 0.8), W("2027-05-01", "2027-05-09", 1400, 0.5)];
+
+  it("matches the worked costs and order", () => {
+    const r = rank(windows, s);
+    expect(r.all.map((w) => Math.round(w.cost))).toEqual([1870, 2100, 2700]);
+    expect(r.all.map((w) => w.depart)).toEqual(["2027-05-15", "2027-05-22", "2027-05-01"]);
+    expect(r.top[0].archetypes).toEqual(["best", "leave", "season", "value"]);
+  });
+
+  it("keeps overlapping windows out of the top 3 (§6), even in the §8 example", () => {
+    // W1 15–23 May and W2 22–30 May share 22–23 May, so W2 can't sit beside W1.
+    const r = rank(windows, s);
+    expect(r.top.map((w) => w.depart)).toEqual(["2027-05-15", "2027-05-01"]);
+  });
+
+  it("is invariant to input order", () => {
+    const a = rank(windows, s).all.map((w) => w.key);
+    const b = rank([...windows].reverse(), s).all.map((w) => w.key);
+    expect(b).toEqual(a);
+  });
+
+  it("raising λ never moves a higher-leave window up", () => {
+    const pos = (lambda: number) => rank(windows, { ...s, lambda }).all.findIndex((w) => w.depart === "2027-05-22");
+    for (let l = 0; l < 600; l += 50) expect(pos(l + 50)).toBeGreaterThanOrEqual(pos(l));
+  });
+
+  it("explains the gap and the λ that flips it", () => {
+    const r = rank(windows, s);
+    const c = compare(r.all[0], r.all[1], s);
+    expect(Math.round(c.costGap)).toBe(230);
+    expect(c.flipLambda).toBeCloseTo(85); // below S$85 a leave day, the cheaper window wins
+  });
+
+  it("drops Pareto-dominated windows and keeps the top 3 apart", () => {
+    const r = rank([...windows, W("2027-05-16", "2027-05-24", 1500, 0.5)], s);
+    expect(r.all.find((w) => w.depart === "2027-05-16")!.dominated).toBe(true);
+    expect(r.top.map((w) => w.depart)).not.toContain("2027-05-16");
+  });
+});
+
+describe("presentation helpers", () => {
+  it("derives stamp hue from the country code", () => {
+    expect(hueFor("JP")).toBe("sky");
+    expect(hueFor("jp")).toBe(hueFor("JP"));
+  });
+  it("formats ranges per the content rules", () => {
+    expect(fmtRange("2027-11-19", "2027-11-25")).toBe("Fri 19 – Thu 25 Nov");
+    expect(fmtRange("2027-11-26", "2027-12-02")).toBe("Fri 26 Nov – Thu 2 Dec");
+  });
+});

@@ -1,0 +1,271 @@
+/* Leave — generated from tokens.json */
+:root, [data-theme="light"] {
+  --canvas: #f2f1ec; /* Page background behind cards. Warm off-white in light, near-black in dark. */
+  --surface: #ffffff; /* Cards, table, sheets, popovers. The default ground for content. */
+  --surface-sunken: #e9e8e2; /* Wells inside cards: inputs at rest, slider tracks, skeletons, unselected segmented items. */
+  --surface-inverse: #161615; /* Primary buttons, selected tab, user chat bubbles, toasts. Text on it uses on-inverse. */
+  --line: #e1dfd8; /* Decorative hairlines and card dividers only. Never the only boundary of a control. */
+  --line-strong: #8a877f; /* Control borders (inputs, outline chips, switches off). Meets 3:1 on surface and canvas in both themes. */
+  --ink: #161615; /* Body and heading text on canvas, surface and surface-sunken. */
+  --ink-muted: #5c5a55; /* Secondary text: captions, timestamps, row labels, inactive title tabs. 4.5:1 on canvas, surface and surface-sunken. */
+  --ink-subtle: #8a877f; /* Non-text only: disabled icons, placeholder glyphs, decorative rules. Fails 4.5:1 for body text by design. */
+  --on-inverse: #ffffff; /* Text and icons on surface-inverse. */
+  --accent: #c4471d; /* The one accent: rank #1 seal, primary orb (Add trip), selected slider fill. Text on it uses on-accent. */
+  --on-accent: #ffffff; /* Text and icons on accent. */
+  --accent-soft: #fbe4d8; /* Tint behind the #1 window column header and public-holiday pips. */
+  --accent-ink: #a83a14; /* Accent-coloured text and links on canvas, surface and accent-soft. */
+  --focus: #1d5fd1; /* 2px focus ring, offset 2px, on every interactive element. 3:1 on canvas and surface in both themes. */
+  --glass-fill: rgba(255, 255, 255, 0.68); /* Liquid-glass layers: floating tab bar, chat composer, sheet header, chips over imagery. Pair with blur-glass. */
+  --glass-stroke: rgba(255, 255, 255, 0.9); /* 1px inner edge on glass layers so they read against busy content. */
+  --scrim: rgba(17, 17, 16, 0.32); /* Behind modal sheets and the mobile chat sheet. */
+  --good-fg: #17676b; /* Good price, confirmed fare, price falling. Teal (off the red-green axis). Always with an icon and a word. */
+  --good-bg: #d8efed; /* Ground of the Good price pill and confirmed badge. good-fg reads on it. */
+  --typical-fg: #5c5a55; /* Typical price pill text and icon. */
+  --typical-bg: #eceae4; /* Ground of the Typical price pill. */
+  --high-fg: #a8361a; /* High price, price rising. Orange-red. Always with an icon and a word. */
+  --high-bg: #fbe1d6; /* Ground of the High price pill. */
+  --stale-fg: #7a5600; /* Stale data: timestamps older than the refresh window, stale banner text. */
+  --stale-bg: #faefcb; /* Ground of the stale banner and stale badge. */
+  --error-fg: #b0241b; /* Errors: failed refresh, invalid field, unreachable source. */
+  --error-bg: #fbe0dd; /* Ground of error banners and the error field message. */
+  --info-fg: #1d5486; /* Neutral information: indicative-price note, codeshare flag, source popover links. */
+  --info-bg: #ddebf7; /* Ground of info badges (Operated by, Bags extra). */
+  --sticker-paper: #fbf8f1; /* Stamp ground. Stamps keep their paper in dark mode: they are objects, not surfaces. */
+  --sticker-red-fill: #f3c4ba; /* Red sticker fill. */
+  --sticker-red-ink: #9e2419; /* Red stamp ink and text on sticker-red-fill or sticker-paper. */
+  --sticker-tomato-fill: #f4975f; /* Tomato sticker fill. */
+  --sticker-tomato-ink: #4f1c06; /* Tomato stamp ink and text on sticker-tomato-fill or sticker-paper. */
+  --sticker-mustard-fill: #f2c85c; /* Mustard sticker fill. */
+  --sticker-mustard-ink: #4f3903; /* Mustard stamp ink and text on sticker-mustard-fill or sticker-paper. */
+  --sticker-olive-fill: #b3be85; /* Olive sticker fill. */
+  --sticker-olive-ink: #2c3610; /* Olive stamp ink and text on sticker-olive-fill or sticker-paper. */
+  --sticker-sky-fill: #bcd8ee; /* Sky sticker fill. */
+  --sticker-sky-ink: #1b4a73; /* Sky stamp ink and text on sticker-sky-fill or sticker-paper. */
+  --sticker-stone-fill: #d4cdbf; /* Stone sticker fill. */
+  --sticker-stone-ink: #463f33; /* Stone stamp ink and text on sticker-stone-fill or sticker-paper. */
+  --heat-1: #eef4f8; /* Heat-strip step 1: cheapest fifth of windows. */
+  --heat-2: #c3daec; /* Heat-strip step 2. */
+  --heat-3: #86b3d8; /* Heat-strip step 3. */
+  --heat-4: #4581b8; /* Heat-strip step 4. */
+  --heat-5: #1b4a73; /* Heat-strip step 5: most expensive fifth. Single-hue lightness ramp, so it survives colour-blindness and greyscale. */
+  --viz-price: #1b4a73; /* Score breakdown: fare component. */
+  --viz-leave: #c4471d; /* Score breakdown: leave cost (lambda x leave days). */
+  --viz-season: #5f6e2a; /* Score breakdown: season penalty. */
+  --viz-stops: #9a7406; /* Score breakdown: stops penalty. */
+  --viz-duration: #7c7466; /* Score breakdown: duration penalty. */
+  --shadow-none: none; /* Everything resting on canvas: cards, table, stickers. */
+  --shadow-float: 0 8px 24px rgba(22, 22, 21, 0.10), 0 1px 2px rgba(22, 22, 21, 0.06); /* Floating layers only: tab bar, popovers, toasts, sheets, the orb button. */
+  --shadow-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9); /* Top highlight on liquid-glass layers, combined with shadow-float. */
+}
+[data-theme="dark"] {
+  --canvas: #111110;
+  --surface: #1c1c1a;
+  --surface-sunken: #0b0b0a;
+  --surface-inverse: #f4f3ee;
+  --line: #2e2d2a;
+  --line-strong: #77746c;
+  --ink: #f4f3ee;
+  --ink-muted: #a8a59d;
+  --ink-subtle: #77746c;
+  --on-inverse: #161615;
+  --accent: #ff8a5c;
+  --on-accent: #1a0a03;
+  --accent-soft: #3a1c10;
+  --accent-ink: #ff9e78;
+  --focus: #8ab4ff;
+  --glass-fill: rgba(32, 32, 30, 0.64);
+  --glass-stroke: rgba(255, 255, 255, 0.14);
+  --scrim: rgba(0, 0, 0, 0.56);
+  --good-fg: #6fd0cf;
+  --good-bg: #0f2f30;
+  --typical-fg: #bdbab2;
+  --typical-bg: #262521;
+  --high-fg: #ff9b7a;
+  --high-bg: #3b1a10;
+  --stale-fg: #f0c75e;
+  --stale-bg: #33290b;
+  --error-fg: #ff8b82;
+  --error-bg: #3a1513;
+  --info-fg: #9bc6ee;
+  --info-bg: #11263a;
+  --sticker-paper: #fbf8f1;
+  --sticker-red-fill: #f3c4ba;
+  --sticker-red-ink: #9e2419;
+  --sticker-tomato-fill: #f4975f;
+  --sticker-tomato-ink: #4f1c06;
+  --sticker-mustard-fill: #f2c85c;
+  --sticker-mustard-ink: #4f3903;
+  --sticker-olive-fill: #b3be85;
+  --sticker-olive-ink: #2c3610;
+  --sticker-sky-fill: #bcd8ee;
+  --sticker-sky-ink: #1b4a73;
+  --sticker-stone-fill: #d4cdbf;
+  --sticker-stone-ink: #463f33;
+  --heat-1: #1a242d;
+  --heat-2: #1f3c56;
+  --heat-3: #2f6493;
+  --heat-4: #5e9bd0;
+  --heat-5: #add0ee;
+  --viz-price: #9bc6ee;
+  --viz-leave: #ff8a5c;
+  --viz-season: #b9c77f;
+  --viz-stops: #f0cc6b;
+  --viz-duration: #8f877a;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gap inside chips, pip gaps. */
+  --space-2: 8px; /* Gap between related controls; chip padding. */
+  --space-3: 12px; /* Row padding in the comparison table; stack gap inside cards. */
+  --space-4: 16px; /* Screen gutter on mobile; gap between cards. */
+  --space-5: 20px; /* Card padding on mobile. */
+  --space-6: 24px; /* Card padding on desktop; gap between sections inside a card. */
+  --space-8: 32px; /* Gap between page sections. */
+  --space-10: 40px; /* Screen gutter on desktop. */
+  --space-12: 48px; /* Top of screen to title on mobile. */
+  --space-16: 64px; /* Empty-state vertical padding; air above the display title on desktop. */
+  --radius-xs: 6px; /* Airline monogram, day pips, heat-strip cells. */
+  --radius-sm: 10px; /* Popovers, toasts on desktop, small wells. */
+  --radius-md: 16px; /* Inputs, inner cards, window cards nested in a card. */
+  --radius-lg: 24px; /* Cards: trip card, comparison table container, summary card. */
+  --radius-xl: 32px; /* Sheets (top corners), the floating tab bar container. */
+  --radius-pill: 999px; /* Buttons, chips, pills, segmented items, search field, arch-sticker top. */
+  --blur-glass: 20px; /* backdrop-filter blur for glass-fill layers (with saturate 1.6). */
+  --duration-fast: 120ms; /* Hover, press, toggle thumbs. */
+  --duration-base: 220ms; /* Sheets, popovers, re-rank reorder. */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1); /* Every transition. */
+  --bp-md: 640px; /* At and above: two columns (trip list + detail); table with horizontal scroll if needed. */
+  --bp-lg: 1024px; /* Above: list, detail with full 3-column table, chat as side panel. */
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-sans: Geist, "Helvetica Neue", Arial, sans-serif;
+  --text-display-xl: 400 48px/48px var(--font-display); /* One per screen at most: empty states, the trip detail hero on desktop. */
+  --text-display-l: 400 36px/38px var(--font-display); /* Screen titles and the trip detail hero on mobile. */
+  --text-display-m: 400 28px/32px var(--font-display); /* Title tabs, section titles, destination name on the expanded trip card. */
+  --text-display-s: 400 22px/26px var(--font-display); /* Window dates in the comparison table and window cards; destination on the compact trip card. */
+  --text-display-italic: italic 400 22px/26px var(--font-display); /* Rank seal numerals and occasional emphasis inside display text. Never for whole sentences. */
+  --text-title: 600 17px/24px var(--font-sans); /* Card and sheet titles in UI voice. */
+  --text-body: 400 15px/22px var(--font-sans); /* Default text, chat messages. */
+  --text-body-strong: 600 15px/22px var(--font-sans); /* Emphasis inside body, button labels. */
+  --text-label: 500 13px/18px var(--font-sans); /* Table row labels, chips, field labels, segmented items. */
+  --text-caption: 400 12px/16px var(--font-sans); /* Timestamps, confidence notes, legends. */
+  --text-overline: 600 11px/14px var(--font-sans); /* Small section labels. Always uppercase (text-transform), never longer than three words. */
+  --text-price-xl: 600 34px/38px var(--font-sans); /* Hero price on trip detail. Tabular numerals (class sdw-num). */
+  --text-price-l: 600 22px/26px var(--font-sans); /* Price in table cells, window cards and trip cards. */
+  --text-price-m: 600 15px/20px var(--font-sans); /* Inline prices, breakdown values, heat-strip tooltips. */
+  --text-sticker-l: 700 15px/16px var(--font-sans); /* Country name on stamps and activity stickers. Uppercase. */
+  --text-sticker-s: 700 10px/12px var(--font-sans); /* Airport codes and small sticker text. Uppercase. Only on stickers, never in UI copy. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 48px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 38px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.display-m {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.display-s {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.display-italic {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-style: italic;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.overline {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.price-xl {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.price-l {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.price-m {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sticker-l {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.sticker-s {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}

@@ -1,0 +1,185 @@
+import type { CSSProperties, ReactNode } from "react";
+import {
+  ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, num, oneDp, sgd,
+  totalPrice, type Archetype, type CostComponents, type LeaveDay, type PricePoint, type RankedWindow, type Signal,
+} from "@/lib/domain";
+import { Icon, type IconName } from "@/components/ui/Icon";
+
+/* ---------- KeyStats: Price · Days off · Leave, always as three tiles ---------- */
+export function Key({ label, icon, pre, value, unit, sub, indicative, compact = true, size, subStyle }: {
+  label: string; icon?: IconName; pre?: string; value: ReactNode; unit?: string; sub?: ReactNode;
+  indicative?: boolean; compact?: boolean; size?: number; subStyle?: CSSProperties;
+}) {
+  return (
+    <div className={`sdw-key ${compact ? "sdw-key--compact" : ""} ${indicative ? "sdw-key--indicative" : ""}`}>
+      <span className="sdw-key__label">{icon && <Icon name={icon} />}{label}</span>
+      <span className="sdw-key__value" style={size ? { fontSize: size } : undefined}>
+        {pre && <span className="sdw-key__pre">{pre}</span>}
+        {value}
+        {unit && <span className="sdw-key__unit">{unit}</span>}
+      </span>
+      {sub && <span className="sdw-key__sub" style={subStyle}>{sub}</span>}
+    </div>
+  );
+}
+
+export function KeyStats({ w, size, subs = true, priceLabel = "Price", priceSub }: {
+  w: Pick<RankedWindow, "price" | "bagFee" | "confidence" | "leave" | "depart" | "ret">;
+  size?: number; subs?: boolean; priceLabel?: string; priceSub?: ReactNode;
+}) {
+  const ind = w.confidence === "indicative";
+  const L = w.leave.leaveDays;
+  return (
+    <div className="sdw-keys">
+      <Key label={priceLabel} pre={ind ? "~S$" : "S$"} value={amount(w.price)} indicative={ind} size={size}
+        sub={subs ? priceSub ?? confidenceLabel(w) : undefined} />
+      <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size} />
+      <Key label="Leave" icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
+        sub={subs ? (L === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)}×`) : undefined} />
+    </div>
+  );
+}
+
+export function confidenceLabel(w: Pick<RankedWindow, "confidence" | "bagFee">): string {
+  if (w.confidence === "indicative") return w.bagFee ? `Indicative · +S$${w.bagFee} bags` : "Indicative";
+  if (w.confidence === "confirmed") return "Confirmed";
+  return "Itinerary";
+}
+
+/* ---------- Booking signal: never colour alone — icon + fixed word ---------- */
+const SIGNAL_ICON: Record<Signal, IconName> = { good: "trending-down", typical: "minus", high: "trending-up" };
+export function BookingSignal({ signal }: { signal: Signal }) {
+  return (
+    <span className={`sdw-signal sdw-signal--${signal}`}>
+      <Icon name={SIGNAL_ICON[signal]} />
+      {SIGNAL_LABEL[signal]}
+    </span>
+  );
+}
+
+export function StaleChip({ label }: { label: string }) {
+  return <span className="sdw-chip sdw-chip--stale"><Icon name="clock" size="sm" />{label}</span>;
+}
+
+/* ---------- Archetype badges (fixed words, fixed order) ---------- */
+const ARCH_ICON: Record<Archetype, IconName> = { best: "sparkles", cheapest: "piggy-bank", leave: "calendar-minus", season: "sun", value: "scale" };
+export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archetype[]; bagsExtra?: boolean }) {
+  return (
+    <>
+      {archetypes.map((a) => (
+        <span key={a} className={`sdw-badge ${a === "best" ? "sdw-badge--lead" : ""}`}>
+          <Icon name={ARCH_ICON[a]} />
+          {ARCHETYPE_LABEL[a]}
+        </span>
+      ))}
+      {bagsExtra && <span className="sdw-chip sdw-chip--info"><Icon name="luggage" size="sm" />Bags extra</span>}
+    </>
+  );
+}
+
+/* ---------- Airline chip: IATA monogram, never a logo ---------- */
+export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatingCarrier" | "stops" | "via" | "flightMinutes"> }) {
+  const route = `${w.stops === 0 ? "Direct" : `${w.stops} stop${w.stops > 1 ? "s" : ""}${w.via ? ` · ${w.via}` : ""}`} · ${flightTime(w.flightMinutes)} flight`;
+  const codeshare = w.operatingCarrier && w.operatingCarrier !== w.carrier;
+  return (
+    <div className="sdw-airline">
+      <span className="sdw-airline__mono" aria-hidden="true">{w.carrier}</span>
+      <span>
+        <span className="sdw-airline__name">{airlineName(w.carrier)}</span>
+        <br />
+        <span className="sdw-airline__sub">{route}</span>
+        {codeshare && (
+          <span className="sdw-airline__flags">
+            <span className="sdw-chip sdw-chip--info"><Icon name="repeat" size="sm" />Operated by {airlineName(w.operatingCarrier!)}</span>
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/* ---------- Leave pips: one per day, kind encoded by shape too ---------- */
+const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "evening departure, no leave", holiday: "public holiday" };
+export function LeavePips({ days }: { days: LeaveDay[] }) {
+  const count = (k: LeaveDay["kind"]) => days.filter((d) => d.kind === k).length;
+  const parts = [
+    count("free") && `${count("free")} free evening`,
+    count("weekend") && `${count("weekend")} weekend days`,
+    count("holiday") && `${count("holiday")} public holidays`,
+    `${days.filter((d) => d.kind === "leave").reduce((s, d) => s + d.cost, 0)} leave days`,
+  ].filter(Boolean);
+  return (
+    <div className="sdw-pips" role="img" aria-label={parts.join(", ")}>
+      {days.map((d) => (
+        <span key={d.date} title={`${fmtDate(d.date)}: ${d.holidayName ?? PIP_WHY[d.kind]}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+          <span className={`sdw-pip sdw-pip--${d.kind}`} />
+          <span style={{ font: "500 9px/10px var(--font-sans)", color: "var(--ink-muted)" }}>{dowLetter(d.date)}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Season fit: 5 steps, count readable without colour ---------- */
+export function SeasonIndicator({ score, note }: { score: number; note: string }) {
+  const on = Math.max(1, Math.ceil(score * 5));
+  return (
+    <span className="sdw-season">
+      <span className="sdw-season__steps" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`sdw-season__step ${i <= on ? "sdw-season__step--on" : ""}`} />)}
+      </span>
+      <span><span className="sdw-season__score">{score.toFixed(2)}</span> · {note}</span>
+    </span>
+  );
+}
+
+/* ---------- Sparkline: 30-day snapshots ---------- */
+export function Sparkline({ points, width = 140, height = 36 }: { points?: PricePoint[]; width?: number; height?: number }) {
+  if (!points || points.length < 3) return <span className="caption sdw-muted">Not enough history yet</span>;
+  const ps = points.map((p) => p.price);
+  const lo = Math.min(...ps), hi = Math.max(...ps), pad = 4;
+  const x = (i: number) => (i / (ps.length - 1)) * width;
+  const y = (v: number) => pad + (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo)) * (height - pad * 2);
+  const d = ps.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const lowI = ps.indexOf(lo);
+  const change = ps[ps.length - 1] - ps[0];
+  const dir = change < 0 ? "down" : change > 0 ? "up" : "flat";
+  return (
+    <span className="sdw-spark">
+      <svg width={width} height={height} role="img" aria-label={`30 days: from ${sgd(ps[0])} to ${sgd(ps[ps.length - 1])}, low ${sgd(lo)}`}>
+        <line className="sdw-spark__base" x1={0} x2={width} y1={y(median(ps))} y2={y(median(ps))} />
+        <path className="sdw-spark__line" d={d} />
+        <circle className="sdw-spark__low" cx={x(lowI)} cy={y(lo)} r={3} />
+        <circle className="sdw-spark__dot" cx={x(ps.length - 1)} cy={y(ps[ps.length - 1])} r={2.5} />
+      </svg>
+      <span className={`sdw-trend sdw-trend--${dir}`}>
+        <Icon name={dir === "down" ? "arrow-down-right" : dir === "up" ? "arrow-up-right" : "minus"} size="sm" />
+        {dir === "flat" ? "Flat" : `${dir === "down" ? "−" : "+"}S$${amount(Math.abs(change))}`}
+      </span>
+    </span>
+  );
+}
+
+/* ---------- Score breakdown: stacked bar on a shared scale, every segment labelled ---------- */
+export const COMPONENT_LABEL: Record<keyof CostComponents, string> = { price: "Fare", leave: "Leave", season: "Season", stops: "Stops", duration: "Flight time" };
+export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleMax: number; title?: ReactNode }) {
+  const keys = Object.keys(w.components) as (keyof CostComponents)[];
+  const label = keys.filter((k) => w.components[k] > 0.5).map((k) => `${COMPONENT_LABEL[k]} ${sgd(w.components[k])}`).join(", ");
+  return (
+    <div>
+      <div className="sdw-breakdown__total">
+        <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{title}</span>
+        <strong>{sgd(w.cost)}</strong>
+      </div>
+      <div className="sdw-breakdown__bar" style={{ marginTop: 6 }} role="img" aria-label={`No.${w.rank}: ${label}`}>
+        {keys.map((k) => w.components[k] > 0.5 && (
+          <span key={k} className={`sdw-breakdown__seg v-${k}`} style={{ width: `${(w.components[k] / scaleMax) * 100}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function windowAriaLabel(w: RankedWindow): string {
+  return `${fmtRange(w.depart, w.ret)}: ${sgd(totalPrice(w), w.confidence === "indicative")}, ${w.leave.daysOff} days off, ${num(w.leave.leaveDays)} leave days`;
+}

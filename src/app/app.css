@@ -1,0 +1,207 @@
+/*
+ * App-level layout for Leave. Visual values (colour, type, radii, shadows) come from the design
+ * system (styles/leave/tokens.css + bundle.css, vendored unchanged). This file only adds layout,
+ * the responsive shell, and a few screen-specific pieces the screens draw that have no sdw- class yet.
+ * Class prefix: lv-.
+ */
+
+/* next/font hashes family names; point the DS font tokens at them, keeping the DS fallbacks. */
+:root:root {
+  --font-sans: var(--font-geist), Geist, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-instrument), "Instrument Serif", "Iowan Old Style", Georgia, serif;
+}
+
+a { color: inherit; text-decoration: none; }
+/* Segmented items rendered as links (view switchers) need the button box. */
+a.sdw-seg__item, span.sdw-seg__item { display: inline-flex; align-items: center; }
+button { font: inherit; }
+body { min-height: 100dvh; }
+
+/* ---------- Shell (design-brief.md → Responsive behaviour) ---------- */
+.lv-shell { min-height: 100dvh; }
+.lv-side { display: none; }
+.lv-main { min-width: 0; }
+
+.lv-page {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  padding: calc(env(safe-area-inset-top) + 20px) var(--space-4) 140px;
+  max-width: 640px; margin: 0 auto;
+}
+.lv-page--tight { gap: 14px; }
+.lv-page--wide { max-width: none; }
+
+@media (min-width: 640px) {
+  .lv-shell { display: flex; gap: var(--space-6); padding: var(--space-6); align-items: flex-start; }
+  .lv-side {
+    display: flex; flex-direction: column; gap: var(--space-4);
+    flex: 0 0 260px; position: sticky; top: var(--space-6);
+  }
+  .lv-main { flex: 1; }
+  .lv-page { padding: 0 0 var(--space-10); margin: 0; }
+  .lv-page--wide { max-width: none; }
+  .lv-only-mobile { display: none !important; }
+}
+@media (min-width: 1024px) {
+  .lv-side { flex-basis: 280px; }
+}
+@media (max-width: 639.98px) {
+  .lv-from-md { display: none !important; }
+}
+@media (max-width: 1023.98px) {
+  .lv-from-lg { display: none !important; }
+}
+
+.lv-brand { font: 400 30px/1 var(--font-display); letter-spacing: -0.01em; }
+.lv-side .lv-brand { font-size: 34px; padding: 8px 12px 0; }
+
+/* Floating mobile tab bar + orb */
+.lv-dock {
+  position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+.lv-dock > * { pointer-events: auto; }
+
+/* Chat composer: floating on mobile, sticky in the content column from bp-md */
+.lv-composer-dock { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 20px); z-index: 20; }
+@media (min-width: 640px) { .lv-composer-dock { position: sticky; left: auto; right: auto; bottom: 24px; } }
+
+/* Bottom action bar: fixed on mobile, in-flow from bp-md */
+.lv-actionbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  padding: 12px 16px calc(env(safe-area-inset-bottom) + 20px);
+  display: flex; gap: 10px; background: var(--canvas); border-top: 1px solid var(--line);
+}
+.lv-actionbar--stack { flex-direction: column; }
+@media (min-width: 640px) {
+  .lv-actionbar { position: static; padding: var(--space-2) 0 0; border-top: 0; background: none; max-width: 560px; }
+}
+
+/* ---------- Leave summary (Home) ---------- */
+.lv-leavecard {
+  display: flex; align-items: center; gap: 14px; border-radius: var(--radius-lg); padding: 14px 16px;
+  background: var(--sticker-sky-fill); color: var(--sticker-sky-ink);
+}
+.lv-leavecard__over { font: 600 11px/14px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.lv-leavecard__big { font: 600 22px/26px var(--font-sans); font-variant-numeric: tabular-nums; }
+
+/* ---------- Trip detail ---------- */
+.lv-ranktabs { display: flex; gap: 8px; }
+.lv-ranktab {
+  flex: 1; height: 64px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.lv-big { font: 600 26px/30px var(--font-sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lv-big small { font-size: 14px; font-weight: 500; color: var(--ink-muted); letter-spacing: 0; }
+
+.lv-detail { display: flex; flex-direction: column; gap: 18px; min-width: 0; flex: 1; }
+.lv-detail-wrap { display: flex; gap: var(--space-6); align-items: flex-start; }
+.lv-chatpanel { flex: 0 0 340px; padding: 18px; gap: 12px; position: sticky; top: var(--space-6); min-height: 520px; }
+.lv-chatpanel .sdw-chat { flex: 1; }
+
+/* ---------- Sheets ---------- */
+.lv-sheet-layer { position: fixed; inset: 0; z-index: 40; }
+.lv-scrim { position: fixed; }
+.lv-sheet { position: fixed; display: flex; flex-direction: column; max-height: 82dvh; max-width: 560px; margin: 0 auto; }
+.lv-sheet__body { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+@media (min-width: 640px) {
+  .lv-sheet { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: var(--radius-xl); }
+}
+
+.lv-delta { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font: 400 14px/20px var(--font-sans); }
+.lv-delta strong { font-variant-numeric: tabular-nums; }
+
+.lv-act {
+  display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; min-height: 60px; padding: 6px 0;
+  border: 0; border-top: 1px solid var(--line); background: none; width: 100%; text-align: left; color: inherit; cursor: pointer;
+}
+.lv-act__ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunken); }
+.lv-act b { display: block; font: 500 15px/20px var(--font-sans); }
+.lv-act small { display: block; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+
+/* ---------- Add trip ---------- */
+.lv-goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lv-goal {
+  border: 0; cursor: pointer; border-radius: 999px 999px 16px 16px; height: 84px; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 6px 12px;
+  font: 700 10px/12px var(--font-sans); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.lv-goal[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--canvas), 0 0 0 5px var(--ink); }
+.lv-goal__check {
+  position: absolute; top: 10px; left: 50%; margin-left: -12px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ink); color: var(--canvas); display: grid; place-items: center;
+}
+.lv-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.lv-months .sdw-seg__item { padding: 0; height: 40px; }
+
+/* ---------- Finding windows ---------- */
+.lv-hero {
+  position: relative; height: 300px; overflow: hidden; flex: none;
+  border-radius: 0 0 40px 40px; background: var(--sticker-sky-fill); color: var(--sticker-sky-ink);
+}
+@media (min-width: 640px) { .lv-hero { border-radius: var(--radius-xl); } }
+@keyframes lv-fly { 0%, 100% { transform: translate(-6px, 4px) rotate(-4deg); } 50% { transform: translate(6px, -4px) rotate(2deg); } }
+.lv-fly { animation: lv-fly 3.2s var(--easing-standard) infinite; }
+.lv-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.lv-step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; }
+.lv-step__dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.lv-step--done .lv-step__dot { background: var(--ink); color: var(--canvas); box-shadow: none; }
+.lv-step--todo .lv-step__label { color: var(--ink-muted); }
+
+/* ---------- Calendar ---------- */
+.lv-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.lv-cal__dow { text-align: center; font: 600 11px/14px var(--font-sans); color: var(--ink-muted); letter-spacing: 0.06em; }
+.lv-day {
+  height: 56px; border: 0; border-radius: 12px; cursor: pointer; position: relative; color: var(--ink); background: var(--surface);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 3px 5px;
+  font: 500 14px/18px var(--font-sans); font-variant-numeric: tabular-nums;
+}
+.lv-day--we { background: var(--surface-sunken); }
+.lv-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.lv-day:disabled { opacity: 0.4; cursor: not-allowed; }
+.lv-day__bar { width: 100%; height: 10px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.lv-day__rank { position: absolute; top: -6px; right: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: italic 400 12px/1 var(--font-display); background: var(--surface-inverse); color: var(--on-inverse); }
+.lv-day__rank--1 { background: var(--accent); color: var(--on-accent); }
+.lv-daysheet {
+  background: var(--surface); border-radius: 32px 32px 0 0; box-shadow: var(--shadow-float);
+  padding: 10px 16px calc(env(safe-area-inset-bottom) + 28px); position: sticky; bottom: 0; margin: 0 -16px;
+}
+@media (min-width: 640px) { .lv-daysheet { border-radius: var(--radius-lg); margin: 0; box-shadow: none; position: static; padding: 18px; } }
+.lv-winrow {
+  display: grid; grid-template-columns: 1fr 76px 56px 56px; gap: 6px; align-items: center; padding: 10px 12px;
+  border-radius: 16px; background: var(--surface-sunken);
+}
+.lv-winrow strong { font: 600 16px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
+
+/* ---------- Booked & past ---------- */
+.lv-ticket { background: var(--surface); border-radius: 24px; overflow: hidden; }
+.lv-ticket__perf { height: 0; border-top: 2px dashed var(--line-strong); margin: 0 18px; }
+.lv-code { font: 600 24px/28px var(--font-sans); }
+
+/* ---------- Updates ---------- */
+.lv-note { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: start; padding: 14px 16px; background: var(--surface); border-radius: var(--radius-lg); }
+.lv-note h3 { margin: 0; font: 600 15px/20px var(--font-sans); }
+.lv-note p { margin: 2px 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+.lv-disc { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.lv-unread { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+
+/* ---------- Settings ---------- */
+.lv-setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font: 400 15px/22px var(--font-sans); }
+.lv-setrow:first-child { border-top: 0; }
+
+/* ---------- Onboarding ---------- */
+.lv-airline-pick {
+  height: 56px; border: 0; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  font: 500 14px/18px var(--font-sans); text-align: left; background: var(--surface-sunken); color: var(--ink-muted);
+}
+.lv-airline-pick[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.lv-airline-pick .sdw-airline__mono { width: 32px; height: 32px; background: var(--surface); color: var(--ink-muted); }
+.lv-airline-pick[aria-pressed="true"] .sdw-airline__mono { background: var(--surface-inverse); color: var(--on-inverse); }
+.lv-dots { display: flex; gap: 6px; }
+.lv-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong); }
+.lv-dots span[data-on="true"] { width: 20px; background: var(--ink); }
+
+/* ---------- Toast ---------- */
+.lv-toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+@media (min-width: 640px) { .lv-toast { bottom: 32px; } }
+
+/* ---------- Empty-state idea rows ---------- */
+.lv-idea { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 16px; font: 500 15px/20px var(--font-sans); }

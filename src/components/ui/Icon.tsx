@@ -1,0 +1,33 @@
+import {
+  ArrowDownRight, ArrowUp, ArrowUpRight, BadgeCheck, Building2, CalendarDays, CalendarMinus, Check, ChevronDown,
+  ChevronLeft, ChevronRight, Clock, Footprints, House, Info, Leaf, Luggage, MessageCircle, Minus, MountainSnow,
+  PiggyBank, Plane, Plus, RefreshCw, Repeat, Scale, Search, Settings, Sparkles, Sun, TrendingDown, TrendingUp,
+  Utensils, Waves, X, type LucideIcon,
+} from "lucide-react";
+
+/**
+ * Lucide icons by their kebab-case names, as the design system specifies them (README → Iconography).
+ * Sizes come from `sdw-ic` / `--sm` / `--lg`; stroke and colour inherit.
+ */
+const ICONS = {
+  "arrow-down-right": ArrowDownRight, "arrow-up": ArrowUp, "arrow-up-right": ArrowUpRight, "badge-check": BadgeCheck,
+  "building-2": Building2, "calendar-days": CalendarDays, "calendar-minus": CalendarMinus, check: Check,
+  "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight, clock: Clock,
+  footprints: Footprints, house: House, info: Info, leaf: Leaf, luggage: Luggage, "message-circle": MessageCircle,
+  minus: Minus, "mountain-snow": MountainSnow, "piggy-bank": PiggyBank, plane: Plane, plus: Plus,
+  "refresh-cw": RefreshCw, repeat: Repeat, scale: Scale, search: Search, settings: Settings, sparkles: Sparkles,
+  sun: Sun, "trending-down": TrendingDown, "trending-up": TrendingUp, utensils: Utensils, waves: Waves, x: X,
+} satisfies Record<string, LucideIcon>;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, size, className = "", style }: {
+  name: IconName | string;
+  size?: "sm" | "lg";
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const C = ICONS[name as IconName] ?? Info;
+  const cls = ["sdw-ic", size ? `sdw-ic--${size}` : "", className].filter(Boolean).join(" ");
+  return <C className={cls} style={style} aria-hidden="true" strokeWidth={undefined} />;
+}
