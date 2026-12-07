@@ -22,13 +22,20 @@ export function applyTheme(theme: Settings["theme"]) {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
+/** Fills fields added since the settings were saved. v1 stored a single `annualLeave` number. */
+function migrate(saved: Partial<Settings> & { annualLeave?: number }): Settings {
+  const { annualLeave, ...rest } = saved;
+  const leave = { ...DEFAULT_SETTINGS.leave, ...(annualLeave != null ? { entitlement: annualLeave } : {}), ...rest.leave };
+  return { ...DEFAULT_SETTINGS, ...rest, leave, leaveYears: rest.leaveYears ?? {} };
+}
+
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(raw) });
+      if (raw) setSettings(migrate(JSON.parse(raw)));
     } catch {
       /* private mode or blocked storage: defaults are fine */
     }

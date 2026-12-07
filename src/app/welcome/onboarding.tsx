@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { AIRLINES } from "@/lib/domain";
 import { useSettings } from "@/lib/settings-store";
-import { Button, Doodle, Icon, LinkButton, Stepper, Switch } from "@/components/ui";
+import { Button, Doodle, Icon, LinkButton, Switch } from "@/components/ui";
+import { OnboardingLeave } from "@/components/leave/balance";
 import { DestinationStamp } from "@/components/leave/identity";
 
 /** The ten carriers shown first; the rest of the allowlist lives under Settings. */
@@ -46,11 +47,7 @@ export function Onboarding({ initialStep }: { initialStep: number }) {
               <Icon name="chevron-down" />
             </span>
           </label>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <div><span className="sdw-field__label">Annual leave</span><p className="caption sdw-muted" style={{ margin: "2px 0 0" }}>Days a year, from your contract</p></div>
-            <Stepper label="Annual leave" less="Fewer days" more="More days" width={44} value={s.annualLeave}
-              onLess={() => update({ annualLeave: Math.max(0, s.annualLeave - 1) })} onMore={() => update({ annualLeave: Math.min(60, s.annualLeave + 1) })} />
-          </div>
+          <OnboardingLeave />
           <div className="sdw-card" style={{ display: "flex", flexDirection: "column", gap: 16, padding: 18 }}>
             <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })}>
               Weekday flights from 19:00 cost no leave

@@ -2,6 +2,7 @@ export * from "./dates";
 export * from "./holidays";
 export * from "./settings";
 export * from "./leave";
+export * from "./balance";
 export * from "./allowlist";
 export * from "./windows";
 export * from "./ranking";

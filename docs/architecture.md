@@ -58,7 +58,10 @@ Itineraries are normalised to `segments[]` with `operating_carrier` so the allow
 ```
 settings(id, home_airport, allowlist text[], lambda, mu, rho, tau,
          saturday_ph_policy, departure_day_policy, return_day_policy,
-         diversity_days, shortlist_k)
+         diversity_days, shortlist_k,
+         leave_year_start_month, annual_leave, carry_cap null, carry_expiry null, leave_reserve)
+
+leave_years(owner, year, entitlement null, carried_in null, taken, taken_as_of null, adjustment)
 
 trips(id, name, origin, destinations text[], length_days int[],
       earliest date, latest date, activity text, intent_text,
