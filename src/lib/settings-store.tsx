@@ -23,10 +23,13 @@ export function applyTheme(theme: Settings["theme"]) {
 }
 
 /** Fills fields added since the settings were saved. v1 stored a single `annualLeave` number. */
-function migrate(saved: Partial<Settings> & { annualLeave?: number }): Settings {
-  const { annualLeave, ...rest } = saved;
+function migrate(saved: Omit<Partial<Settings>, "saturdayPolicy"> & { annualLeave?: number; saturdayPolicy?: string; inLieuDates?: string[] }): Settings {
+  // v1: annualLeave → leave.entitlement; saturdayPolicy none/in_lieu → pay/company (D-006, revised).
+  const { annualLeave, inLieuDates: _old, saturdayPolicy: sat, ...rest } = saved;
+  const saturdayPolicy: Settings["saturdayPolicy"] =
+    sat === "company" || sat === "choose" || sat === "pay" ? sat : sat === "in_lieu" ? "company" : DEFAULT_SETTINGS.saturdayPolicy;
   const leave = { ...DEFAULT_SETTINGS.leave, ...(annualLeave != null ? { entitlement: annualLeave } : {}), ...rest.leave };
-  return { ...DEFAULT_SETTINGS, ...rest, leave, leaveYears: rest.leaveYears ?? {} };
+  return { ...DEFAULT_SETTINGS, ...rest, saturdayPolicy, leave, leaveYears: rest.leaveYears ?? {} };
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {

@@ -4,6 +4,8 @@ import { useCallback, useMemo } from "react";
 import {
   balanceOn,
   countLeave,
+  leaveCredits,
+  leaveOptions,
   leaveBalances,
   leaveYearOf,
   leftBefore,
@@ -26,13 +28,7 @@ export function bookedSpends(trips: Trip[], s: Settings): Spend[] {
   return trips.flatMap((t) =>
     t.status === "booked" && t.booking
       ? spendsOf(
-          countLeave(t.booking.depart, t.booking.ret, {
-            departurePolicy: s.departurePolicy,
-            returnPolicy: s.returnPolicy,
-            saturdayPolicy: s.saturdayPolicy,
-            inLieuDates: s.inLieuDates,
-            departTime: t.booking.outTime,
-          }),
+          countLeave(t.booking.depart, t.booking.ret, leaveOptions(s, t.booking.outTime)),
           t.name,
         )
       : [],
@@ -61,7 +57,7 @@ export function leavePicture(trips: TripSummary[], settings: Settings, today: IS
   const watching = watchingSpends(trips);
   const ahead = watching.filter((s) => s.date >= today).map((s) => leaveYearOf(s.date, rules.yearStartMonth));
   const year = ahead.length ? Math.min(...ahead) : currentYear;
-  const [balance] = leaveBalances([year], rules, settings.leaveYears, booked, watching);
+  const [balance] = leaveBalances([year], rules, settings.leaveYears, booked, watching, leaveCredits(settings));
   const planned = new Set(watching.filter((s) => leaveYearOf(s.date, rules.yearStartMonth) === year).map((s) => s.label));
   return { year, balance, currentYear, tripsPlanned: planned.size };
 }
@@ -75,12 +71,13 @@ export function useLeave() {
   const picture = useMemo(() => leavePicture(trips, settings, today), [trips, settings, today]);
   const booked = useMemo(() => bookedSpends(trips.map((t) => t.trip), settings), [trips, settings]);
   const watching = useMemo(() => watchingSpends(trips), [trips]);
+  const credits = useMemo(() => leaveCredits(settings), [settings]);
   const { currentYear } = picture;
 
   /** This leave year and the next, for the Settings breakdown. */
   const years = useMemo(
-    () => leaveBalances([currentYear, currentYear + 1], settings.leave, settings.leaveYears, booked, watching),
-    [currentYear, settings.leave, settings.leaveYears, booked, watching],
+    () => leaveBalances([currentYear, currentYear + 1], settings.leave, settings.leaveYears, booked, watching, credits),
+    [currentYear, settings.leave, settings.leaveYears, booked, watching, credits],
   );
 
   const setRules = useCallback((patch: Partial<LeaveRules>) => update({ leave: { ...settings.leave, ...patch } }), [settings.leave, update]);
@@ -96,21 +93,21 @@ export function useLeave() {
   /** Re-reads the HR balance for the current leave year. */
   const setDaysLeftNow = useCallback(
     (days: number) => {
-      const prevLeft = leftBefore(currentYear, settings.leave, settings.leaveYears, booked);
+      const prevLeft = leftBefore(currentYear, settings.leave, settings.leaveYears, booked, credits);
       const entry = daysLeftEntry(currentYear, days, today, settings.leave, settings.leaveYears[currentYear], prevLeft);
       update({ leaveYears: { ...settings.leaveYears, [currentYear]: entry } });
     },
-    [currentYear, settings.leave, settings.leaveYears, booked, today, update],
+    [currentYear, settings.leave, settings.leaveYears, booked, credits, today, update],
   );
 
   /** Today's balance as the HR system would show it: before booked trips from today on. */
   const daysLeftNow = useMemo(() => {
     const entry = settings.leaveYears[currentYear] ?? { taken: 0, adjustment: 0 };
-    const prevLeft = leftBefore(currentYear, settings.leave, settings.leaveYears, booked);
+    const prevLeft = leftBefore(currentYear, settings.leave, settings.leaveYears, booked, credits);
     const from = entry.asOf ?? years[0].start;
     const usedSince = booked.filter((s) => s.date >= from && s.date < today).reduce((n, s) => n + s.days, 0);
     return balanceOn(currentYear, today, settings.leave, entry, prevLeft) - usedSince;
-  }, [years, settings.leave, settings.leaveYears, currentYear, booked, today]);
+  }, [years, settings.leave, settings.leaveYears, currentYear, booked, credits, today]);
 
   return { picture, years, today, setRules, setEntry, setDaysLeftNow, daysLeftNow, rules: settings.leave };
 }

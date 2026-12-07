@@ -5,6 +5,7 @@ import { AIRLINES } from "@/lib/domain";
 import { useSettings } from "@/lib/settings-store";
 import { Button, Doodle, Icon, LinkButton, Switch } from "@/components/ui";
 import { OnboardingLeave } from "@/components/leave/balance";
+import { SaturdayPolicyField } from "@/components/leave/days-off";
 import { DestinationStamp } from "@/components/leave/identity";
 
 /** The ten carriers shown first; the rest of the allowlist lives under Settings. */
@@ -52,10 +53,8 @@ export function Onboarding({ initialStep }: { initialStep: number }) {
             <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })}>
               Weekday flights from 19:00 cost no leave
             </Switch>
-            <Switch id="ob-sat" checked={s.saturdayPolicy === "in_lieu"} onChange={(v) => update({ saturdayPolicy: v ? "in_lieu" : "none" })}>
-              Saturday public holidays give me a day off in lieu
-            </Switch>
-            <p className="caption sdw-muted" style={{ margin: 0 }}>Whether a Saturday holiday gets you a weekday off depends on your employer. You can change both later.</p>
+            <SaturdayPolicyField id="ob-sat" />
+            <p className="caption sdw-muted" style={{ margin: 0 }}>Extra days off, like a Christmas Eve half day, go in Settings. You can change all of this later.</p>
           </div>
         </div>
       )}

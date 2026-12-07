@@ -19,11 +19,12 @@ npm run build
 | Layer | State |
 |---|---|
 | Domain rules (leave counting, SG holidays, allowlist, windows) | Done, pure and unit-tested (`src/lib/domain`) |
+| Employer days off (Saturday holidays, extra days, added holidays, unpublished years) | Done, tested (`days-off.ts`); in Settings and onboarding |
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
 | Data | Seed fixtures behind `src/lib/data/repo.ts`, shaped like the Postgres schema |
-| Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql` (not applied yet) |
+| Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql`, `0003_days_off.sql` (not applied yet) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi, Duffel) | Interface only (`src/lib/fares/source.ts`) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
@@ -45,6 +46,7 @@ src/
       holidays.ts             SG public holidays 2026–27 (seed; refresh_holidays job replaces it)
       leave.ts                countLeave(): leave days, days off, efficiency, per-day pips
       balance.ts              Leave balance per leave year: carry-over, expiry, "days left now"
+      days-off.ts             Saturday holidays, employer days off, added holidays; leaveOptions()
       allowlist.ts            Operating-carrier filter, exclusions, "bags extra"
       windows.ts              Window enumeration and overlap
       ranking.ts              cost(), Pareto, diversified top 3, archetypes, booking signal, compare()
@@ -64,7 +66,8 @@ src/
                               KeyStats, BookingSignal, ArchetypeBadges, AirlineChip, LeavePips,
                               SeasonIndicator, Sparkline, ScoreBreakdown, WindowCard,
                               ComparisonTable, TripCard, ChatThread, Composer, TripSummaryCard,
-                              LeaveSettings, OnboardingLeave, CarryFields
+                              LeaveSettings, OnboardingLeave, CarryFields,
+                              SaturdayPolicyField, ExtraDaysOff, UserHolidays
     shell/AppShell.tsx        Sidebar (≥ 640 px) and floating tab bar + orb (< 640 px)
   app/                        Next.js App Router screens (below)
 ```

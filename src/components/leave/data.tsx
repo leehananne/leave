@@ -99,11 +99,11 @@ export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatin
 }
 
 /* ---------- Leave pips: one per day, kind encoded by shape too ---------- */
-const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "evening departure, no leave", holiday: "public holiday" };
+const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "free day, no leave", holiday: "public holiday" };
 export function LeavePips({ days }: { days: LeaveDay[] }) {
   const count = (k: LeaveDay["kind"]) => days.filter((d) => d.kind === k).length;
   const parts = [
-    count("free") && `${count("free")} free evening`,
+    count("free") && `${count("free")} free days`,
     count("weekend") && `${count("weekend")} weekend days`,
     count("holiday") && `${count("holiday")} public holidays`,
     `${days.filter((d) => d.kind === "leave").reduce((s, d) => s + d.cost, 0)} leave days`,

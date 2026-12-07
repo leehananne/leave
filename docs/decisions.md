@@ -19,8 +19,8 @@ Why: codeshares would otherwise let excluded airlines through. See `domain-rules
 **D-005 · 2026-11-23 · Proposed — Two-stage pricing: SerpApi Calendar to screen, SerpApi Flights to price the shortlist, Duffel to confirm (P1).**
 Why: Amadeus Self-Service is gone; screening every window on a booking API costs too many calls. SerpApi prices are indicative, so they're labelled as such and confirmed before any booking decision.
 
-**D-006 · 2026-11-23 · Accepted — Saturday holidays default to no day off in lieu; configurable.**
-Why: MOM gives no substitute weekday for Saturday holidays; treatment is employer-dependent.
+**D-006 · 2026-11-23, revised 2026-12-07 · Accepted — Saturday holidays: each person says what their employer gives; default is pay.**
+Why: the Employment Act gives another day off or a day's pay for a holiday on a non-working Saturday, and the employer chooses which ([MOM](https://www.mom.gov.sg/employment-practices/public-holidays-entitlement-and-pay)). (The first version said MOM gives nothing; corrected.) Options: pay (no change), a day the company names (a free date), or a day the person picks (+1 to the balance). "Not sure" counts as pay, so leave is never understated. Rules: `domain-rules.md` §1.2.
 
 **D-007 · 2026-11-25 · Accepted — Standalone product; no dependency on Flyt.**
 Flyt has been scrapped. Nothing is shared with it: no shared code, tokens or data layer.
@@ -39,6 +39,9 @@ Double meaning: leave Singapore for a holiday, and the leave days it costs. Alte
 
 **D-012 · 2026-12-07 · Accepted — Leave balance: per-person rules, one record per leave year, HR balance wins.**
 Leave differs by person and employer, and rolls over, so a single "annual leave" number can't hold it. Each person sets a leave-year start, entitlement, carry-over (none / capped / all, with optional expiry) and a reserve; each leave year can override them and records days taken. "Days left now", copied from the HR system, is the main input: it sets an adjustment rather than asking people to rebuild their HR ledger. Booked trips subtract; watched trips only show as "would use". Rules: `domain-rules.md` §5. Considered: logging every day off in the app (too much upkeep; the HR system is already the record), and pricing about-to-expire carried days lower in the ranking (deferred until the basic balance is in use).
+
+**D-013 · 2026-12-07 · Accepted — Employer days off are fixed dates or floating days; one-off holidays can be added by the person.**
+Fixed dates (full or half day) change leave counting directly, because the date is known. Floating days (birthday leave) only add to the balance, because no date is fixed. Holidays announced before MOM's dataset updates can be added and are replaced by MOM's entry once it appears. Windows in years MOM hasn't published are marked rather than hidden. Rules: `domain-rules.md` §1.3–1.5.
 
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").

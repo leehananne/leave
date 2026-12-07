@@ -7,6 +7,7 @@ import { getTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
+import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/leave/days-off";
 
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
 export default function SettingsPage() {
@@ -44,11 +45,11 @@ export default function SettingsPage() {
           <label htmlFor="ev" style={{ flex: 1 }}>Evening flights cost no leave</label>
           <Switch id="ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })} />
         </div>
-        <div className="lv-setrow">
-          <label htmlFor="sat" style={{ flex: 1 }}>Day in lieu for Saturday holidays</label>
-          <Switch id="sat" checked={s.saturdayPolicy === "in_lieu"} onChange={(v) => update({ saturdayPolicy: v ? "in_lieu" : "none" })} />
-        </div>
+        <div style={{ borderTop: "1px solid var(--line)" }}><SaturdayPolicyField /></div>
       </section>
+
+      <ExtraDaysOff />
+      <UserHolidays />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
         <Link className="lv-setrow" href="/welcome?step=2">

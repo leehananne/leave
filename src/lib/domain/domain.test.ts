@@ -38,9 +38,9 @@ describe("leave counting (domain-rules.md §2 test cases)", () => {
     expect(kinds).toEqual(["free", "holiday", "weekend", "holiday"]);
   });
 
-  it("Saturday holiday gives a day off only with in_lieu and a chosen date", () => {
+  it("Saturday holiday frees the weekday the company names", () => {
     const base = countLeave("2027-04-26", "2027-05-04").leaveDays; // Labour Day falls on Sat 1 May
-    const lieu = countLeave("2027-04-26", "2027-05-04", { saturdayPolicy: "in_lieu", inLieuDates: ["2027-05-03"] }).leaveDays;
+    const lieu = countLeave("2027-04-26", "2027-05-04", { saturdayPolicy: "company", inLieuDates: ["2027-05-03"] }).leaveDays;
     expect(base - lieu).toBe(1);
   });
 

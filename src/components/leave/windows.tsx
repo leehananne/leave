@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dowShort, fmtRange, num, oneDp, sgd, totalPrice, type RankedWindow } from "@/lib/domain";
 import { Icon } from "@/components/ui/Icon";
+import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
 import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, SeasonIndicator, Sparkline, StaleChip, confidenceLabel } from "./data";
 
@@ -30,7 +31,10 @@ export function WindowCard({ w, whyHref, stale }: { w: RankedWindow; whyHref: st
       </div>
       <div className="sdw-window__row">
         <span className="sdw-window__label">Leave days</span>
-        <LeavePips days={w.leave.days} />
+        <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+          <LeavePips days={w.leave.days} />
+          {w.leave.holidaysPending && <Chip kind="stale" icon="clock">Holidays not out yet</Chip>}
+        </span>
       </div>
       <div className="sdw-window__row">
         <span className="sdw-window__label">Season</span>

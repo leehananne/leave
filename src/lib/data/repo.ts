@@ -52,7 +52,7 @@ export const ACTIVITY_HUE: Record<Activity, Hue> = {
 };
 
 /** Observed public holidays from today to the end of `year`. */
-export function holidaysAhead(year: number, now = new Date()): number {
+export function holidaysAhead(year: number, now = new Date(), holidays = SG_HOLIDAYS): number {
   const today = now.toISOString().slice(0, 10);
-  return SG_HOLIDAYS.filter((h) => h.observed.startsWith(String(year)) && h.observed >= today).length;
+  return holidays.filter((h) => h.observed.startsWith(String(year)) && h.observed >= today).length;
 }

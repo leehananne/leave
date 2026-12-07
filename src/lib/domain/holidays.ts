@@ -3,7 +3,7 @@ import type { ISODate } from "./dates";
 /**
  * Singapore gazetted public holidays (MOM, published on data.gov.sg).
  * `observed` is the date that is actually a day off: MOM moves Sunday holidays to Monday.
- * Saturday holidays have no automatic weekday off (see `saturdayPolicy`, D-006).
+ * Saturday holidays move nowhere automatically; the employer gives a day off or pay (`saturdayPolicy`, D-006).
  *
  * Seed data only. The `refresh_holidays` job replaces this from the live dataset;
  * re-verify against data.gov.sg before relying on it (domain-rules.md §1).
@@ -12,6 +12,8 @@ export interface PublicHoliday {
   date: ISODate;
   name: string;
   observed: ISODate;
+  /** `user`: added by the person before MOM's dataset has it. Unset = MOM. */
+  source?: "mom" | "user";
 }
 
 export const SG_HOLIDAYS: PublicHoliday[] = [
@@ -44,4 +46,9 @@ export const SG_HOLIDAYS: PublicHoliday[] = [
 /** Map of observed day-off date → holiday name. */
 export function observedHolidayMap(holidays: PublicHoliday[] = SG_HOLIDAYS): Map<ISODate, string> {
   return new Map(holidays.map((h) => [h.observed, h.name]));
+}
+
+/** Years MOM has published holidays for. Holidays the person added don't count: they're not the full list. */
+export function publishedYears(holidays: PublicHoliday[] = SG_HOLIDAYS): Set<number> {
+  return new Set(holidays.filter((h) => h.source !== "user").map((h) => Number(h.date.slice(0, 4))));
 }
