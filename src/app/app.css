@@ -205,3 +205,14 @@ body { min-height: 100dvh; }
 
 /* ---------- Empty-state idea rows ---------- */
 .lv-idea { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 16px; font: 500 15px/20px var(--font-sans); }
+
+/* Settings · per-year leave breakdown */
+.lv-yeardetail { border-top: 1px solid var(--line); }
+.lv-yeardetail > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; font: 400 15px/22px var(--font-sans); list-style: none; }
+.lv-yeardetail > summary::-webkit-details-marker { display: none; }
+.lv-yeardetail > summary::after { content: "+"; margin-left: auto; color: var(--ink-muted); font-size: 18px; }
+.lv-yeardetail[open] > summary::after { content: "−"; }
+.lv-yeardetail dl { margin: 0 0 10px; display: flex; flex-direction: column; gap: 4px; }
+.lv-yeardetail__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font: 400 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
+.lv-yeardetail__row dt { color: var(--ink-muted); }
+.lv-yeardetail__row dd { margin: 0; }

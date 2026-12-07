@@ -19,10 +19,12 @@ npm run build
 | Layer | State |
 |---|---|
 | Domain rules (leave counting, SG holidays, allowlist, windows) | Done, pure and unit-tested (`src/lib/domain`) |
+| Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
 | Data | Seed fixtures behind `src/lib/data/repo.ts`, shaped like the Postgres schema |
-| Supabase schema | `supabase/migrations/0001_init.sql` (not applied anywhere yet) |
+| Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql` (not applied yet) |
+| Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi, Duffel) | Interface only (`src/lib/fares/source.ts`) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
 | Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
@@ -42,6 +44,7 @@ src/
       dates.ts                UTC ISO-date helpers
       holidays.ts             SG public holidays 2026–27 (seed; refresh_holidays job replaces it)
       leave.ts                countLeave(): leave days, days off, efficiency, per-day pips
+      balance.ts              Leave balance per leave year: carry-over, expiry, "days left now"
       allowlist.ts            Operating-carrier filter, exclusions, "bags extra"
       windows.ts              Window enumeration and overlap
       ranking.ts              cost(), Pareto, diversified top 3, archetypes, booking signal, compare()
@@ -53,13 +56,15 @@ src/
     fares/source.ts           FareSource adapter interface (screen / price)
     settings-store.tsx        Settings context (localStorage for now) + useRanking()
     use-trips.ts, use-now.ts  Trip summaries, clock, online status
+    use-leave.ts              Leave picture from booked + watched trips; balance setters
   components/
     ui/                       Primitives wrapping sdw- classes: Button, Chip, Segmented, TitleTabs,
                               Switch, Slider, Stepper, TopBar, Banner, Sheet, Doodle, Toast, Icon
     leave/                    Product components: DestinationStamp, ActivitySticker, RankSeal,
                               KeyStats, BookingSignal, ArchetypeBadges, AirlineChip, LeavePips,
                               SeasonIndicator, Sparkline, ScoreBreakdown, WindowCard,
-                              ComparisonTable, TripCard, ChatThread, Composer, TripSummaryCard
+                              ComparisonTable, TripCard, ChatThread, Composer, TripSummaryCard,
+                              LeaveSettings, OnboardingLeave, CarryFields
     shell/AppShell.tsx        Sidebar (≥ 640 px) and floating tab bar + orb (< 640 px)
   app/                        Next.js App Router screens (below)
 ```

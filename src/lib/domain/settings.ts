@@ -1,3 +1,5 @@
+import { DEFAULT_LEAVE_RULES, type LeaveRules, type LeaveYearEntry } from "./balance";
+
 /** User settings that drive leave counting and ranking. Changing them re-ranks without refetching (R9). */
 export type DeparturePolicy = "evening" | "full" | "half";
 export type ReturnPolicy = "full" | "half";
@@ -5,7 +7,10 @@ export type SaturdayPolicy = "none" | "in_lieu";
 
 export interface Settings {
   homeAirport: string;
-  annualLeave: number;
+  /** Entitlement, carry-over, leave-year start and reserve (domain-rules.md §5). */
+  leave: LeaveRules;
+  /** What the person has told us about each leave year, keyed by the year it starts in. */
+  leaveYears: Record<string, LeaveYearEntry>;
   allowlist: string[];
   /** λ — SGD value of one leave day. */
   lambda: number;
@@ -29,7 +34,8 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   homeAirport: "SIN",
-  annualLeave: 18,
+  leave: DEFAULT_LEAVE_RULES,
+  leaveYears: {},
   allowlist: ["SQ", "TR", "CX", "BR", "CI", "KE", "OZ", "NH", "JL", "QR", "EK", "EY", "TK", "KL", "AF", "LH", "LX", "OS", "AY"],
   lambda: 200,
   mu: 600,

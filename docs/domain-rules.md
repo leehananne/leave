@@ -85,3 +85,33 @@ Goal: safety and least hassle. Allowlist rather than blocklist so new carriers a
 ## 4. Currency and fare basis
 - Store prices in source currency and SGD; convert at fetch time and store the rate used.
 - Price = per adult, round trip, economy unless the trip says otherwise, including taxes, checked bag included where the source exposes it (flag when unknown).
+
+## 5. Leave balance
+
+Each person describes their leave once, then corrects it whenever their HR system disagrees. Implemented in `src/lib/domain/balance.ts`; decision D-012.
+
+**Rules (per person, asked at onboarding, editable in Settings):**
+
+| Rule | Meaning | Default |
+|---|---|---|
+| Leave year start | Month the leave year starts; the year is labelled by the calendar year it starts in | 1 January |
+| Days a year | Entitlement from the contract; any single year can override it | 18 |
+| Carry-over | None · up to N days · all unused days | None |
+| Carry expiry | Date in the next leave year when carried days lapse, or never | Never |
+| Reserve | Days to keep back; going below it warns, never blocks | 0 |
+
+**Per leave year (all optional):** entitlement override, carried-in override, days already taken, the date that was read off the HR system (`asOf`), and an adjustment.
+
+**Balance:**
+```
+available = entitlement + carried in (until it expires) + adjustment − taken − booked trips
+```
+- Two pools, drawn in date order: carried days first, then this year's. Days already taken are drawn first. Carried days still unused at the expiry date lapse.
+- Every leave day of a booked trip is charged to its own date (from the leave counting in §2), so a trip over New Year splits across two leave years.
+- Booked trips leaving before `asOf` are assumed to be inside `taken` already.
+- **Days left now:** the person types the balance their HR system shows today. The app keeps `taken`, sets `asOf` to today, and sets the adjustment so today's balance equals that number.
+- **Carry-over** comes from the previous year's left, capped, only if that year is known (it has an entry, or carries from one that does). A year nobody described is not assumed unused.
+- Watched (not booked) trips are never subtracted; they show as "would use", and as a reserve warning if booking them all would dip below it.
+- Balances can go negative; the UI says by how much.
+
+**Test cases** (`balance.test.ts`): taken + booked, watched as "would use", year boundaries, `asOf`, half days, reserve, uncapped / capped / no carry, unknown previous year, carry chained through a year, carried-first draw and lapse, "days left now" including after a lapse, and a New Year trip split across years.

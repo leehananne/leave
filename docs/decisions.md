@@ -37,6 +37,9 @@ Bright, airy neutral UI (white cards on warm off-white, black pill CTAs, one ter
 **D-011 · 2026-11-25 · Accepted — App name: Leave.**
 Double meaning: leave Singapore for a holiday, and the leave days it costs. Alternatives considered: Cuti, Pont (from *faire le pont*), Hols, Lepak, Jalan, Wanderleave. Known trade-offs, accepted: "leave" is crowded with HR leave-tracker apps in the stores and is a generic word, so it is hard to search for or own as a trademark — fine for a personal app.
 
+**D-012 · 2026-12-07 · Accepted — Leave balance: per-person rules, one record per leave year, HR balance wins.**
+Leave differs by person and employer, and rolls over, so a single "annual leave" number can't hold it. Each person sets a leave-year start, entitlement, carry-over (none / capped / all, with optional expiry) and a reserve; each leave year can override them and records days taken. "Days left now", copied from the HR system, is the main input: it sets an adjustment rather than asking people to rebuild their HR ledger. Booked trips subtract; watched trips only show as "would use". Rules: `domain-rules.md` §5. Considered: logging every day off in the app (too much upkeep; the HR system is already the record), and pricing about-to-expire carried days lower in the ranking (deferred until the basic balance is in use).
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

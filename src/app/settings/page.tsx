@@ -5,7 +5,8 @@ import { useMemo } from "react";
 import { fmtRange, num, sgd } from "@/lib/domain";
 import { getTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
-import { Icon, Segmented, Slider, Stepper, Switch, TopBar } from "@/components/ui";
+import { Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
+import { LeaveSettings } from "@/components/leave/balance";
 
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
 export default function SettingsPage() {
@@ -36,12 +37,9 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <LeaveSettings />
+
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Leave rules">
-        <div className="lv-setrow">
-          <span>Annual leave</span>
-          <Stepper label="Annual leave" less="Fewer days" more="More days" width={44} value={s.annualLeave}
-            onLess={() => update({ annualLeave: Math.max(0, s.annualLeave - 1) })} onMore={() => update({ annualLeave: Math.min(60, s.annualLeave + 1) })} />
-        </div>
         <div className="lv-setrow">
           <label htmlFor="ev" style={{ flex: 1 }}>Evening flights cost no leave</label>
           <Switch id="ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })} />

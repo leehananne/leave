@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { sgd, fmtDate, totalPrice } from "@/lib/domain";
+import { sgd, fmtDate, toISO, totalPrice } from "@/lib/domain";
 import { tripHue } from "@/lib/data/repo";
 import { useSettings } from "@/lib/settings-store";
-import { leaveYear, useTrips } from "@/lib/use-trips";
+import { useTrips } from "@/lib/use-trips";
+import { leavePicture } from "@/lib/use-leave";
+import { leaveHeadline } from "@/components/leave/balance";
 import { Icon, LinkButton } from "@/components/ui";
 
 /**
@@ -26,9 +28,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function Sidebar({ path }: { path: string }) {
-  const { trips } = useTrips();
+  const { trips, now } = useTrips();
   const { settings } = useSettings();
-  const ly = leaveYear(trips, settings);
+  const ly = leavePicture(trips, settings, toISO(now));
   const watching = trips.filter((t) => t.trip.status === "watching");
   const booked = trips.filter((t) => t.trip.status === "booked");
   const item = (href: string, active: boolean, swatch: string, label: string, meta: string) => (
@@ -43,7 +45,7 @@ function Sidebar({ path }: { path: string }) {
       <Link href="/" className="lv-brand">Leave</Link>
       <div style={{ background: "var(--sticker-sky-fill)", color: "var(--sticker-sky-ink)", borderRadius: 20, padding: "14px 16px" }}>
         <div className="lv-leavecard__over">{ly.year} leave</div>
-        <div style={{ font: "600 20px/26px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{ly.left} of {settings.annualLeave} days left</div>
+        <div style={{ font: "600 20px/26px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{leaveHeadline(ly.balance)}</div>
       </div>
       <nav className="sdw-sidenav" aria-label="Your trips">
         <p className="overline sdw-muted" style={{ margin: "4px 12px 6px" }}>Watching</p>
