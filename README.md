@@ -20,13 +20,14 @@ Nothing here is needed to run the app on sample data. Real values go in Vercel (
 
 | Variable | What it's for | Get it from | Put it in | In the browser? | Needed from |
 |---|---|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase → Project Settings → Data API → Project URL | Vercel (Production) · `.env.local` | Yes | Sign-in |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public client key; row-level security protects the data | Supabase → Project Settings → API Keys → Publishable key (`sb_publishable_…`) | Vercel (Production) · `.env.local` | Yes | Sign-in |
-| `SUPABASE_SECRET_KEY` | Server-only key for scheduled jobs; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel (Production, **Sensitive**) | No | Scheduled jobs |
-| `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, with your database password in place of `[YOUR-PASSWORD]` | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
-| `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel (Production, **Sensitive**) · Supabase Vault | No | Scheduled jobs |
-| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel (Production, **Sensitive**) | No | Data spike |
-| `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel (Production, **Sensitive**) | No | Live chat |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase → Project Settings → Data API → Project URL | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public client key; row-level security protects the data | Supabase → Project Settings → API Keys → Publishable key (`sb_publishable_…`) | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
+| `SUPABASE_SECRET_KEY` | Server-only key for scheduled jobs; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel project variable, **Secret** type | No | Scheduled jobs |
+| `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, pasted as is (keep the `[YOUR-DATABASE-PASSWORD]` placeholder) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
+| `SUPABASE_DB_PASSWORD` | The database password for that URL; the script percent-encodes it, so type it as is | The password you set when creating the project (Project Settings → Database to reset it) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
+| `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel project variable, **Secret** type · Supabase Vault | No | Scheduled jobs |
+| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel project variable, **Secret** type | No | Data spike |
+| `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel project variable, **Secret** type | No | Live chat |
 
 - **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
 - **Names matter.** Next.js only sends variables starting with `NEXT_PUBLIC_` to the browser, and sign-in runs in the browser, so the two public Supabase values must keep that prefix.
@@ -38,7 +39,7 @@ Nothing here is needed to run the app on sample data. Real values go in Vercel (
 
 The SQL in `supabase/migrations/` runs in filename order with the Supabase CLI (a pinned dev dependency, so `npm install` brings it). It uses a direct database URL, so there's no `supabase login` or `link`.
 
-1. Copy `.env.example` to `.env.local` and fill in `SUPABASE_DB_URL` (table above). Use the **Session pooler** URI: the direct connection is IPv6-only on Supabase's free plan.
+1. Copy `.env.example` to `.env.local`. Fill in `SUPABASE_DB_URL` with the **Session pooler** URI exactly as Supabase shows it (the direct connection is IPv6-only on the free plan), and `SUPABASE_DB_PASSWORD` with your database password inside single quotes (`SUPABASE_DB_PASSWORD='…'`; unquoted, a `#` would cut it short). The script puts the password into the URL with any special characters encoded. Node 20.12 or newer is needed.
 2. Run:
 
 ```bash
@@ -47,7 +48,7 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All three current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users.
+Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All three current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
 
 ## Status
 
