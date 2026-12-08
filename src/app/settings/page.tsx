@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { useAuth } from "@/lib/auth";
 import { fmtRange, num, sgd } from "@/lib/domain";
 import { getTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
-import { Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
+import { Button, Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
 import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/leave/days-off";
 
@@ -66,6 +68,24 @@ export default function SettingsPage() {
         <Segmented label="Theme" value={s.theme} onChange={(theme) => update({ theme })}
           options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
       </section>
+
+      <Account />
     </div>
+  );
+}
+
+/** Who is signed in, and signing out. Hidden in sample-data mode (no Supabase). */
+function Account() {
+  const { auth, signOut } = useAuth();
+  const router = useRouter();
+  if (auth.status !== "in") return null;
+  return (
+    <section className="sdw-card" style={{ padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }} aria-label="Account">
+      <span style={{ minWidth: 0 }}>
+        Signed in
+        <span className="caption sdw-muted" style={{ display: "block", overflowWrap: "anywhere" }}>{auth.email}</span>
+      </span>
+      <Button variant="secondary" size="sm" icon="log-out" onClick={async () => { await signOut(); router.replace("/welcome"); }}>Sign out</Button>
+    </section>
   );
 }

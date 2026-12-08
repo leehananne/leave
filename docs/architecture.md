@@ -111,7 +111,7 @@ Example: 3 active trips × 1 destination × (2 + 10) ≈ 36 calls/day ≈ 1,100/
 
 ## 7. Security and ops
 - API keys only server-side (route handlers / Edge Functions); never in the client.
-- Single-user auth (Supabase magic link); RLS on all tables.
+- Invite-only sign-in with a 6-digit email code (Supabase email OTP), session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
 - Log every external call with cost tags to monitor quota.
 - Raw source payloads kept in `raw jsonb` for 30 days for debugging, then pruned.
 

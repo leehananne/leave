@@ -43,6 +43,9 @@ Leave differs by person and employer, and rolls over, so a single "annual leave"
 **D-013 · 2026-12-07 · Accepted — Employer days off are fixed dates or floating days; one-off holidays can be added by the person.**
 Fixed dates (full or half day) change leave counting directly, because the date is known. Floating days (birthday leave) only add to the balance, because no date is fixed. Holidays announced before MOM's dataset updates can be added and are replaced by MOM's entry once it appears. Windows in years MOM hasn't published are marked rather than hidden. Rules: `domain-rules.md` §1.3–1.5.
 
+**D-014 · 2026-12-08 · Accepted — Sign-in: 6-digit email code, invite-only, staying signed in; settings in Postgres.**
+Supabase email OTP with `shouldCreateUser: false`, and sign-ups off in Supabase, so only people added in the dashboard can sign in. The session lives in cookies (`@supabase/ssr`, about 400 days) and a Next.js proxy refreshes it on each page request, so nobody is asked to sign in again unless they sign out. The proxy sends signed-out visitors to `/welcome`; the app shell sends anyone who hasn't finished setup (`settings.onboarded_at` empty) to onboarding. Settings, leave years, extra days off and added holidays are written together by one database function (`save_settings`, security invoker, so row-level security still applies), half a second after the last change. Without the Supabase variables (preview deploys) the app keeps running on sample data with no sign-in. Trips stay sample data until the fare pipeline can price a saved trip. Alt: magic link only — rejected, because a link opened in another browser or the mail app's own browser signs in the wrong place; the code works anywhere, and the link is still accepted on the same device (`/auth/confirm`).
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

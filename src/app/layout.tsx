@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
+import { AuthProvider } from "@/lib/auth";
 import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
 import { AppShell } from "@/components/shell/AppShell";
 import "@/styles/leave/tokens.css";
@@ -33,9 +34,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body>
-        <SettingsProvider>
-          <AppShell>{children}</AppShell>
-        </SettingsProvider>
+        <AuthProvider>
+          <SettingsProvider>
+            <AppShell>{children}</AppShell>
+          </SettingsProvider>
+        </AuthProvider>
       </body>
     </html>
   );

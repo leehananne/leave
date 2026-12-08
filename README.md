@@ -48,7 +48,24 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All three current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
+Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
+
+## Sign-in setup (Supabase dashboard, once)
+
+1. **Authentication → Sign In / Providers:** Email on; turn **off** "Allow new users to sign up". The app never creates accounts either.
+2. **Authentication → Users → Add user → Create new user:** your email, tick **Auto Confirm User**. Repeat for anyone else.
+3. **Authentication → URL Configuration:** Site URL = the production address (e.g. `https://leave-….vercel.app`). Redirect URLs: the same, plus `https://*-<team-slug>.vercel.app/**` for previews.
+4. **Authentication → Emails → Magic Link** template, so the email carries the code (and a same-device link):
+
+```html
+<h2>Your Leave code</h2>
+<p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
+<p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
+```
+
+5. Free-plan email is limited to a few messages an hour, which is enough for one or two people; add custom SMTP (Authentication → Emails → SMTP) if codes stop arriving.
+
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0004 applied **before** this code deploys.
 
 ## Status
 
@@ -59,8 +76,9 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Data | Seed fixtures behind `src/lib/data/repo.ts`, shaped like the Postgres schema |
-| Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql`, `0003_days_off.sql` (not applied yet) |
+| Trips and fares | Sample data behind `src/lib/data/repo.ts`, shaped like the Postgres schema, until the fare pipeline exists |
+| Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
+| Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Interface only (`src/lib/fares/source.ts`) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
@@ -77,6 +95,8 @@ scripts/db.mjs                Runs those migrations with the Supabase CLI and SU
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
                               (only the Google Fonts @import is removed; next/font loads the fonts)
+  proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
+  app/auth/confirm/route.ts   The sign-in email's same-device link
   lib/
     domain/                   Pure, deterministic rules. No React, no I/O.
       dates.ts                UTC ISO-date helpers
@@ -93,7 +113,10 @@ src/
       domain.test.ts          domain-rules.md test cases, §8 worked example, property tests
     data/                     Read-side repository (fixtures today, Supabase later) + golden test
     fares/source.ts           FareSource adapter interface (screen / price)
-    settings-store.tsx        Settings context (localStorage for now) + useRanking()
+    settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
+    auth.tsx                  Who is signed in; send and check the email code; sign out
+    supabase/                 config (env + sample-mode switch), browser and server clients,
+                              settings-db.ts (Settings ↔ rows for save_settings, tested)
     use-trips.ts, use-now.ts  Trip summaries, clock, online status
     use-leave.ts              Leave picture from booked + watched trips; balance setters
   components/
@@ -104,7 +127,7 @@ src/
                               SeasonIndicator, Sparkline, ScoreBreakdown, WindowCard,
                               ComparisonTable, TripCard, ChatThread, Composer, TripSummaryCard,
                               LeaveSettings, OnboardingLeave, CarryFields,
-                              SaturdayPolicyField, ExtraDaysOff, UserHolidays
+                              SaturdayPolicyField, ExtraDaysOff, UserHolidays, SignIn
     shell/AppShell.tsx        Sidebar (≥ 640 px) and floating tab bar + orb (< 640 px)
   app/                        Next.js App Router screens (below)
 ```
@@ -140,7 +163,7 @@ src/
 ## Next steps
 
 1. Data spike (decisions.md): SerpApi Calendar + Flights for SIN→HND/NRT/KIX; implement `FareSource`.
-2. Apply the migration on Supabase, add magic-link auth, move settings and trips off localStorage/fixtures.
+2. Save trips to Supabase once the fare pipeline can price them.
 3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
 5. PWA icons and offline caching (R10).

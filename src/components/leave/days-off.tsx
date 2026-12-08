@@ -22,7 +22,15 @@ const SATURDAY_OPTIONS: { value: SaturdayPolicy; label: string }[] = [
   { value: "choose", label: "A day off I choose" },
 ];
 
-const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+/** A UUID: extra_days_off.id is a uuid column. randomUUID needs a secure context, so fall back to getRandomValues. */
+const newId = (): string => {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
 
 /** Saturday public holidays: pay, a day off the company names, or one the person picks (D-006). */
 export function SaturdayPolicyField({ id = "sat" }: { id?: string }) {
