@@ -48,6 +48,8 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. For later migrations, `node scripts/sql-editor.mjs 0005` makes the next file.
+
 Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
 
 ## Sign-in setup (Supabase dashboard, once)
@@ -92,6 +94,7 @@ design-system/                Leave design system v1: README, tokens.json, compo
 public/doodles/               Doodle Icons (CC0) + original travel doodles, drawn as CSS masks
 supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
 scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
+scripts/sql-editor.mjs        Bundles them into one file for Supabase's SQL Editor (supabase/sql-editor/)
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
                               (only the Google Fonts @import is removed; next/font loads the fonts)
