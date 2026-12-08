@@ -63,7 +63,7 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 <p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
 ```
 
-5. Free-plan email is limited to a few messages an hour, which is enough for one or two people; add custom SMTP (Authentication → Emails → SMTP) if codes stop arriving.
+5. Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. Sign in with your Supabase account's email, or add custom SMTP (Authentication → Emails → SMTP) before inviting anyone else.
 
 Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0004 applied **before** this code deploys.
 
