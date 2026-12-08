@@ -9,7 +9,10 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:status": "node scripts/db.mjs status",
+    "db:check": "node scripts/db.mjs check",
+    "db:push": "node scripts/db.mjs push"
   },
   "dependencies": {
     "lucide-react": "0.468.0",
@@ -21,6 +24,7 @@
     "@types/node": "22.10.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "supabase": "2.122.1",
     "typescript": "5.7.3",
     "vitest": "2.1.8"
   }

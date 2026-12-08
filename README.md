@@ -14,6 +14,39 @@ npm run lint     # type-check
 npm run build
 ```
 
+## Environment variables
+
+Nothing here is needed to run the app on sample data. Real values go in Vercel (Project → Settings → Environment Variables) and, for local work, in `.env.local` (git-ignored; start from `.env.example`). Never paste a secret into chat or a commit.
+
+| Variable | What it's for | Get it from | Put it in | In the browser? | Needed from |
+|---|---|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase → Project Settings → Data API → Project URL | Vercel (Production) · `.env.local` | Yes | Sign-in |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public client key; row-level security protects the data | Supabase → Project Settings → API Keys → Publishable key (`sb_publishable_…`) | Vercel (Production) · `.env.local` | Yes | Sign-in |
+| `SUPABASE_SECRET_KEY` | Server-only key for scheduled jobs; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel (Production, **Sensitive**) | No | Scheduled jobs |
+| `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, with your database password in place of `[YOUR-PASSWORD]` | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
+| `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel (Production, **Sensitive**) · Supabase Vault | No | Scheduled jobs |
+| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel (Production, **Sensitive**) | No | Data spike |
+| `DUFFEL_TOKEN` | Bookable price check | Duffel dashboard → Developers → Access tokens (live mode) | Vercel (Production, **Sensitive**) | No | Data spike, then P1 |
+| `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel (Production, **Sensitive**) | No | Live chat |
+
+- **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
+- **Claude's cloud environment** (where the data spike runs) gets SerpApi and Duffel keys through its own secure credential form when that step starts, not from Vercel.
+
+## Database migrations
+
+The SQL in `supabase/migrations/` runs in filename order with the Supabase CLI (a pinned dev dependency, so `npm install` brings it). It uses a direct database URL, so there's no `supabase login` or `link`.
+
+1. Copy `.env.example` to `.env.local` and fill in `SUPABASE_DB_URL` (table above). Use the **Session pooler** URI: the direct connection is IPv6-only on Supabase's free plan.
+2. Run:
+
+```bash
+npm run db:status   # which migrations the database already has
+npm run db:check    # what db:push would apply; changes nothing
+npm run db:push     # apply the missing ones (asks y/n first)
+```
+
+Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All three current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users.
+
 ## Status
 
 | Layer | State |
@@ -36,7 +69,8 @@ npm run build
 docs/                         Canonical project docs (copied from leave-docs.zip)
 design-system/                Leave design system v1: README, tokens.json, component API docs
 public/doodles/               Doodle Icons (CC0) + original travel doodles, drawn as CSS masks
-supabase/migrations/          Postgres schema from architecture.md §4, with RLS
+supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
+scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
                               (only the Google Fonts @import is removed; next/font loads the fonts)
