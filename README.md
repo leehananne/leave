@@ -26,11 +26,13 @@ Nothing here is needed to run the app on sample data. Real values go in Vercel (
 | `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, with your database password in place of `[YOUR-PASSWORD]` | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
 | `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel (Production, **Sensitive**) · Supabase Vault | No | Scheduled jobs |
 | `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel (Production, **Sensitive**) | No | Data spike |
-| `DUFFEL_TOKEN` | Bookable price check | Duffel dashboard → Developers → Access tokens (live mode) | Vercel (Production, **Sensitive**) | No | Data spike, then P1 |
 | `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel (Production, **Sensitive**) | No | Live chat |
 
 - **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
-- **Claude's cloud environment** (where the data spike runs) gets SerpApi and Duffel keys through its own secure credential form when that step starts, not from Vercel.
+- **Names matter.** Next.js only sends variables starting with `NEXT_PUBLIC_` to the browser, and sign-in runs in the browser, so the two public Supabase values must keep that prefix.
+- **`SUPABASE_SECRET_KEY` is the new-style `sb_secret_…` key.** What Supabase is retiring are the *legacy* `anon` and `service_role` keys; the publishable and secret keys replace them.
+- **Claude's cloud environment** (where the data spike runs) gets the SerpApi key through its own secure credential form when that step starts, not from Vercel.
+- **No Duffel:** its live API needs a registered company (decisions.md, open question 5).
 
 ## Database migrations
 
@@ -59,7 +61,7 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 | Data | Seed fixtures behind `src/lib/data/repo.ts`, shaped like the Postgres schema |
 | Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql`, `0003_days_off.sql` (not applied yet) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
-| Fare fetching (SerpApi, Duffel) | Interface only (`src/lib/fares/source.ts`) |
+| Fare fetching (SerpApi) | Interface only (`src/lib/fares/source.ts`) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
 | Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
 
@@ -136,7 +138,7 @@ src/
 
 ## Next steps
 
-1. Data spike (decisions.md): SerpApi Calendar + Flights and Duffel for SIN→HND/NRT/KIX; implement `FareSource`.
+1. Data spike (decisions.md): SerpApi Calendar + Flights for SIN→HND/NRT/KIX; implement `FareSource`.
 2. Apply the migration on Supabase, add magic-link auth, move settings and trips off localStorage/fixtures.
 3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
