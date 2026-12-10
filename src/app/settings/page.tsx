@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
+import { useAuth } from "@/lib/auth";
 import { fmtRange, num, sgd } from "@/lib/domain";
 import { getTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
-import { Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
+import { Button, Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
+import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/leave/days-off";
 
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
 export default function SettingsPage() {
@@ -44,11 +47,11 @@ export default function SettingsPage() {
           <label htmlFor="ev" style={{ flex: 1 }}>Evening flights cost no leave</label>
           <Switch id="ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })} />
         </div>
-        <div className="lv-setrow">
-          <label htmlFor="sat" style={{ flex: 1 }}>Day in lieu for Saturday holidays</label>
-          <Switch id="sat" checked={s.saturdayPolicy === "in_lieu"} onChange={(v) => update({ saturdayPolicy: v ? "in_lieu" : "none" })} />
-        </div>
+        <div style={{ borderTop: "1px solid var(--line)" }}><SaturdayPolicyField /></div>
       </section>
+
+      <ExtraDaysOff />
+      <UserHolidays />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
         <Link className="lv-setrow" href="/welcome?step=2">
@@ -65,6 +68,24 @@ export default function SettingsPage() {
         <Segmented label="Theme" value={s.theme} onChange={(theme) => update({ theme })}
           options={[{ value: "auto", label: "Auto" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
       </section>
+
+      <Account />
     </div>
+  );
+}
+
+/** Who is signed in, and signing out. Hidden in sample-data mode (no Supabase). */
+function Account() {
+  const { auth, signOut } = useAuth();
+  const router = useRouter();
+  if (auth.status !== "in") return null;
+  return (
+    <section className="sdw-card" style={{ padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }} aria-label="Account">
+      <span style={{ minWidth: 0 }}>
+        Signed in
+        <span className="caption sdw-muted" style={{ display: "block", overflowWrap: "anywhere" }}>{auth.email}</span>
+      </span>
+      <Button variant="secondary" size="sm" icon="log-out" onClick={async () => { await signOut(); router.replace("/welcome"); }}>Sign out</Button>
+    </section>
   );
 }

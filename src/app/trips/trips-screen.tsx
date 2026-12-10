@@ -1,8 +1,9 @@
 "use client";
 
-import { countLeave, diffDays, fmtDate, fmtRange, airlineShort, num, oneDp, toDate, amount } from "@/lib/domain";
+import { countLeave, leaveOptions, diffDays, fmtDate, fmtRange, airlineShort, num, oneDp, toDate, amount } from "@/lib/domain";
 import { ACTIVITY_ICON, getPastTrips, tripHue } from "@/lib/data/repo";
 import { useTrips } from "@/lib/use-trips";
+import { useSettings } from "@/lib/settings-store";
 import { Doodle, TitleTabs, TopBar } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
 import { Key } from "@/components/leave/data";
@@ -13,6 +14,7 @@ const TILT = ["-4deg", "3deg", "-2deg", "5deg", "-5deg"];
 /** Screen 11 · Booked and past trips. */
 export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
   const { trips, now } = useTrips();
+  const { settings } = useSettings();
   const watching = trips.filter((t) => t.trip.status === "watching").length;
   const booked = trips.filter((t) => t.trip.status === "booked");
   const past = getPastTrips();
@@ -33,7 +35,7 @@ export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
 
       {tab === "booked" && booked.map(({ trip }) => {
         const b = trip.booking!;
-        const leave = countLeave(b.depart, b.ret, { departTime: b.outTime });
+        const leave = countLeave(b.depart, b.ret, leaveOptions(settings, b.outTime));
         const hue = tripHue(trip);
         const inDays = diffDays(now.toISOString().slice(0, 10), b.depart);
         return (

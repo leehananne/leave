@@ -1,21 +1,45 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_SETTINGS, leaveFor, rank, type Settings, type Ranking } from "@/lib/domain";
 import type { Trip } from "@/lib/data/types";
+import { useAuth } from "@/lib/auth";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { fromRows, toPayload, type ExtraDayOffRow, type LeaveYearRow, type SettingsRow, type UserHolidayRow } from "@/lib/supabase/settings-db";
 
 /**
- * Single-user settings, kept in localStorage until Supabase auth + the `settings` table land.
- * Ranking reads from here, so a change re-ranks every trip instantly without refetching (R9).
+ * The person's settings. Signed in, they live in Supabase (settings, leave_years, extra_days_off, user_holidays)
+ * and localStorage keeps a copy for the theme on first paint. With Supabase not configured (sample-data mode),
+ * localStorage is the only store. Ranking reads from here, so a change re-ranks every trip instantly (R9).
  */
 const KEY = "leave.settings.v1";
+const SAVE_DELAY_MS = 500;
+
+export type SettingsStatus = "loading" | "ready" | "error";
 
 interface Ctx {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
+  /** "loading" while a signed-in person's settings are fetched; "error" if that failed. */
+  status: SettingsStatus;
+  /** Finished first-run setup. Always true in sample-data mode. */
+  onboarded: boolean;
+  finishOnboarding: () => void;
+  /** The last save to the database failed; the change is still on screen. */
+  saveFailed: boolean;
+  /** Reload after a failed load, or save again after a failed save. */
+  retry: () => void;
 }
 
-const SettingsContext = createContext<Ctx>({ settings: DEFAULT_SETTINGS, update: () => {} });
+const SettingsContext = createContext<Ctx>({
+  settings: DEFAULT_SETTINGS,
+  update: () => {},
+  status: "ready",
+  onboarded: true,
+  finishOnboarding: () => {},
+  saveFailed: false,
+  retry: () => {},
+});
 
 export function applyTheme(theme: Settings["theme"]) {
   const dark = theme === "dark" || (theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -23,23 +47,128 @@ export function applyTheme(theme: Settings["theme"]) {
 }
 
 /** Fills fields added since the settings were saved. v1 stored a single `annualLeave` number. */
-function migrate(saved: Partial<Settings> & { annualLeave?: number }): Settings {
-  const { annualLeave, ...rest } = saved;
+function migrate(saved: Omit<Partial<Settings>, "saturdayPolicy"> & { annualLeave?: number; saturdayPolicy?: string; inLieuDates?: string[] }): Settings {
+  // v1: annualLeave → leave.entitlement; saturdayPolicy none/in_lieu → pay/company (D-006, revised).
+  const { annualLeave, inLieuDates: _old, saturdayPolicy: sat, ...rest } = saved;
+  const saturdayPolicy: Settings["saturdayPolicy"] =
+    sat === "company" || sat === "choose" || sat === "pay" ? sat : sat === "in_lieu" ? "company" : DEFAULT_SETTINGS.saturdayPolicy;
   const leave = { ...DEFAULT_SETTINGS.leave, ...(annualLeave != null ? { entitlement: annualLeave } : {}), ...rest.leave };
-  return { ...DEFAULT_SETTINGS, ...rest, leave, leaveYears: rest.leaveYears ?? {} };
+  return { ...DEFAULT_SETTINGS, ...rest, saturdayPolicy, leave, leaveYears: rest.leaveYears ?? {} };
+}
+
+function readLocal(): Settings | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? migrate(JSON.parse(raw)) : null;
+  } catch {
+    return null; // private mode or blocked storage
+  }
+}
+
+function writeLocal(s: Settings | null) {
+  try {
+    if (s) localStorage.setItem(KEY, JSON.stringify(s));
+    else localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+async function loadFromDb(): Promise<{ settings: Settings; onboardedAt: string | null } | null> {
+  const sb = supabaseBrowser();
+  const [s, y, e, h] = await Promise.all([
+    sb.from("settings").select("*").maybeSingle<SettingsRow>(),
+    sb.from("leave_years").select("year, entitlement, carried_in, taken, taken_as_of, adjustment").returns<LeaveYearRow[]>(),
+    sb.from("extra_days_off").select("id, name, kind, date, portion, year, days").returns<ExtraDayOffRow[]>(),
+    sb.from("user_holidays").select("date, name").returns<UserHolidayRow[]>(),
+  ]);
+  const error = s.error ?? y.error ?? e.error ?? h.error;
+  if (error) throw error;
+  if (!s.data) return null;
+  return fromRows(s.data, y.data ?? [], e.data ?? [], h.data ?? []);
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
+  const { auth } = useAuth();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [status, setStatus] = useState<SettingsStatus>(auth.status === "off" ? "ready" : "loading");
+  const [onboardedAt, setOnboardedAt] = useState<string | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setSettings(migrate(JSON.parse(raw)));
-    } catch {
-      /* private mode or blocked storage: defaults are fine */
+  const userId = auth.status === "in" ? auth.userId : null;
+  // What the next save sends, and whether saving is allowed (only once this person's settings have loaded).
+  const latest = useRef({ settings, onboardedAt, canSave: false });
+  const saver = useRef<{ timer?: ReturnType<typeof setTimeout>; inFlight: boolean; again: boolean }>({ inFlight: false, again: false });
+
+  const flush = useCallback(async () => {
+    const sv = saver.current;
+    clearTimeout(sv.timer);
+    sv.timer = undefined;
+    if (!latest.current.canSave) return;
+    if (sv.inFlight) {
+      sv.again = true;
+      return;
     }
+    sv.inFlight = true;
+    sv.again = false;
+    const { error } = await supabaseBrowser().rpc("save_settings", { payload: toPayload(latest.current.settings, latest.current.onboardedAt) });
+    sv.inFlight = false;
+    setSaveFailed(Boolean(error));
+    if (sv.again) void flush();
   }, []);
+
+  const scheduleSave = useCallback(() => {
+    if (!latest.current.canSave) return;
+    clearTimeout(saver.current.timer);
+    saver.current.timer = setTimeout(() => void flush(), SAVE_DELAY_MS);
+  }, [flush]);
+
+  // Load whenever who is signed in changes.
+  useEffect(() => {
+    let cancelled = false;
+    latest.current.canSave = false;
+    if (auth.status === "off") {
+      const local = readLocal();
+      if (local) setSettings(local);
+      setStatus("ready");
+      return;
+    }
+    if (auth.status === "loading") return;
+    if (auth.status === "out") {
+      // Signed out: forget the previous person's settings on this device.
+      writeLocal(null);
+      setSettings(DEFAULT_SETTINGS);
+      setOnboardedAt(null);
+      setStatus("ready");
+      return;
+    }
+    setStatus("loading");
+    loadFromDb().then(
+      (saved) => {
+        if (cancelled) return;
+        // No row yet: first sign-in. Onboarding fills it in, and the first change saves it.
+        const next = saved?.settings ?? DEFAULT_SETTINGS;
+        latest.current = { settings: next, onboardedAt: saved?.onboardedAt ?? null, canSave: true };
+        setSettings(next);
+        setOnboardedAt(saved?.onboardedAt ?? null);
+        writeLocal(next);
+        setStatus("ready");
+      },
+      () => !cancelled && setStatus("error"),
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.status, userId, attempt]);
+
+  // Don't lose a change made just before the tab is hidden or closed.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && saver.current.timer && void flush();
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [flush]);
 
   useEffect(() => {
     applyTheme(settings.theme);
@@ -50,19 +179,36 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener("change", on);
   }, [settings.theme]);
 
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
+  const update = useCallback(
+    (patch: Partial<Settings>) => {
+      setSettings((prev) => {
+        const next = { ...prev, ...patch };
+        latest.current.settings = next;
+        writeLocal(next);
+        return next;
+      });
+      scheduleSave();
+    },
+    [scheduleSave],
+  );
 
-  const value = useMemo(() => ({ settings, update }), [settings, update]);
+  const finishOnboarding = useCallback(() => {
+    const at = latest.current.onboardedAt ?? new Date().toISOString();
+    latest.current.onboardedAt = at;
+    setOnboardedAt(at);
+    void flush();
+  }, [flush]);
+
+  const retry = useCallback(() => {
+    if (status === "error") setAttempt((a) => a + 1);
+    else void flush();
+  }, [status, flush]);
+
+  const onboarded = auth.status === "off" || onboardedAt !== null;
+  const value = useMemo(
+    () => ({ settings, update, status, onboarded, finishOnboarding, saveFailed, retry }),
+    [settings, update, status, onboarded, finishOnboarding, saveFailed, retry],
+  );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 

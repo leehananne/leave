@@ -216,3 +216,13 @@ body { min-height: 100dvh; }
 .lv-yeardetail__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font: 400 14px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
 .lv-yeardetail__row dt { color: var(--ink-muted); }
 .lv-yeardetail__row dd { margin: 0; }
+
+/* Settings · extra days off and added holidays */
+.lv-list { list-style: none; margin: 0; padding: 0; }
+.lv-addform { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; margin-top: 6px; border-top: 1px solid var(--line); }
+.lv-addform__row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+
+/* Sign-in gate and save failures (AppShell) */
+.lv-gate { min-height: 60dvh; display: grid; place-items: center; padding: var(--space-4); }
+.lv-savebar { position: sticky; top: 0; z-index: 20; padding: 8px var(--space-4) 0; }
+.lv-code { font: 600 22px/1 var(--font-sans); letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }

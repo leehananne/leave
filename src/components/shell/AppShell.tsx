@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
 import { sgd, fmtDate, toISO, totalPrice } from "@/lib/domain";
 import { tripHue } from "@/lib/data/repo";
 import { useSettings } from "@/lib/settings-store";
 import { useTrips } from "@/lib/use-trips";
 import { leavePicture } from "@/lib/use-leave";
 import { leaveHeadline } from "@/components/leave/balance";
-import { Icon, LinkButton } from "@/components/ui";
+import { Banner, Button, Icon, LinkButton } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 
 /**
  * Responsive shell (design-brief.md → Responsive behaviour):
@@ -18,13 +19,66 @@ import { Icon, LinkButton } from "@/components/ui";
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
+  const { auth } = useAuth();
+  const { status, onboarded, saveFailed, retry } = useSettings();
   const bare = path.startsWith("/welcome");
+  const gate = shellGate(auth.status, status, onboarded, bare);
+
+  useEffect(() => {
+    if (gate === "sign-in") router.replace("/welcome");
+    else if (gate === "set-up") router.replace("/welcome?step=1");
+  }, [gate, router]);
+
+  if (gate !== "open") {
+    return (
+      <div className="lv-shell">
+        <main className="lv-main lv-gate" id="main" aria-busy={gate !== "error"}>
+          {gate === "error" ? (
+            <Banner kind="error" icon="cloud-off" title="Couldn't load your settings"
+              action={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}>
+              Check your connection.
+            </Banner>
+          ) : (
+            <p className="caption sdw-muted">Loading…</p>
+          )}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="lv-shell">
       {!bare && <Sidebar path={path} />}
-      <main className="lv-main" id="main">{children}</main>
+      <main className="lv-main" id="main">
+        {saveFailed && (
+          <div className="lv-savebar">
+            <Banner kind="error" icon="cloud-off" action={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}>
+              Your last change isn&apos;t saved yet.
+            </Banner>
+          </div>
+        )}
+        {children}
+      </main>
     </div>
   );
+}
+
+/**
+ * What the shell shows. Signed out → /welcome (the proxy normally does this before the page loads; this catches
+ * signing out). Signed in but setup not finished → onboarding. Sample-data mode (no Supabase) is always open.
+ */
+export function shellGate(
+  auth: ReturnType<typeof useAuth>["auth"]["status"],
+  settings: ReturnType<typeof useSettings>["status"],
+  onboarded: boolean,
+  onWelcome: boolean,
+): "open" | "wait" | "error" | "sign-in" | "set-up" {
+  if (auth === "off" || onWelcome) return "open";
+  if (auth === "out") return "sign-in";
+  if (auth === "loading" || settings === "loading") return "wait";
+  if (settings === "error") return "error";
+  return onboarded ? "open" : "set-up";
 }
 
 function Sidebar({ path }: { path: string }) {

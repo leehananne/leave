@@ -26,10 +26,35 @@ Re-verify against the live dataset before relying on this table.
 
 **Rules:**
 - **Sunday holiday** → the following Monday is a public holiday (use the observed date MOM publishes; don't derive it if MOM states it).
-- **Saturday holiday** → no automatic weekday off; treatment is employer-dependent. Setting `saturday_ph_policy`:
-  - `none` (default) — no extra day off,
-  - `in_lieu` — I get a day in lieu; I choose which weekday to attach to a window (counts as a free weekday when it falls inside the window).
+- **Saturday holiday** → doesn't move to a weekday automatically. See §1.2.
 - Hari Raya dates can be adjusted by official announcement; refresh the dataset monthly.
+
+Implemented in `src/lib/domain/days-off.ts`; every count of leave takes its options from `leaveOptions(settings)`.
+
+### 1.2 Saturday holidays (D-006)
+
+For an employee whose Saturday is a non-working day, the Employment Act gives **another day off or one extra day's salary**; the employer chooses which ([MOM](https://www.mom.gov.sg/employment-practices/public-holidays-entitlement-and-pay)). Each person picks what their employer does (`saturday_ph_policy`):
+
+| Policy | Effect |
+|---|---|
+| `pay` (default; also "not sure") | No change to leave |
+| `company` | The employer names the weekday off; that date counts as a free day (`in_lieu`: Saturday holiday → weekday) |
+| `choose` | The person picks the day, so each Saturday holiday adds 1 day to the balance of its leave year |
+
+### 1.3 Employer days off (D-013)
+
+On top of public holidays, per person (`extra_days_off`):
+- **Fixed date**, full or half day (Christmas Eve afternoon, a company holiday). A full day costs no leave and shows as a free pip; a half day costs 0.5. A departure or return day that is a half day never costs more than 0.5 under any policy. On a weekend it changes nothing. It is not a public holiday, so it's not in `holidays_covered`.
+- **Floating**, N days in a given leave year (birthday leave, a day in lieu you pick). Adds to that year's balance as a credit. Credits are outside "days left now", which is the HR system's annual-leave figure.
+- Settings suggests the common half days ahead (weekday Christmas Eve and Chinese New Year eve).
+
+### 1.4 Holidays the person adds
+
+For a holiday announced before MOM's dataset has it (Polling Day). It counts as a public holiday from the date entered, shown as "Added by you" until MOM's data has a holiday on that date, after which MOM's entry is used and it shows "Confirmed by MOM".
+
+### 1.5 Years not published yet
+
+A year counts as published only when MOM's data has it; holidays the person added don't count. Any window with a day in an unpublished year is marked "Holidays not out yet" (`holidaysPending`): its leave may be overstated.
 
 ## 2. Leave counting
 

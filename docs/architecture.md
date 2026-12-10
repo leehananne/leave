@@ -63,6 +63,10 @@ settings(id, home_airport, allowlist text[], lambda, mu, rho, tau,
 
 leave_years(owner, year, entitlement null, carried_in null, taken, taken_as_of null, adjustment)
 
+extra_days_off(id, owner, name, kind /*fixed|floating*/, date null, portion null, year null, days null)
+
+user_holidays(owner, date, name)
+
 trips(id, name, origin, destinations text[], length_days int[],
       earliest date, latest date, activity text, intent_text,
       cabin, max_stops, max_leave, status, created_at)
@@ -107,7 +111,7 @@ Example: 3 active trips × 1 destination × (2 + 10) ≈ 36 calls/day ≈ 1,100/
 
 ## 7. Security and ops
 - API keys only server-side (route handlers / Edge Functions); never in the client.
-- Single-user auth (Supabase magic link); RLS on all tables.
+- Invite-only sign-in with a 6-digit email code (Supabase email OTP), session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
 - Log every external call with cost tags to monitor quota.
 - Raw source payloads kept in `raw jsonb` for 30 days for debugging, then pruned.
 

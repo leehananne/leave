@@ -7,7 +7,7 @@ import { useTrips } from "@/lib/use-trips";
 import { leavePicture } from "@/lib/use-leave";
 import { leaveHeadline, leaveNotes } from "@/components/leave/balance";
 import { useOnline } from "@/lib/use-now";
-import { toISO } from "@/lib/domain";
+import { holidaysFor, toISO } from "@/lib/domain";
 import { Banner, Doodle, Icon, IconButton, LinkButton, TitleTabs } from "@/components/ui";
 import { TripCardCompact, TripCardExpanded } from "@/components/leave/trips";
 import { MobileDock } from "@/components/shell/AppShell";
@@ -51,7 +51,7 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
               <span className="lv-leavecard__over">{ly.year} leave</span>
               <span className="lv-leavecard__big">{leaveHeadline(ly.balance)}</span>
-              {leaveNotes(ly, today, holidaysAhead(ly.year, now), settings.leave.reserve).map((n) => (
+              {leaveNotes(ly, today, holidaysAhead(ly.year, now, holidaysFor(settings.userHolidays)), settings.leave.reserve).map((n) => (
                 <span key={n} style={{ font: "400 12px/16px var(--font-sans)" }}>{n}</span>
               ))}
             </div>

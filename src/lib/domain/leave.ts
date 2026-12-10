@@ -1,5 +1,5 @@
 import { eachDay, isWeekend, minutesOf, diffDays, type ISODate } from "./dates";
-import { observedHolidayMap, SG_HOLIDAYS, type PublicHoliday } from "./holidays";
+import { observedHolidayMap, publishedYears, SG_HOLIDAYS, type PublicHoliday } from "./holidays";
 import { EVENING_CUTOFF, type DeparturePolicy, type ReturnPolicy, type SaturdayPolicy } from "./settings";
 
 export type DayKind = "leave" | "weekend" | "free" | "holiday";
@@ -19,6 +19,15 @@ export interface LeaveResult {
   efficiency: number;
   days: LeaveDay[];
   holidaysCovered: string[];
+  /** Some day falls in a year MOM hasn't published holidays for yet, so leave may be overstated. */
+  holidaysPending: boolean;
+}
+
+/** A weekday the employer gives off: a full day costs nothing, a half day costs half. */
+export interface FreeDay {
+  date: ISODate;
+  portion: 1 | 0.5;
+  name: string;
 }
 
 export interface LeaveOptions {
@@ -26,7 +35,10 @@ export interface LeaveOptions {
   departurePolicy?: DeparturePolicy;
   returnPolicy?: ReturnPolicy;
   saturdayPolicy?: SaturdayPolicy;
+  /** Weekdays the employer gives off for Saturday holidays (`company` policy). */
   inLieuDates?: ISODate[];
+  /** Employer days off: Christmas Eve afternoon, a company holiday (domain-rules.md §1.3). */
+  freeDays?: FreeDay[];
   /** Local departure time "HH:MM" of the chosen itinerary. Unknown → no evening discount. */
   departTime?: string;
 }
@@ -41,33 +53,39 @@ export function countLeave(depart: ISODate, ret: ISODate, opts: LeaveOptions = {
     holidays = SG_HOLIDAYS,
     departurePolicy = "evening",
     returnPolicy = "full",
-    saturdayPolicy = "none",
+    saturdayPolicy = "pay",
     inLieuDates = [],
+    freeDays = [],
     departTime,
   } = opts;
   if (diffDays(depart, ret) < 0) throw new RangeError(`return ${ret} is before depart ${depart}`);
 
   const ph = observedHolidayMap(holidays);
-  const inLieu = new Set(saturdayPolicy === "in_lieu" ? inLieuDates : []);
+  const inLieu = new Set(saturdayPolicy === "company" ? inLieuDates : []);
+  const free = new Map(freeDays.map((f) => [f.date, f]));
+  const published = publishedYears(holidays);
 
   const days: LeaveDay[] = eachDay(depart, ret).map((date) => {
     const holidayName = ph.get(date);
     if (holidayName && !isWeekend(date)) return { date, kind: "holiday", cost: 0, holidayName };
     if (isWeekend(date)) return { date, kind: holidayName ? "holiday" : "weekend", cost: 0, holidayName };
     if (inLieu.has(date)) return { date, kind: "holiday", cost: 0, holidayName: "Day in lieu" };
+    const f = free.get(date);
+    if (f?.portion === 1) return { date, kind: "free", cost: 0, holidayName: f.name };
+    if (f) return { date, kind: "leave", cost: 0.5, holidayName: f.name };
     return { date, kind: "leave", cost: 1 };
   });
 
   const first = days[0];
   if (first.kind === "leave") {
-    if (departurePolicy === "half") first.cost = 0.5;
+    if (departurePolicy === "half") first.cost = Math.min(first.cost, 0.5);
     else if (departurePolicy === "evening" && departTime && minutesOf(departTime) >= minutesOf(EVENING_CUTOFF)) {
       first.cost = 0;
       first.kind = "free";
     }
   }
   const last = days[days.length - 1];
-  if (days.length > 1 && last.kind === "leave" && returnPolicy === "half") last.cost = 0.5;
+  if (days.length > 1 && last.kind === "leave" && returnPolicy === "half") last.cost = Math.min(last.cost, 0.5);
 
   const leaveDays = days.reduce((s, d) => s + d.cost, 0);
   const daysOff = days.length;
@@ -76,6 +94,7 @@ export function countLeave(depart: ISODate, ret: ISODate, opts: LeaveOptions = {
     daysOff,
     efficiency: daysOff / Math.max(leaveDays, 0.5),
     days,
-    holidaysCovered: days.filter((d) => d.holidayName && d.holidayName !== "Day in lieu").map((d) => d.holidayName!),
+    holidaysCovered: days.filter((d) => d.holidayName && ph.get(d.date) === d.holidayName).map((d) => d.holidayName!),
+    holidaysPending: days.some((d) => !published.has(Number(d.date.slice(0, 4)))),
   };
 }

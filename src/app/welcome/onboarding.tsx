@@ -1,19 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth";
 import { AIRLINES } from "@/lib/domain";
 import { useSettings } from "@/lib/settings-store";
-import { Button, Doodle, Icon, LinkButton, Switch } from "@/components/ui";
+import { Banner, Button, Doodle, Icon, Switch } from "@/components/ui";
 import { OnboardingLeave } from "@/components/leave/balance";
+import { SaturdayPolicyField } from "@/components/leave/days-off";
 import { DestinationStamp } from "@/components/leave/identity";
+import { SignIn } from "@/components/leave/sign-in";
 
 /** The ten carriers shown first; the rest of the allowlist lives under Settings. */
 const PICKS = ["CX", "TR", "TK", "BR", "CI", "KE", "OZ", "SQ", "NH", "JL"];
 
-/** Screen 5 · First-run setup: welcome, your leave, airlines you'll fly. */
-export function Onboarding({ initialStep }: { initialStep: number }) {
+/** Screen 5 · First-run setup: welcome (and sign-in), your leave, airlines you'll fly. */
+export function Onboarding({ initialStep, linkExpired }: { initialStep: number; linkExpired?: boolean }) {
+  const router = useRouter();
+  const { auth } = useAuth();
+  const { settings: s, update, status, onboarded, finishOnboarding, retry } = useSettings();
   const [step, setStep] = useState(initialStep);
-  const { settings: s, update } = useSettings();
+  const signedIn = auth.status === "in" && status === "ready";
+
+  // Signed out: only the welcome step (with sign-in). Just signed in: on to setup, or home if it's done.
+  useEffect(() => {
+    if (auth.status === "out" && step > 0) setStep(0);
+    if (signedIn && step === 0) {
+      if (onboarded) router.replace("/");
+      else setStep(1);
+    }
+  }, [auth.status, signedIn, onboarded, step, router]);
+
+  const finish = () => {
+    finishOnboarding();
+    router.push("/trips/new");
+  };
   const toggle = (code: string) =>
     update({ allowlist: s.allowlist.includes(code) ? s.allowlist.filter((c) => c !== code) : [...s.allowlist, code] });
 
@@ -52,10 +73,8 @@ export function Onboarding({ initialStep }: { initialStep: number }) {
             <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })}>
               Weekday flights from 19:00 cost no leave
             </Switch>
-            <Switch id="ob-sat" checked={s.saturdayPolicy === "in_lieu"} onChange={(v) => update({ saturdayPolicy: v ? "in_lieu" : "none" })}>
-              Saturday public holidays give me a day off in lieu
-            </Switch>
-            <p className="caption sdw-muted" style={{ margin: 0 }}>Whether a Saturday holiday gets you a weekday off depends on your employer. You can change both later.</p>
+            <SaturdayPolicyField id="ob-sat" />
+            <p className="caption sdw-muted" style={{ margin: 0 }}>Extra days off, like a Christmas Eve half day, go in Settings. You can change all of this later.</p>
           </div>
         </div>
       )}
@@ -82,8 +101,16 @@ export function Onboarding({ initialStep }: { initialStep: number }) {
 
       <div style={{ padding: "16px 24px 32px", display: "flex", flexDirection: "column", gap: 14, alignItems: "center" }}>
         <div className="lv-dots" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} data-on={i === step} />)}</div>
-        {step < 2 && <Button variant="primary" size="lg" block onClick={() => setStep(step + 1)}>{step === 0 ? "Set up in a minute" : "Next"}</Button>}
-        {step === 2 && <LinkButton href="/trips/new" variant="accent" size="lg" block>Add my first trip</LinkButton>}
+        {step === 0 && auth.status === "out" && <SignIn linkExpired={linkExpired} />}
+        {step === 0 && (auth.status === "loading" || (auth.status === "in" && status === "loading")) && <p className="caption sdw-muted" style={{ margin: 0 }}>Signing you in…</p>}
+        {step === 0 && auth.status === "in" && status === "error" && (
+          <Banner kind="error" icon="cloud-off" title="Couldn't load your settings" action={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}>
+            Check your connection.
+          </Banner>
+        )}
+        {step === 0 && auth.status === "off" && <Button variant="primary" size="lg" block onClick={() => setStep(1)}>Set up in a minute</Button>}
+        {step === 1 && <Button variant="primary" size="lg" block onClick={() => setStep(2)}>Next</Button>}
+        {step === 2 && <Button variant="accent" size="lg" block onClick={finish}>Add my first trip</Button>}
         {step > 0 && <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>Back</Button>}
       </div>
     </div>

@@ -14,18 +14,75 @@ npm run lint     # type-check
 npm run build
 ```
 
+## Environment variables
+
+Nothing here is needed to run the app on sample data. Real values go in Vercel (Project → Settings → Environment Variables) and, for local work, in `.env.local` (git-ignored; start from `.env.example`). Never paste a secret into chat or a commit.
+
+| Variable | What it's for | Get it from | Put it in | In the browser? | Needed from |
+|---|---|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase → Project Settings → Data API → Project URL | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public client key; row-level security protects the data | Supabase → Project Settings → API Keys → Publishable key (`sb_publishable_…`) | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
+| `SUPABASE_SECRET_KEY` | Server-only key for scheduled jobs; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel project variable, **Secret** type | No | Scheduled jobs |
+| `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, pasted as is (keep the `[YOUR-DATABASE-PASSWORD]` placeholder) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
+| `SUPABASE_DB_PASSWORD` | The database password for that URL; the script percent-encodes it, so type it as is | The password you set when creating the project (Project Settings → Database to reset it) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
+| `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel project variable, **Secret** type · Supabase Vault | No | Scheduled jobs |
+| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel project variable, **Secret** type | No | Data spike |
+| `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel project variable, **Secret** type | No | Live chat |
+
+- **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
+- **Names matter.** Next.js only sends variables starting with `NEXT_PUBLIC_` to the browser, and sign-in runs in the browser, so the two public Supabase values must keep that prefix.
+- **`SUPABASE_SECRET_KEY` is the new-style `sb_secret_…` key.** What Supabase is retiring are the *legacy* `anon` and `service_role` keys; the publishable and secret keys replace them.
+- **Claude's cloud environment** (where the data spike runs) gets the SerpApi key through its own secure credential form when that step starts, not from Vercel.
+- **No Duffel:** its live API needs a registered company (decisions.md, open question 5).
+
+## Database migrations
+
+The SQL in `supabase/migrations/` runs in filename order with the Supabase CLI (a pinned dev dependency, so `npm install` brings it). It uses a direct database URL, so there's no `supabase login` or `link`.
+
+1. Copy `.env.example` to `.env.local`. Fill in `SUPABASE_DB_URL` with the **Session pooler** URI exactly as Supabase shows it (the direct connection is IPv6-only on the free plan), and `SUPABASE_DB_PASSWORD` with your database password inside single quotes (`SUPABASE_DB_PASSWORD='…'`; unquoted, a `#` would cut it short). The script puts the password into the URL with any special characters encoded. Node 20.12 or newer is needed.
+2. Run:
+
+```bash
+npm run db:status   # which migrations the database already has
+npm run db:check    # what db:push would apply; changes nothing
+npm run db:push     # apply the missing ones (asks y/n first)
+```
+
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. For later migrations, `node scripts/sql-editor.mjs 0005` makes the next file.
+
+Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
+
+## Sign-in setup (Supabase dashboard, once)
+
+1. **Authentication → Sign In / Providers:** Email on; turn **off** "Allow new users to sign up". The app never creates accounts either.
+2. **Authentication → Users → Add user → Create new user:** your email, tick **Auto Confirm User**. Repeat for anyone else.
+3. **Authentication → URL Configuration:** Site URL = the production address (e.g. `https://leave-….vercel.app`). Redirect URLs: the same, plus `https://*-<team-slug>.vercel.app/**` for previews.
+4. **Authentication → Emails → Magic Link** template, so the email carries the code (and a same-device link):
+
+```html
+<h2>Your Leave code</h2>
+<p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
+<p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
+```
+
+5. Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. Sign in with your Supabase account's email, or add custom SMTP (Authentication → Emails → SMTP) before inviting anyone else.
+
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0004 applied **before** this code deploys.
+
 ## Status
 
 | Layer | State |
 |---|---|
 | Domain rules (leave counting, SG holidays, allowlist, windows) | Done, pure and unit-tested (`src/lib/domain`) |
+| Employer days off (Saturday holidays, extra days, added holidays, unpublished years) | Done, tested (`days-off.ts`); in Settings and onboarding |
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Data | Seed fixtures behind `src/lib/data/repo.ts`, shaped like the Postgres schema |
-| Supabase schema | `supabase/migrations/0001_init.sql`, `0002_leave_balance.sql` (not applied yet) |
+| Trips and fares | Sample data behind `src/lib/data/repo.ts`, shaped like the Postgres schema, until the fare pipeline exists |
+| Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
+| Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
-| Fare fetching (SerpApi, Duffel) | Interface only (`src/lib/fares/source.ts`) |
+| Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on hand-made fixtures shaped like SerpApi's docs; not yet run live (needs `SERPAPI_KEY` in the cloud environment) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
 | Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
 
@@ -35,16 +92,21 @@ npm run build
 docs/                         Canonical project docs (copied from leave-docs.zip)
 design-system/                Leave design system v1: README, tokens.json, component API docs
 public/doodles/               Doodle Icons (CC0) + original travel doodles, drawn as CSS masks
-supabase/migrations/          Postgres schema from architecture.md §4, with RLS
+supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
+scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
+scripts/sql-editor.mjs        Bundles them into one file for Supabase's SQL Editor (supabase/sql-editor/)
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
                               (only the Google Fonts @import is removed; next/font loads the fonts)
+  proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
+  app/auth/confirm/route.ts   The sign-in email's same-device link
   lib/
     domain/                   Pure, deterministic rules. No React, no I/O.
       dates.ts                UTC ISO-date helpers
       holidays.ts             SG public holidays 2026–27 (seed; refresh_holidays job replaces it)
       leave.ts                countLeave(): leave days, days off, efficiency, per-day pips
       balance.ts              Leave balance per leave year: carry-over, expiry, "days left now"
+      days-off.ts             Saturday holidays, employer days off, added holidays; leaveOptions()
       allowlist.ts            Operating-carrier filter, exclusions, "bags extra"
       windows.ts              Window enumeration and overlap
       ranking.ts              cost(), Pareto, diversified top 3, archetypes, booking signal, compare()
@@ -54,7 +116,10 @@ src/
       domain.test.ts          domain-rules.md test cases, §8 worked example, property tests
     data/                     Read-side repository (fixtures today, Supabase later) + golden test
     fares/source.ts           FareSource adapter interface (screen / price)
-    settings-store.tsx        Settings context (localStorage for now) + useRanking()
+    settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
+    auth.tsx                  Who is signed in; send and check the email code; sign out
+    supabase/                 config (env + sample-mode switch), browser and server clients,
+                              settings-db.ts (Settings ↔ rows for save_settings, tested)
     use-trips.ts, use-now.ts  Trip summaries, clock, online status
     use-leave.ts              Leave picture from booked + watched trips; balance setters
   components/
@@ -64,7 +129,8 @@ src/
                               KeyStats, BookingSignal, ArchetypeBadges, AirlineChip, LeavePips,
                               SeasonIndicator, Sparkline, ScoreBreakdown, WindowCard,
                               ComparisonTable, TripCard, ChatThread, Composer, TripSummaryCard,
-                              LeaveSettings, OnboardingLeave, CarryFields
+                              LeaveSettings, OnboardingLeave, CarryFields,
+                              SaturdayPolicyField, ExtraDaysOff, UserHolidays, SignIn
     shell/AppShell.tsx        Sidebar (≥ 640 px) and floating tab bar + orb (< 640 px)
   app/                        Next.js App Router screens (below)
 ```
@@ -99,8 +165,8 @@ src/
 
 ## Next steps
 
-1. Data spike (decisions.md): SerpApi Calendar + Flights and Duffel for SIN→HND/NRT/KIX; implement `FareSource`.
-2. Apply the migration on Supabase, add magic-link auth, move settings and trips off localStorage/fixtures.
+1. Data spike (decisions.md): SerpApi Calendar + Flights for SIN→HND/NRT/KIX; implement `FareSource`.
+2. Save trips to Supabase once the fare pipeline can price them.
 3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
 5. PWA icons and offline caching (R10).

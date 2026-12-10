@@ -45,6 +45,16 @@ export interface Spend {
   label?: string;
 }
 
+/**
+ * Days added to a leave year outside the HR balance: floating extra days (birthday leave) and Saturday holidays
+ * whose day off the person picks. They are not part of "days left now".
+ */
+export interface Credit {
+  year: number;
+  days: number;
+  label?: string;
+}
+
 export interface YearBalance {
   year: number;
   start: ISODate;
@@ -52,12 +62,14 @@ export interface YearBalance {
   entitlement: number;
   carriedIn: number;
   adjustment: number;
+  /** Credits for this year (floating extra days, chosen Saturday days off). */
+  extra: number;
   taken: number;
   /** Booked trips in the year not already inside `taken`. */
   booked: number;
   /** Days left at the end of the year, after booked trips and any lapse. Can go negative. */
   left: number;
-  /** entitlement + carriedIn + adjustment: the "of N" in "X of N days left". */
+  /** entitlement + carriedIn + adjustment + extra: the "of N" in "X of N days left". */
   total: number;
   /** Carried days that will lapse (or did) because booked trips don't use them. */
   lapsing: number;
@@ -149,18 +161,25 @@ export function leaveBalances(
   entries: Record<string, LeaveYearEntry | undefined>,
   booked: Spend[],
   watching: Spend[] = [],
+  credits: Credit[] = [],
 ): YearBalance[] {
   const sorted = [...new Set(years)].sort((a, b) => a - b);
   if (!sorted.length) return [];
-  return chain(sorted[0], sorted[sorted.length - 1], rules, entries, booked, watching).filter((b) => sorted.includes(b.year));
+  return chain(sorted[0], sorted[sorted.length - 1], rules, entries, booked, watching, credits).filter((b) => sorted.includes(b.year));
 }
 
 /**
  * The previous year's `left`, for carry-over — but only when that year is known: it has an entry, or carries
  * from a known year. A year nobody has told us about is not assumed unused, or uncapped carry would invent days.
  */
-export function leftBefore(year: number, rules: LeaveRules, entries: Record<string, LeaveYearEntry | undefined>, booked: Spend[]): number | undefined {
-  const prev = chain(year - 1, year - 1, rules, entries, booked, [])[0];
+export function leftBefore(
+  year: number,
+  rules: LeaveRules,
+  entries: Record<string, LeaveYearEntry | undefined>,
+  booked: Spend[],
+  credits: Credit[] = [],
+): number | undefined {
+  const prev = chain(year - 1, year - 1, rules, entries, booked, [], credits)[0];
   return prev.known ? prev.left : undefined;
 }
 
@@ -171,13 +190,14 @@ function chain(
   entries: Record<string, LeaveYearEntry | undefined>,
   booked: Spend[],
   watching: Spend[],
+  credits: Credit[],
 ): (YearBalance & { known: boolean })[] {
   const entryYears = Object.keys(entries).filter((k) => entries[k]).map(Number).filter((y) => y < from);
   const first = entryYears.length ? Math.min(...entryYears) : from;
   const out: (YearBalance & { known: boolean })[] = [];
   let prev: { left: number; known: boolean } | undefined;
   for (let year = first; year <= to; year++) {
-    const b = yearBalance(year, rules, entries[year], booked, watching, prev?.known ? prev.left : undefined);
+    const b = yearBalance(year, rules, entries[year], booked, watching, prev?.known ? prev.left : undefined, credits);
     const known = Boolean(entries[year]) || Boolean(prev?.known);
     out.push({ ...b, known });
     prev = { left: b.left, known };
@@ -193,6 +213,7 @@ export function yearBalance(
   booked: Spend[],
   watching: Spend[] = [],
   prevLeft?: number,
+  credits: Credit[] = [],
 ): YearBalance {
   const { start, end } = yearBounds(year, rules.yearStartMonth);
   const e: LeaveYearEntry = entry ?? { taken: 0, adjustment: 0 };
@@ -205,7 +226,8 @@ export function yearBalance(
   const watched = watching.filter(inYear);
 
   // `taken` is in the past, so it is drawn first and from the carried pool first.
-  const opening: Ledger = { carried: carriedIn, annual: entitlement + e.adjustment, lapsed: 0 };
+  const extra = credits.filter((c) => c.year === year).reduce((n, c) => n + c.days, 0);
+  const opening: Ledger = { carried: carriedIn, annual: entitlement + e.adjustment + extra, lapsed: 0 };
   const taken = run(opening, [{ date: start, days: e.taken }], undefined, start);
   const withBooked = run(taken, counted, expiry, end);
   const withAll = run(taken, [...counted, ...watched], expiry, end);
@@ -219,10 +241,11 @@ export function yearBalance(
     entitlement,
     carriedIn,
     adjustment: e.adjustment,
+    extra: half(extra),
     taken: e.taken,
     booked: sum(counted),
     left,
-    total: half(entitlement + carriedIn + e.adjustment),
+    total: half(entitlement + carriedIn + e.adjustment + extra),
     lapsing: half(withBooked.lapsed),
     lapsesOn: expiry,
     wouldUse: sum(watched),

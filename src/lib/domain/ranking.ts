@@ -1,5 +1,6 @@
 import { diffDays, type ISODate } from "./dates";
 import { countLeave, type LeaveResult } from "./leave";
+import { leaveOptions } from "./days-off";
 import type { Settings } from "./settings";
 import { windowsOverlap, windowKey } from "./windows";
 
@@ -70,13 +71,7 @@ export function totalPrice(w: PricedWindow): number {
 }
 
 export function leaveFor(w: Pick<PricedWindow, "depart" | "ret" | "departTime">, s: Settings): LeaveResult {
-  return countLeave(w.depart, w.ret, {
-    departurePolicy: s.departurePolicy,
-    returnPolicy: s.returnPolicy,
-    saturdayPolicy: s.saturdayPolicy,
-    inLieuDates: s.inLieuDates,
-    departTime: w.departTime,
-  });
+  return countLeave(w.depart, w.ret, leaveOptions(s, w.departTime));
 }
 
 /** cost(w) = P + λ·L + μ·(1−S) + ρ·stops + τ·max(0, hours − best_hours)   (ranking-algorithm.md §4) */

@@ -19,8 +19,8 @@ Why: codeshares would otherwise let excluded airlines through. See `domain-rules
 **D-005 · 2026-11-23 · Proposed — Two-stage pricing: SerpApi Calendar to screen, SerpApi Flights to price the shortlist, Duffel to confirm (P1).**
 Why: Amadeus Self-Service is gone; screening every window on a booking API costs too many calls. SerpApi prices are indicative, so they're labelled as such and confirmed before any booking decision.
 
-**D-006 · 2026-11-23 · Accepted — Saturday holidays default to no day off in lieu; configurable.**
-Why: MOM gives no substitute weekday for Saturday holidays; treatment is employer-dependent.
+**D-006 · 2026-11-23, revised 2026-12-07 · Accepted — Saturday holidays: each person says what their employer gives; default is pay.**
+Why: the Employment Act gives another day off or a day's pay for a holiday on a non-working Saturday, and the employer chooses which ([MOM](https://www.mom.gov.sg/employment-practices/public-holidays-entitlement-and-pay)). (The first version said MOM gives nothing; corrected.) Options: pay (no change), a day the company names (a free date), or a day the person picks (+1 to the balance). "Not sure" counts as pay, so leave is never understated. Rules: `domain-rules.md` §1.2.
 
 **D-007 · 2026-11-25 · Accepted — Standalone product; no dependency on Flyt.**
 Flyt has been scrapped. Nothing is shared with it: no shared code, tokens or data layer.
@@ -40,17 +40,24 @@ Double meaning: leave Singapore for a holiday, and the leave days it costs. Alte
 **D-012 · 2026-12-07 · Accepted — Leave balance: per-person rules, one record per leave year, HR balance wins.**
 Leave differs by person and employer, and rolls over, so a single "annual leave" number can't hold it. Each person sets a leave-year start, entitlement, carry-over (none / capped / all, with optional expiry) and a reserve; each leave year can override them and records days taken. "Days left now", copied from the HR system, is the main input: it sets an adjustment rather than asking people to rebuild their HR ledger. Booked trips subtract; watched trips only show as "would use". Rules: `domain-rules.md` §5. Considered: logging every day off in the app (too much upkeep; the HR system is already the record), and pricing about-to-expire carried days lower in the ranking (deferred until the basic balance is in use).
 
+**D-013 · 2026-12-07 · Accepted — Employer days off are fixed dates or floating days; one-off holidays can be added by the person.**
+Fixed dates (full or half day) change leave counting directly, because the date is known. Floating days (birthday leave) only add to the balance, because no date is fixed. Holidays announced before MOM's dataset updates can be added and are replaced by MOM's entry once it appears. Windows in years MOM hasn't published are marked rather than hidden. Rules: `domain-rules.md` §1.3–1.5.
+
+**D-014 · 2026-12-08 · Accepted — Sign-in: 6-digit email code, invite-only, staying signed in; settings in Postgres.**
+Supabase email OTP with `shouldCreateUser: false`, and sign-ups off in Supabase, so only people added in the dashboard can sign in. The session lives in cookies (`@supabase/ssr`, about 400 days) and a Next.js proxy refreshes it on each page request, so nobody is asked to sign in again unless they sign out. The proxy sends signed-out visitors to `/welcome`; the app shell sends anyone who hasn't finished setup (`settings.onboarded_at` empty) to onboarding. Settings, leave years, extra days off and added holidays are written together by one database function (`save_settings`, security invoker, so row-level security still applies), half a second after the last change. Without the Supabase variables (preview deploys) the app keeps running on sample data with no sign-in. Trips stay sample data until the fare pipeline can price a saved trip. Alt: magic link only — rejected, because a link opened in another browser or the mail app's own browser signs in the wrong place; the code works anywhere, and the link is still accepted on the same device (`/auth/confirm`).
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.
 3. **λ calibration** — what is a leave day actually worth? Start at S$200; revisit after 2–3 trips.
 4. ~~Departure-day default~~ — resolved in D-009.
-5. **Duffel coverage** — do SQ, NH and JL return offers for SIN routes on my account? (Spike.)
+5. ~~Duffel coverage~~ — moot (8 Dec 2026): Duffel's live API needs a registered company, so it isn't available for a personal app. D-005's confirmation stage needs another route: SerpApi's booking options for the top window, or a deep link to check by hand. The S$20/month fare ceiling now has to be met with SerpApi alone (see the spike).
 6. **SerpApi plan** — which quota tier fits the call budget in `architecture.md` §6?
 7. **Character illustrations** — the loose black-line characters Anne likes (weightlifter, woman, man with glasses) have no known source; use original doodles unless their source and licence turn up.
 
 ## Next steps
-1. **Data spike (1 day):** SIN→HND/NRT/KIX for 3 date windows via SerpApi Calendar, SerpApi Flights and Duffel. Compare coverage of the allowlisted airlines and the gap between indicative and bookable prices.
+1. **Data spike (1 day):** SIN→HND/NRT/KIX for 3 date windows via SerpApi Calendar and SerpApi Flights. Check coverage of the allowlisted airlines, whether the operating carrier is reported, searches used per trip, and what SerpApi's booking options add over the headline price.
+   - From SerpApi's docs (10 Dec 2026), before any live search: a **Google Flights Calendar API** exists (`engine=google_flights_calendar`): one search gives a round-trip price for every departure date in a range at one trip length, so screening costs one search per trip length, not per date. Segments carry `airline`, `flight_number`, `ticket_also_sold_by`, and sometimes an "Operated by …" line in `extensions`; there is no separate operating-carrier field. Booking options give the seller, fare brand, bag prices and `marketed_as`. The key is accepted only as the `api_key` URL parameter. Still to check live: how often "Operated by" appears on SIN–Japan routes, and searches per trip.
 2. Implement `domain-rules.md` as a pure, tested module (leave counting, allowlist filter).
 3. ~~Design system~~ — first version done (D-010). Next: key screens (Home, Trip detail, Chat) using it.
 4. Vertical slice: one trip, end to end, daily refresh, top-3 table.

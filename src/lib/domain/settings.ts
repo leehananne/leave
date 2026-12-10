@@ -3,7 +3,23 @@ import { DEFAULT_LEAVE_RULES, type LeaveRules, type LeaveYearEntry } from "./bal
 /** User settings that drive leave counting and ranking. Changing them re-ranks without refetching (R9). */
 export type DeparturePolicy = "evening" | "full" | "half";
 export type ReturnPolicy = "full" | "half";
-export type SaturdayPolicy = "none" | "in_lieu";
+/**
+ * When a public holiday falls on a Saturday (a non-working day), the Employment Act gives a day off or a day's pay;
+ * the employer picks which (D-006). `pay`: no change to leave. `company`: the employer names the weekday off.
+ * `choose`: the person picks the day, so it adds one day to their balance.
+ */
+export type SaturdayPolicy = "pay" | "company" | "choose";
+
+/** A day off the employer gives on top of public holidays (domain-rules.md §1.3). */
+export type ExtraDayOff =
+  | { id: string; name: string; kind: "fixed"; date: string; /** 1 = full day, 0.5 = half day. */ portion: 1 | 0.5 }
+  | { id: string; name: string; kind: "floating"; /** Leave year it belongs to. */ year: number; days: number };
+
+/** A public holiday the person added before MOM's dataset has it (e.g. Polling Day). */
+export interface UserHoliday {
+  date: string;
+  name: string;
+}
 
 export interface Settings {
   homeAirport: string;
@@ -23,8 +39,10 @@ export interface Settings {
   departurePolicy: DeparturePolicy;
   returnPolicy: ReturnPolicy;
   saturdayPolicy: SaturdayPolicy;
-  /** Weekdays chosen as days in lieu for Saturday holidays (only with saturdayPolicy = in_lieu). */
-  inLieuDates: string[];
+  /** With `company`: Saturday holiday date → the weekday the employer gives off instead. */
+  inLieu: Record<string, string>;
+  extraDaysOff: ExtraDayOff[];
+  userHolidays: UserHoliday[];
   /** Δ — minimum days between top-3 departures. */
   diversityDays: number;
   shortlistK: number;
@@ -43,8 +61,10 @@ export const DEFAULT_SETTINGS: Settings = {
   tau: 15,
   departurePolicy: "evening",
   returnPolicy: "full",
-  saturdayPolicy: "none",
-  inLieuDates: [],
+  saturdayPolicy: "pay",
+  inLieu: {},
+  extraDaysOff: [],
+  userHolidays: [],
   diversityDays: 7,
   shortlistK: 10,
   maxStops: 1,

@@ -84,7 +84,7 @@ export function LeaveSettings() {
           onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
       </div>
       <p className="caption sdw-muted" style={{ margin: "0 0 8px" }}>
-        As your HR system shows it today. Booked trips leaving from {fmtDate(today)} on come off this.
+        As your HR system shows it today. Booked trips leaving from {fmtDate(today)} on come off this; floating extra days off are added on top.
       </p>
       <div className="lv-setrow">
         <span>Days a year</span>
@@ -124,6 +124,7 @@ export function LeaveSettings() {
               <Stepper label={`Taken in ${y.year}`} less="Half a day less" more="Half a day more" width={44} value={num(y.taken)}
                 onLess={() => setEntry(y.year, { taken: Math.max(0, halfStep(y.taken, -0.5)) })} onMore={() => setEntry(y.year, { taken: halfStep(y.taken, 0.5) })} />
             </Row>
+            {y.extra > 0 && <Row label="Extra days off"><span>+{num(y.extra)}</span></Row>}
             {y.adjustment !== 0 && <Row label="Other adjustments"><span>{y.adjustment > 0 ? "+" : ""}{num(y.adjustment)}</span></Row>}
             <Row label="Booked trips"><span>{y.booked > 0 ? `−${num(y.booked)}` : "0"}</span></Row>
             {y.lapsing > 0 && y.lapsesOn && <Row label={`Lapses ${fmtDate(y.lapsesOn)}`}><span>−{num(y.lapsing)}</span></Row>}
