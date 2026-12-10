@@ -39,19 +39,21 @@ export function Onboarding({ initialStep, linkExpired }: { initialStep: number; 
     update({ allowlist: s.allowlist.includes(code) ? s.allowlist.filter((c) => c !== code) : [...s.allowlist, code] });
 
   return (
-    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", maxWidth: 520, margin: "0 auto" }}>
+    <div className={step === 0 ? "lv-welcome" : undefined}
+      style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", maxWidth: 520, margin: "0 auto" }}>
       {step === 0 && (
         <>
-          <div style={{ height: 470, background: "var(--sticker-tomato-fill)", color: "var(--sticker-tomato-ink)", borderRadius: "0 0 40px 40px", display: "grid", placeItems: "center", position: "relative", flex: "none" }}>
-            <Doodle name="traveller" width={220} height={232} style={{ backgroundColor: "currentColor" }} />
-            <DestinationStamp name="Korea" motif="mountain-snow" hue="sky" filled motifSize={22}
-              style={{ position: "absolute", left: 28, top: 70, width: 68, height: 82, transform: "rotate(-10deg)", "--perf": "9px", "--hole": "3px" } as React.CSSProperties} />
-            <DestinationStamp name="Taiwan" motif="utensils" hue="mustard" filled motifSize={22}
-              style={{ position: "absolute", right: 30, top: 300, width: 68, height: 82, transform: "rotate(9deg)", "--perf": "9px", "--hole": "3px" } as React.CSSProperties} />
+          {/* Fills whatever height the text and sign-in form leave, so the screen never scrolls. */}
+          <div className="lv-welcome__hero">
+            <Doodle name="traveller" className="lv-welcome__art" style={{ backgroundColor: "currentColor" }} />
+            <DestinationStamp name="Korea" motif="mountain-snow" hue="sky" filled motifSize={22} className="lv-welcome__stamp lv-welcome__stamp--a"
+              style={{ width: 68, height: 82, "--perf": "9px", "--hole": "3px" } as React.CSSProperties} />
+            <DestinationStamp name="Taiwan" motif="utensils" hue="mustard" filled motifSize={22} className="lv-welcome__stamp lv-welcome__stamp--b"
+              style={{ width: 68, height: 82, "--perf": "9px", "--hole": "3px" } as React.CSSProperties} />
           </div>
-          <div style={{ padding: "32px 24px 0", display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
+          <div className="lv-welcome__intro">
             <h1 className="display-xl" style={{ margin: 0 }}>Leave</h1>
-            <p style={{ margin: 0, font: "400 17px/24px var(--font-sans)" }}>Get out of Singapore on the fewest leave days.</p>
+            <p>Get out of Singapore on the fewest leave days.</p>
           </div>
         </>
       )}
@@ -99,7 +101,7 @@ export function Onboarding({ initialStep, linkExpired }: { initialStep: number; 
         </div>
       )}
 
-      <div style={{ padding: "16px 24px 32px", display: "flex", flexDirection: "column", gap: 14, alignItems: "center" }}>
+      <div className="lv-onb-foot">
         <div className="lv-dots" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} data-on={i === step} />)}</div>
         {step === 0 && auth.status === "out" && <SignIn linkExpired={linkExpired} />}
         {step === 0 && (auth.status === "loading" || (auth.status === "in" && status === "loading")) && <p className="caption sdw-muted" style={{ margin: 0 }}>Signing you in…</p>}

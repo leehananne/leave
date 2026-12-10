@@ -226,3 +226,36 @@ body { min-height: 100dvh; }
 .lv-gate { min-height: 60dvh; display: grid; place-items: center; padding: var(--space-4); }
 .lv-savebar { position: sticky; top: 0; z-index: 20; padding: 8px var(--space-4) 0; }
 .lv-code { font: 600 22px/1 var(--font-sans); letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+/* ---------- Welcome / sign-in: fits the screen, never scrolls ---------- */
+/* Onboarding has no sidebar, so it gets the whole viewport (no shell padding on wide screens). */
+.lv-shell--bare { display: block; padding: 0; }
+.lv-onb-foot {
+  display: flex; flex-direction: column; gap: 14px; align-items: center;
+  padding: 16px 24px calc(env(safe-area-inset-bottom) + 24px);
+}
+/* Exactly one screen tall: the hero takes what the text and form leave, down to a minimum. */
+.lv-welcome { height: 100dvh; min-height: 0 !important; overflow: hidden; }
+.lv-welcome__hero {
+  flex: 1 1 0; min-height: 96px; position: relative; container-type: size;
+  background: var(--sticker-tomato-fill); color: var(--sticker-tomato-ink);
+  border-radius: 0 0 40px 40px;
+}
+.lv-welcome__art {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: auto !important; height: min(232px, 64%) !important; aspect-ratio: 220 / 232;
+}
+.lv-welcome__stamp { position: absolute; }
+.lv-welcome__stamp--a { left: 7%; top: 14%; rotate: -10deg; }
+.lv-welcome__stamp--b { right: 8%; bottom: 12%; rotate: 9deg; }
+/* A short hero (small phone, keyboard up, code step) keeps only the traveller. */
+@container (max-height: 260px) { .lv-welcome__stamp { scale: 0.75; } }
+@container (max-height: 190px) { .lv-welcome__stamp { display: none; } }
+.lv-welcome__intro { flex: none; display: flex; flex-direction: column; gap: 6px; padding: clamp(16px, 3dvh, 32px) 24px 0; }
+.lv-welcome__intro p { margin: 0; font: 400 17px/24px var(--font-sans); }
+.lv-welcome .lv-onb-foot { flex: none; padding-top: clamp(10px, 2dvh, 16px); gap: clamp(10px, 1.6dvh, 14px); }
+/* Short screens: tighter title and tagline. */
+@media (max-height: 700px) {
+  .lv-welcome .display-xl { font-size: 40px; line-height: 40px; }
+  .lv-welcome__intro p { font-size: 15px; line-height: 21px; }
+}
