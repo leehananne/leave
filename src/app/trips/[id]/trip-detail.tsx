@@ -30,7 +30,8 @@ export function TripDetail({ id, selected, sheet }: { id: string; selected: numb
 
   return (
     <div className="lv-detail-wrap">
-      <div className="lv-page lv-page--wide lv-detail" style={{ paddingBottom: 120 }}>
+      {/* Phones: one screen. Header, No.1/2/3 tabs and Book stay put; the window card scrolls inside itself if it must. */}
+      <div className="lv-page lv-page--wide lv-detail lv-fit-m">
         <TopBar
           back={{ href: "/", label: "Trips" }}
           right={
@@ -55,7 +56,7 @@ export function TripDetail({ id, selected, sheet }: { id: string; selected: numb
         ) : (
           <>
             {/* < 640 px: three stacked window cards behind No.1/2/3 tabs */}
-            <div className="lv-only-mobile" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="lv-only-mobile lv-detail__mobile">
               <RankTabs windows={top} selected={sel.rank} hrefFor={hrefFor} />
               <WindowCard w={sel} whyHref={whyHref} stale={stale} />
             </div>

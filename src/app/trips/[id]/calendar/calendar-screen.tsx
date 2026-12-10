@@ -64,7 +64,8 @@ export function CalendarScreen({ id }: { id: string }) {
   }).filter((r) => r.ret <= trip.latest);
 
   return (
-    <div className="lv-page lv-page--tight" style={{ paddingBottom: 0, gap: 12 }}>
+    // Phones: one screen. The month grid stays put; the selected day's windows scroll inside the sheet if they must.
+    <div className="lv-page lv-page--tight lv-fit-m lv-calpage">
       <TopBar back={{ href: `/trips/${trip.id}`, label: trip.name }} right={<span className="caption sdw-muted">{windowsCount} windows</span>} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <h1 className="display-l" style={{ margin: 0 }}>{MONTH_LONG[m]}</h1>
@@ -73,7 +74,7 @@ export function CalendarScreen({ id }: { id: string }) {
             options={months.map((o) => ({ value: `${o.y}-${o.m}`, label: monthShort(o.m) }))} />
         )}
       </div>
-      <p className="caption sdw-muted" style={{ margin: 0 }}>Each day shows the cheapest window that departs then. Tap a day.</p>
+      <p className="caption sdw-muted lv-calpage__hint" style={{ margin: 0 }}>Each day shows the cheapest window that departs then. Tap a day.</p>
 
       <div className="lv-cal" aria-hidden="true">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="lv-cal__dow">{d}</span>)}
@@ -110,7 +111,7 @@ export function CalendarScreen({ id }: { id: string }) {
       <section className="lv-daysheet" aria-live="polite" aria-label="Windows departing on the selected day">
         <span className="sdw-sheet__grab lv-only-mobile" aria-hidden="true" style={{ position: "static", display: "block", margin: "0 auto 10px" }} />
         <h2 className="title" style={{ margin: "0 0 10px" }}>Departing {fmtDate(sel)}</h2>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="lv-daysheet__list">
           {rows.map((r) => (
             r.ranked ? (
               <Link key={r.len} href={`/trips/${trip.id}?w=${top.find((w) => w.depart === sel)!.rank}`} className="lv-winrow">
