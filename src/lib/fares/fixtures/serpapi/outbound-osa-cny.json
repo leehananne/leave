@@ -1,0 +1,910 @@
+{
+  "search_metadata": {
+    "id": "6b1a65591736b71f13cb12a4",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/TaXfQPsjm7t5fsUYV9WAKjASNpu9gVMaQmMv5M5Lfgc/6b1a65591736b71f13cb12a4.md",
+    "created_at": "2026-12-10 08:39:53 UTC",
+    "processed_at": "2026-12-10 08:39:53 UTC",
+    "prettify_html_file": "https://serpapi.com/searches/TaXfQPsjm7t5fsUYV9WAKjASNpu9gVMaQmMv5M5Lfgc/6b1a65591736b71f13cb12a4.prettify",
+    "total_time_taken": 7.13
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "KIX",
+    "outbound_date": "2027-02-05",
+    "return_date": "2027-02-11",
+    "travel_class": 1,
+    "adults": 1,
+    "stops": 2,
+    "currency": "SGD"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 02:15"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 09:35"
+          },
+          "duration": 380,
+          "airplane": "Airbus A321",
+          "airline": "Peach Aviation",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/MM.png",
+          "travel_class": "Economy",
+          "flight_number": "MM 774",
+          "extensions": [
+            "Carbon emissions estimate: 441 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 380,
+      "carbon_emissions": {
+        "this_flight": 441000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -14
+      },
+      "price": 709,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/MM.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ1ZOVFRjM05Cb0xDUFNwQkJBQ0dnTlRSMFE0SEhEVnJBTT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJLSVgiLG51bGwsIk1NIiwiNzc0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 03:05"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 10:15"
+          },
+          "duration": 370,
+          "airplane": "Boeing 787",
+          "airline": "Scoot",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+          "travel_class": "Economy",
+          "flight_number": "TR 880",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Carbon emissions estimate: 329 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 370,
+      "carbon_emissions": {
+        "this_flight": 329000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -36
+      },
+      "price": 975,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ1ZVVWpnNE1Cb0xDTno1QlJBQ0dnTlRSMFE0SEhDL3pRUT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJLSVgiLG51bGwsIlRSIiwiODgwIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 08:25"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 15:30"
+          },
+          "duration": 365,
+          "airplane": "Boeing 787",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 620",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 283 kg"
+          ]
+        }
+      ],
+      "total_duration": 365,
+      "carbon_emissions": {
+        "this_flight": 284000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -45
+      },
+      "price": 1605,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ1ZUVVRZeU1Cb0xDUFRsQ1JBQ0dnTlRSMFE0SEhDeXlnYz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJLSVgiLG51bGwsIlNRIiwiNjIwIl1dXQ=="
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 18:10"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 22:00"
+          },
+          "duration": 230,
+          "airplane": "Airbus A321neo",
+          "airline": "Cebu Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/5J.png",
+          "travel_class": "Economy",
+          "flight_number": "5J 806",
+          "legroom": "28 in",
+          "extensions": [
+            "Below average legroom (28 in)",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 186 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 13:30"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-06 18:20"
+          },
+          "duration": 230,
+          "airplane": "Airbus A330-900neo",
+          "airline": "Cebu Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/5J.png",
+          "travel_class": "Economy",
+          "flight_number": "5J 828",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "In-seat USB outlet",
+            "Carbon emissions estimate: 185 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 930,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 1390,
+      "carbon_emissions": {
+        "this_flight": 372000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -28
+      },
+      "price": 759,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/5J.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ3MxU2pnd05udzFTamd5T0JvTENNclFCQkFDR2dOVFIwUTRISERNeWdNPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiNUoiLCI4MDYiXSxbIk1OTCIsIjIwMjctMDItMDYiLCJLSVgiLG51bGwsIjVKIiwiODI4Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 14:20"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 18:10"
+          },
+          "duration": 230,
+          "airplane": "Boeing 777",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 508",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 221 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 09:10"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-06 13:45"
+          },
+          "duration": 215,
+          "airplane": "Boeing 777",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 412",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 214 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 900,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 1345,
+      "carbon_emissions": {
+        "this_flight": 437000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -15
+      },
+      "price": 783,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ3RRVWpVd09IeFFValF4TWhvTENKYmpCQkFDR2dOVFIwUTRISEQrMkFNPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MDgiXSxbIk1OTCIsIjIwMjctMDItMDYiLCJLSVgiLG51bGwsIlBSIiwiNDEyIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 20:45"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 00:40"
+          },
+          "duration": 235,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 502",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 318 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 03:20"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-06 07:55"
+          },
+          "duration": 215,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 440",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 268 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 160,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 610,
+      "carbon_emissions": {
+        "this_flight": 586000,
+        "typical_for_this_route": 514000,
+        "difference_percent": 14
+      },
+      "price": 1013,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ3RRVWpVd01ueFFValEwTUJvTENPNldCaEFDR2dOVFIwUTRISENGNUFRPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MDIiXSxbIk1OTCIsIjIwMjctMDItMDYiLCJLSVgiLG51bGwsIlBSIiwiNDQwIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 10:00"
+          },
+          "arrival_airport": {
+            "name": "Hong Kong International Airport",
+            "id": "HKG",
+            "time": "2027-02-05 14:00"
+          },
+          "duration": 240,
+          "airplane": "Airbus A330",
+          "airline": "Cathay Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+          "travel_class": "Economy",
+          "flight_number": "CX 658",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 181 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Hong Kong International Airport",
+            "id": "HKG",
+            "time": "2027-02-05 16:40"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 21:05"
+          },
+          "duration": 205,
+          "airplane": "Airbus A330",
+          "airline": "Cathay Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+          "travel_class": "Economy",
+          "flight_number": "CX 502",
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 186 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 160,
+          "name": "Hong Kong International Airport",
+          "id": "HKG"
+        }
+      ],
+      "total_duration": 605,
+      "carbon_emissions": {
+        "this_flight": 368000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -28
+      },
+      "price": 1020,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZzFEV0RZMU9IeERXRFV3TWlNeEdnc0l2cHdHRUFJYUExTkhSRGdjY0xQb0JBPT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJIS0ciLG51bGwsIkNYIiwiNjU4Il0sWyJIS0ciLCIyMDI3LTAyLTA1IiwiS0lYIixudWxsLCJDWCIsIjUwMiJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 07:30"
+          },
+          "arrival_airport": {
+            "name": "Hong Kong International Airport",
+            "id": "HKG",
+            "time": "2027-02-05 11:25"
+          },
+          "duration": 235,
+          "airplane": "Airbus A330",
+          "airline": "Cathay Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+          "travel_class": "Economy",
+          "flight_number": "CX 710",
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 207 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Hong Kong International Airport",
+            "id": "HKG",
+            "time": "2027-02-05 13:20"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 17:40"
+          },
+          "duration": 200,
+          "airplane": "Airbus A321neo",
+          "airline": "Cathay Pacific",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+          "travel_class": "Economy",
+          "flight_number": "CX 598",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 191 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 115,
+          "name": "Hong Kong International Airport",
+          "id": "HKG"
+        }
+      ],
+      "total_duration": 550,
+      "carbon_emissions": {
+        "this_flight": 399000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -22
+      },
+      "price": 1304,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/CX.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZzFEV0RjeE1IeERXRFU1T0NNeEdnc0lydm9IRUFJYUExTkhSRGdjY0kyVUJnPT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJIS0ciLG51bGwsIkNYIiwiNzEwIl0sWyJIS0ciLCIyMDI3LTAyLTA1IiwiS0lYIixudWxsLCJDWCIsIjU5OCJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 14:25"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 21:25"
+          },
+          "duration": 360,
+          "airplane": "Boeing 787",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 622",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 283 kg"
+          ]
+        }
+      ],
+      "total_duration": 360,
+      "carbon_emissions": {
+        "this_flight": 284000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -45
+      },
+      "price": 1605,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ1ZUVVRZeU1ob0xDUFRsQ1JBQ0dnTlRSMFE0SEhDeXlnYz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJLSVgiLG51bGwsIlNRIiwiNjIyIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 01:30"
+          },
+          "arrival_airport": {
+            "name": "Kansai International Airport",
+            "id": "KIX",
+            "time": "2027-02-05 08:35"
+          },
+          "duration": 365,
+          "airplane": "Boeing 787",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 618",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 283 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 365,
+      "carbon_emissions": {
+        "this_flight": 284000,
+        "typical_for_this_route": 514000,
+        "difference_percent": -45
+      },
+      "price": 2010,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJT0MxTllreFlaMjlGZUZsQlEwc3hia0ZDUnkwdExTMHRMUzB0TFhCcVltTnZORUZCUVVGQlIzTmhXbFpyVGw4MmRuTkJFZ1ZUVVRZeE9Cb0xDS2lpREJBQ0dnTlRSMFE0SEhDaHZ3az0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJLSVgiLG51bGwsIlNRIiwiNjE4Il1dXQ=="
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 709,
+    "price_level": "typical",
+    "typical_price_range": [
+      375,
+      810
+    ],
+    "price_history": [
+      [
+        1791648000,
+        729
+      ],
+      [
+        1791734400,
+        727
+      ],
+      [
+        1791820800,
+        736
+      ],
+      [
+        1791907200,
+        717
+      ],
+      [
+        1791993600,
+        717
+      ],
+      [
+        1792080000,
+        710
+      ],
+      [
+        1792166400,
+        652
+      ],
+      [
+        1792252800,
+        652
+      ],
+      [
+        1792339200,
+        652
+      ],
+      [
+        1792425600,
+        652
+      ],
+      [
+        1792512000,
+        664
+      ],
+      [
+        1792598400,
+        664
+      ],
+      [
+        1792684800,
+        618
+      ],
+      [
+        1792771200,
+        617
+      ],
+      [
+        1792857600,
+        617
+      ],
+      [
+        1792944000,
+        649
+      ],
+      [
+        1793030400,
+        664
+      ],
+      [
+        1793116800,
+        663
+      ],
+      [
+        1793203200,
+        662
+      ],
+      [
+        1793289600,
+        662
+      ],
+      [
+        1793376000,
+        662
+      ],
+      [
+        1793462400,
+        663
+      ],
+      [
+        1793548800,
+        666
+      ],
+      [
+        1793635200,
+        669
+      ],
+      [
+        1793721600,
+        670
+      ],
+      [
+        1793808000,
+        671
+      ],
+      [
+        1793894400,
+        671
+      ],
+      [
+        1793980800,
+        645
+      ],
+      [
+        1794067200,
+        631
+      ],
+      [
+        1794153600,
+        631
+      ],
+      [
+        1794240000,
+        631
+      ],
+      [
+        1794326400,
+        720
+      ],
+      [
+        1794412800,
+        720
+      ],
+      [
+        1794499200,
+        746
+      ],
+      [
+        1794585600,
+        744
+      ],
+      [
+        1794672000,
+        701
+      ],
+      [
+        1794758400,
+        698
+      ],
+      [
+        1794844800,
+        694
+      ],
+      [
+        1794931200,
+        694
+      ],
+      [
+        1795017600,
+        604
+      ],
+      [
+        1795104000,
+        604
+      ],
+      [
+        1795190400,
+        630
+      ],
+      [
+        1795276800,
+        630
+      ],
+      [
+        1795363200,
+        630
+      ],
+      [
+        1795449600,
+        630
+      ],
+      [
+        1795536000,
+        630
+      ],
+      [
+        1795622400,
+        649
+      ],
+      [
+        1795708800,
+        649
+      ],
+      [
+        1795795200,
+        680
+      ],
+      [
+        1795881600,
+        680
+      ],
+      [
+        1795968000,
+        662
+      ],
+      [
+        1796054400,
+        655
+      ],
+      [
+        1796140800,
+        655
+      ],
+      [
+        1796227200,
+        677
+      ],
+      [
+        1796313600,
+        676
+      ],
+      [
+        1796400000,
+        676
+      ],
+      [
+        1796486400,
+        676
+      ],
+      [
+        1796572800,
+        710
+      ],
+      [
+        1796659200,
+        741
+      ],
+      [
+        1796745600,
+        742
+      ],
+      [
+        1796832000,
+        709
+      ]
+    ]
+  },
+  "airports": [
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "SIN",
+            "name": "Singapore Changi Airport"
+          },
+          "city": "Singapore",
+          "country": "Singapore",
+          "country_code": "SG",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "KIX",
+            "name": "Kansai International Airport"
+          },
+          "city": "Osaka",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSTrQEGi0u09QEhaXC7jvOA-72dXN569lL-E39eTh1dLlQH-HPBVXJvLJ1GSX2x3oZ4R64EfT66yJkmlA",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcR3jKI7Lkj9P49olywFLeY1N_JCP0sLdkXx44vXuyBdWWF2Qu4FCz3dwTl_18a5QGqoRE0_hIHdKSQfmwxATIxo97rwtP0bi082GpSANwM"
+        }
+      ]
+    },
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "KIX",
+            "name": "Kansai International Airport"
+          },
+          "city": "Osaka",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSTrQEGi0u09QEhaXC7jvOA-72dXN569lL-E39eTh1dLlQH-HPBVXJvLJ1GSX2x3oZ4R64EfT66yJkmlA",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcR3jKI7Lkj9P49olywFLeY1N_JCP0sLdkXx44vXuyBdWWF2Qu4FCz3dwTl_18a5QGqoRE0_hIHdKSQfmwxATIxo97rwtP0bi082GpSANwM"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "SIN",
+            "name": "Singapore Changi Airport"
+          },
+          "city": "Singapore",
+          "country": "Singapore",
+          "country_code": "SG",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+        }
+      ]
+    }
+  ]
+}

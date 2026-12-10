@@ -1,0 +1,30 @@
+{
+  "search_metadata": {
+    "id": "6b1a65b750c0a10950c20862",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/TVBNqB7NcZ6-xz8ZVbw9_XdG3eJA2W2cLKFooRbeGF4/6b1a65b750c0a10950c20862.md",
+    "created_at": "2026-12-10 08:41:27 UTC",
+    "processed_at": "2026-12-10 08:41:27 UTC",
+    "total_time_taken": 1.56
+  },
+  "search_parameters": {
+    "engine": "google_flights_calendar",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "HND,NRT",
+    "date_range_start": "2027-01-20",
+    "date_range_end": "2027-03-20",
+    "round_trip_days": 6,
+    "travel_class": 1,
+    "currency": "SGD",
+    "adults": 1,
+    "stops": 2,
+    "include_airlines": "SQ,TR,CX,BR,CI,KE,OZ,NH,JL,QR,EK,EY,TK,KL,AF,LH,LX,OS,AY"
+  },
+  "search_information": {
+    "flights_results_state": "Fully empty"
+  },
+  "error": "Google Flights Calendar hasn't returned any results for this query."
+}

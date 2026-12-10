@@ -1,0 +1,1294 @@
+{
+  "search_metadata": {
+    "id": "6b1a6555c258c1c6941496ac",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/bFi6GonPmewduuYV8uKFu6I2V5lPpQwN5x4KYm-O2RA/6b1a6555c258c1c6941496ac.md",
+    "created_at": "2026-12-10 08:39:49 UTC",
+    "processed_at": "2026-12-10 08:39:49 UTC",
+    "prettify_html_file": "https://serpapi.com/searches/bFi6GonPmewduuYV8uKFu6I2V5lPpQwN5x4KYm-O2RA/6b1a6555c258c1c6941496ac.prettify",
+    "total_time_taken": 3.24
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "HND,NRT",
+    "outbound_date": "2027-02-05",
+    "return_date": "2027-02-11",
+    "travel_class": 1,
+    "adults": 1,
+    "stops": 2,
+    "currency": "SGD"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 00:55"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 04:35"
+          },
+          "duration": 220,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 510",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 276 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 07:40"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 12:50"
+          },
+          "duration": 250,
+          "airplane": "Airbus A330",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 428",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "In-seat power outlet",
+            "Stream media to your device",
+            "Carbon emissions estimate: 213 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 185,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 655,
+      "carbon_emissions": {
+        "this_flight": 490000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 0
+      },
+      "price": 924,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ3RRVWpVeE1IeFFValF5T0JvTENNalJCUkFDR2dOVFIwUTRISEMxcmdRPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MTAiXSxbIk1OTCIsIjIwMjctMDItMDUiLCJOUlQiLG51bGwsIlBSIiwiNDI4Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 00:40"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 08:25"
+          },
+          "duration": 405,
+          "airplane": "Boeing 787",
+          "airline": "ZIPAIR Tokyo",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/ZG.png",
+          "travel_class": "Economy",
+          "flight_number": "ZG 54",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "In-seat power & USB outlets",
+            "Stream media to your device",
+            "Carbon emissions estimate: 362 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 405,
+      "carbon_emissions": {
+        "this_flight": 362000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -26
+      },
+      "price": 1215,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/ZG.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1JhUnpVMEdnc0kwclFIRUFJYUExTkhSRGdjY0pQZUJRPT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJOUlQiLG51bGwsIlpHIiwiNTQiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 08:15"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 16:00"
+          },
+          "duration": 405,
+          "airplane": "Boeing 767",
+          "airline": "JAL",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+          "travel_class": "Economy",
+          "flight_number": "JL 712",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 556 kg"
+          ]
+        }
+      ],
+      "total_duration": 405,
+      "carbon_emissions": {
+        "this_flight": 556000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 14
+      },
+      "price": 1343,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ2RLVERjeE1pTXhHZ3NJOUpnSUVBSWFBMU5IUkRnY2NOK3JCZz09IixbWyJTSU4iLCIyMDI3LTAyLTA1IiwiTlJUIixudWxsLCJKTCIsIjcxMiJdXV0="
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 14:20"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 18:10"
+          },
+          "duration": 230,
+          "airplane": "Boeing 777",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 508",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 221 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 03:00"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-06 08:00"
+          },
+          "duration": 240,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 430",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Stream media to your device",
+            "Carbon emissions estimate: 306 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 530,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 1000,
+      "carbon_emissions": {
+        "this_flight": 528000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 8
+      },
+      "price": 852,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ3RRVWpVd09IeFFValF6TUJvTENLaVpCUkFDR2dOVFIwUTRISER4Z2dRPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MDgiXSxbIk1OTCIsIjIwMjctMDItMDYiLCJOUlQiLG51bGwsIlBSIiwiNDMwIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 14:20"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 18:10"
+          },
+          "duration": 230,
+          "airplane": "Boeing 777",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 508",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 221 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-05 19:10"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-06 00:15"
+          },
+          "duration": 245,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 424",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 351 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 60,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 535,
+      "carbon_emissions": {
+        "this_flight": 574000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 18
+      },
+      "price": 924,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ3RRVWpVd09IeFFValF5TkJvTENOTFJCUkFDR2dOVFIwUTRISEM5cmdRPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MDgiXSxbIk1OTCIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIlBSIiwiNDI0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 20:45"
+          },
+          "arrival_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 00:40"
+          },
+          "duration": 235,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 502",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat USB outlet",
+            "On-demand video",
+            "Carbon emissions estimate: 318 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Ninoy Aquino International Airport",
+            "id": "MNL",
+            "time": "2027-02-06 03:00"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-06 08:00"
+          },
+          "duration": 240,
+          "airplane": "Airbus A321",
+          "airline": "Philippine Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+          "travel_class": "Economy",
+          "flight_number": "PR 430",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Stream media to your device",
+            "Carbon emissions estimate: 306 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 140,
+          "name": "Ninoy Aquino International Airport",
+          "id": "MNL"
+        }
+      ],
+      "total_duration": 615,
+      "carbon_emissions": {
+        "this_flight": 624000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 28
+      },
+      "price": 1009,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/PR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ3RRVWpVd01ueFFValF6TUJvTENQeVRCaEFDR2dOVFIwUTRISERuNFFRPSIsW1siU0lOIiwiMjAyNy0wMi0wNSIsIk1OTCIsbnVsbCwiUFIiLCI1MDIiXSxbIk1OTCIsIjIwMjctMDItMDYiLCJOUlQiLG51bGwsIlBSIiwiNDMwIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 23:30"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-06 07:10"
+          },
+          "duration": 400,
+          "airplane": "Boeing 787",
+          "airline": "Scoot",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+          "travel_class": "Economy",
+          "flight_number": "TR 894",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Carbon emissions estimate: 318 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 400,
+      "carbon_emissions": {
+        "this_flight": 318000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -35
+      },
+      "price": 1264,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZVVWpnNU5Cb0xDUDNhQnhBQ0dnTlRSMFE0SEhEbyt3VT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJOUlQiLG51bGwsIlRSIiwiODk0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 17:35"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-06 01:00"
+          },
+          "duration": 385,
+          "airplane": "Boeing 787",
+          "airline": "Scoot",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+          "travel_class": "Economy",
+          "flight_number": "TR 804",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Carbon emissions estimate: 311 kg"
+          ]
+        }
+      ],
+      "total_duration": 385,
+      "carbon_emissions": {
+        "this_flight": 312000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -36
+      },
+      "price": 1312,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZVVWpnd05Cb0xDS2lBQ0JBQ0dnTlRSMFE0SEhEYm1BWT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIlRSIiwiODA0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 14:05"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-05 21:40"
+          },
+          "duration": 395,
+          "airplane": "Airbus A350",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 634",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 389 kg"
+          ]
+        }
+      ],
+      "total_duration": 395,
+      "carbon_emissions": {
+        "this_flight": 389000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -20
+      },
+      "price": 1771,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZUVVRZek5Cb0xDUExtQ2hBQ0dnTlRSMFE0SEhDYnJnZz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIlNRIiwiNjM0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 02:20"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-05 09:55"
+          },
+          "duration": 395,
+          "airplane": "Boeing 767",
+          "airline": "JAL",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+          "travel_class": "Economy",
+          "flight_number": "JL 38",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 545 kg"
+          ],
+          "overnight": true,
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "total_duration": 395,
+      "carbon_emissions": {
+        "this_flight": 545000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 12
+      },
+      "price": 1801,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1JLVERNNEdnc0k4UDRLRUFJYUExTkhSRGdjY09QQUNBPT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIkpMIiwiMzgiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 00:55"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 08:40"
+          },
+          "duration": 405,
+          "airplane": "Boeing 787",
+          "airline": "ANA",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+          "travel_class": "Economy",
+          "flight_number": "NH 804",
+          "ticket_also_sold_by": [
+            "Singapore Airlines"
+          ],
+          "legroom": "34 in",
+          "extensions": [
+            "Above average legroom (34 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 393 kg"
+          ],
+          "overnight": true,
+          "plane_and_crew_by": "Air Japan"
+        }
+      ],
+      "total_duration": 405,
+      "carbon_emissions": {
+        "this_flight": 393000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -19
+      },
+      "price": 1949,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ2RPU0Rnd05DTXhHZ3NJMVBJTEVBSWFBMU5IUkRnY2NMQ2FDUT09IixbWyJTSU4iLCIyMDI3LTAyLTA1IiwiTlJUIixudWxsLCJOSCIsIjgwNCJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 06:35"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 14:30"
+          },
+          "duration": 415,
+          "airplane": "Boeing 787",
+          "airline": "ANA",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+          "travel_class": "Economy",
+          "flight_number": "NH 802",
+          "ticket_also_sold_by": [
+            "Singapore Airlines"
+          ],
+          "legroom": "34 in",
+          "extensions": [
+            "Above average legroom (34 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 393 kg"
+          ],
+          "plane_and_crew_by": "Air Japan"
+        }
+      ],
+      "total_duration": 415,
+      "carbon_emissions": {
+        "this_flight": 393000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -19
+      },
+      "price": 1949,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ2RPU0Rnd01pTXhHZ3NJMVBJTEVBSWFBMU5IUkRnY2NMQ2FDUT09IixbWyJTSU4iLCIyMDI3LTAyLTA1IiwiTlJUIixudWxsLCJOSCIsIjgwMiJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 10:45"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-05 18:25"
+          },
+          "duration": 400,
+          "airplane": "Boeing 787",
+          "airline": "ANA",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+          "travel_class": "Economy",
+          "flight_number": "NH 842",
+          "ticket_also_sold_by": [
+            "Singapore Airlines"
+          ],
+          "legroom": "34 in",
+          "extensions": [
+            "Above average legroom (34 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 385 kg"
+          ]
+        }
+      ],
+      "total_duration": 400,
+      "carbon_emissions": {
+        "this_flight": 385000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -21
+      },
+      "price": 1966,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZPU0RnME1ob0xDSjcvQ3hBQ0dnTlRSMFE0SEhDT3BBaz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIk5IIiwiODQyIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 22:25"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-06 05:55"
+          },
+          "duration": 390,
+          "airplane": "Boeing 777",
+          "airline": "JAL",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+          "travel_class": "Economy",
+          "flight_number": "JL 36",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 486 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 390,
+      "carbon_emissions": {
+        "this_flight": 487000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 0
+      },
+      "price": 2071,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JL.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1JLVERNMkdnc0k2TkVNRUFJYUExTkhSRGdjY0lMa0NRPT0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIkpMIiwiMzYiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 09:20"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-05 17:05"
+          },
+          "duration": 405,
+          "airplane": "Boeing 777",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 12",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 545 kg"
+          ]
+        }
+      ],
+      "total_duration": 405,
+      "carbon_emissions": {
+        "this_flight": 545000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 12
+      },
+      "price": 2108,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1pUVVRFeUl6RWFDd2p3N2d3UUFob0RVMGRFT0J4d3dmb0oiLFtbIlNJTiIsIjIwMjctMDItMDUiLCJOUlQiLG51bGwsIlNRIiwiMTIiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 08:05"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-05 15:35"
+          },
+          "duration": 390,
+          "airplane": "Airbus A350",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 632",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 389 kg"
+          ]
+        }
+      ],
+      "total_duration": 390,
+      "carbon_emissions": {
+        "this_flight": 389000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -20
+      },
+      "price": 2131,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZUVVRZek1ob0xDSktBRFJBQ0dnTlRSMFE0SEhEdmh3bz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIlNRIiwiNjMyIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 22:20"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-06 05:55"
+          },
+          "duration": 395,
+          "airplane": "Boeing 787",
+          "airline": "ANA",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+          "travel_class": "Economy",
+          "flight_number": "NH 844",
+          "ticket_also_sold_by": [
+            "Singapore Airlines"
+          ],
+          "legroom": "34 in",
+          "extensions": [
+            "Above average legroom (34 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 385 kg"
+          ],
+          "overnight": true,
+          "plane_and_crew_by": "Air Japan"
+        }
+      ],
+      "total_duration": 395,
+      "carbon_emissions": {
+        "this_flight": 385000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -21
+      },
+      "price": 2176,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/NH.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZPU0RnME5Cb0xDS2FqRFJBQ0dnTlRSMFE0SEhDS293bz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIk5IIiwiODQ0Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 23:55"
+          },
+          "arrival_airport": {
+            "name": "Narita International Airport",
+            "id": "NRT",
+            "time": "2027-02-06 07:30"
+          },
+          "duration": 395,
+          "airplane": "Boeing 787",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 638",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 292 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 395,
+      "carbon_emissions": {
+        "this_flight": 292000,
+        "typical_for_this_route": 488000,
+        "difference_percent": -40
+      },
+      "price": 2479,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ2RUVVRZek9DTXhHZ3NJM0pBUEVBSWFBMU5IUkRnY2NPbmFDdz09IixbWyJTSU4iLCIyMDI3LTAyLTA1IiwiTlJUIixudWxsLCJTUSIsIjYzOCJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-02-05 22:55"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-02-06 06:20"
+          },
+          "duration": 385,
+          "airplane": "Boeing 777",
+          "airline": "Singapore Airlines",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+          "travel_class": "Economy",
+          "flight_number": "SQ 636",
+          "ticket_also_sold_by": [
+            "ANA"
+          ],
+          "legroom": "32 in",
+          "extensions": [
+            "Above average legroom (32 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 534 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 385,
+      "carbon_emissions": {
+        "this_flight": 534000,
+        "typical_for_this_route": 488000,
+        "difference_percent": 9
+      },
+      "price": 2681,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/SQ.png",
+      "departure_token": "WyJDalJJWmtSeWQybDJOWGxWTlhOQlEwbEZVSGRDUnkwdExTMHRMUzB0TFhscFltSnRNa0ZCUVVGQlIzTmhXbFpaUm5Nd1FtTkJFZ1ZUVVRZek5ob0xDT3F0RUJBQ0dnTlRSMFE0SEhDMDFBdz0iLFtbIlNJTiIsIjIwMjctMDItMDUiLCJITkQiLG51bGwsIlNRIiwiNjM2Il1dXQ=="
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 852,
+    "price_level": "typical",
+    "typical_price_range": [
+      380,
+      880
+    ],
+    "price_history": [
+      [
+        1791648000,
+        765
+      ],
+      [
+        1791734400,
+        763
+      ],
+      [
+        1791820800,
+        765
+      ],
+      [
+        1791907200,
+        765
+      ],
+      [
+        1791993600,
+        738
+      ],
+      [
+        1792080000,
+        737
+      ],
+      [
+        1792166400,
+        736
+      ],
+      [
+        1792252800,
+        737
+      ],
+      [
+        1792339200,
+        736
+      ],
+      [
+        1792425600,
+        688
+      ],
+      [
+        1792512000,
+        682
+      ],
+      [
+        1792598400,
+        682
+      ],
+      [
+        1792684800,
+        684
+      ],
+      [
+        1792771200,
+        732
+      ],
+      [
+        1792857600,
+        732
+      ],
+      [
+        1792944000,
+        731
+      ],
+      [
+        1793030400,
+        731
+      ],
+      [
+        1793116800,
+        778
+      ],
+      [
+        1793203200,
+        778
+      ],
+      [
+        1793289600,
+        778
+      ],
+      [
+        1793376000,
+        779
+      ],
+      [
+        1793462400,
+        779
+      ],
+      [
+        1793548800,
+        778
+      ],
+      [
+        1793635200,
+        778
+      ],
+      [
+        1793721600,
+        776
+      ],
+      [
+        1793808000,
+        776
+      ],
+      [
+        1793894400,
+        786
+      ],
+      [
+        1793980800,
+        786
+      ],
+      [
+        1794067200,
+        786
+      ],
+      [
+        1794153600,
+        786
+      ],
+      [
+        1794240000,
+        794
+      ],
+      [
+        1794326400,
+        834
+      ],
+      [
+        1794412800,
+        688
+      ],
+      [
+        1794499200,
+        688
+      ],
+      [
+        1794585600,
+        689
+      ],
+      [
+        1794672000,
+        689
+      ],
+      [
+        1794758400,
+        689
+      ],
+      [
+        1794844800,
+        785
+      ],
+      [
+        1794931200,
+        785
+      ],
+      [
+        1795017600,
+        847
+      ],
+      [
+        1795104000,
+        786
+      ],
+      [
+        1795190400,
+        793
+      ],
+      [
+        1795276800,
+        793
+      ],
+      [
+        1795363200,
+        787
+      ],
+      [
+        1795449600,
+        817
+      ],
+      [
+        1795536000,
+        785
+      ],
+      [
+        1795622400,
+        787
+      ],
+      [
+        1795708800,
+        787
+      ],
+      [
+        1795795200,
+        836
+      ],
+      [
+        1795881600,
+        876
+      ],
+      [
+        1795968000,
+        865
+      ],
+      [
+        1796054400,
+        865
+      ],
+      [
+        1796140800,
+        905
+      ],
+      [
+        1796227200,
+        747
+      ],
+      [
+        1796313600,
+        746
+      ],
+      [
+        1796400000,
+        727
+      ],
+      [
+        1796486400,
+        729
+      ],
+      [
+        1796572800,
+        729
+      ],
+      [
+        1796659200,
+        850
+      ],
+      [
+        1796745600,
+        850
+      ],
+      [
+        1796832000,
+        852
+      ]
+    ]
+  },
+  "airports": [
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "SIN",
+            "name": "Singapore Changi Airport"
+          },
+          "city": "Singapore",
+          "country": "Singapore",
+          "country_code": "SG",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "HND",
+            "name": "Haneda Airport"
+          },
+          "city": "Tokyo",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqHkzEeI2bSglPzmSGZL7bxXmn0wJgOn2ZtEN8I47uBnzY1CnHzGtD-YseJXqyexcAcw_uJp-D5HTkCg",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRLnIToEgwiM_jV3cbw5eQZoUAIg6XqdrJAiClDyyg0w-JBSRN5ZeOT-iFb3SvwkwP1uoBCmT-gKE5VcyCYf-xq4guL4NAFICSaNyOnYOA"
+        },
+        {
+          "airport": {
+            "id": "NRT",
+            "name": "Narita International Airport"
+          },
+          "city": "Tokyo",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqHkzEeI2bSglPzmSGZL7bxXmn0wJgOn2ZtEN8I47uBnzY1CnHzGtD-YseJXqyexcAcw_uJp-D5HTkCg",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRLnIToEgwiM_jV3cbw5eQZoUAIg6XqdrJAiClDyyg0w-JBSRN5ZeOT-iFb3SvwkwP1uoBCmT-gKE5VcyCYf-xq4guL4NAFICSaNyOnYOA"
+        }
+      ]
+    },
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "HND",
+            "name": "Haneda Airport"
+          },
+          "city": "Tokyo",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqHkzEeI2bSglPzmSGZL7bxXmn0wJgOn2ZtEN8I47uBnzY1CnHzGtD-YseJXqyexcAcw_uJp-D5HTkCg",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRLnIToEgwiM_jV3cbw5eQZoUAIg6XqdrJAiClDyyg0w-JBSRN5ZeOT-iFb3SvwkwP1uoBCmT-gKE5VcyCYf-xq4guL4NAFICSaNyOnYOA"
+        },
+        {
+          "airport": {
+            "id": "NRT",
+            "name": "Narita International Airport"
+          },
+          "city": "Tokyo",
+          "country": "Japan",
+          "country_code": "JP",
+          "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqHkzEeI2bSglPzmSGZL7bxXmn0wJgOn2ZtEN8I47uBnzY1CnHzGtD-YseJXqyexcAcw_uJp-D5HTkCg",
+          "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRLnIToEgwiM_jV3cbw5eQZoUAIg6XqdrJAiClDyyg0w-JBSRN5ZeOT-iFb3SvwkwP1uoBCmT-gKE5VcyCYf-xq4guL4NAFICSaNyOnYOA"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "SIN",
+            "name": "Singapore Changi Airport"
+          },
+          "city": "Singapore",
+          "country": "Singapore",
+          "country_code": "SG",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+        }
+      ]
+    }
+  ]
+}
