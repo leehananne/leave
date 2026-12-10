@@ -57,6 +57,7 @@ Supabase email OTP with `shouldCreateUser: false`, and sign-ups off in Supabase,
 
 ## Next steps
 1. **Data spike (1 day):** SIN→HND/NRT/KIX for 3 date windows via SerpApi Calendar and SerpApi Flights. Check coverage of the allowlisted airlines, whether the operating carrier is reported, searches used per trip, and what SerpApi's booking options add over the headline price.
+   - From SerpApi's docs (10 Dec 2026), before any live search: a **Google Flights Calendar API** exists (`engine=google_flights_calendar`): one search gives a round-trip price for every departure date in a range at one trip length, so screening costs one search per trip length, not per date. Segments carry `airline`, `flight_number`, `ticket_also_sold_by`, and sometimes an "Operated by …" line in `extensions`; there is no separate operating-carrier field. Booking options give the seller, fare brand, bag prices and `marketed_as`. The key is accepted only as the `api_key` URL parameter. Still to check live: how often "Operated by" appears on SIN–Japan routes, and searches per trip.
 2. Implement `domain-rules.md` as a pure, tested module (leave counting, allowlist filter).
 3. ~~Design system~~ — first version done (D-010). Next: key screens (Home, Trip detail, Chat) using it.
 4. Vertical slice: one trip, end to end, daily refresh, top-3 table.

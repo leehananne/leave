@@ -1,0 +1,9 @@
+{
+  "search_parameters": { "engine": "google_flights_calendar", "type": "1", "departure_id": "SIN", "arrival_id": "HND,NRT" },
+  "prices": [
+    { "outbound_date": "2027-11-18", "return_date": "2027-11-25", "price": 1320 },
+    { "outbound_date": "2027-11-19", "return_date": "2027-11-26", "price": 1180, "low_price": true },
+    { "outbound_date": "2027-11-20", "return_date": "2027-11-27" },
+    { "outbound_date": "2027-11-21", "return_date": "2027-11-28", "price": 1410 }
+  ]
+}

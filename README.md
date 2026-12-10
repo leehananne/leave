@@ -82,7 +82,7 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
 | Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
-| Fare fetching (SerpApi) | Interface only (`src/lib/fares/source.ts`) |
+| Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on hand-made fixtures shaped like SerpApi's docs; not yet run live (needs `SERPAPI_KEY` in the cloud environment) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
 | Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
 
