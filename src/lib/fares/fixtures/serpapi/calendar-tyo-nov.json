@@ -1,0 +1,31 @@
+{
+  "search_metadata": {
+    "id": "6b1a657a375c3462fb93d8e1",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/L4pYGiIRDNWmacwRafD_iGtnHAixxMKu7B7T95RhPFE/6b1a657a375c3462fb93d8e1.md",
+    "created_at": "2026-12-10 08:40:26 UTC",
+    "processed_at": "2026-12-10 08:40:26 UTC",
+    "google_flights_calendar_url": "https://www.google.com/travel/flights?tfs=CBwQARoWagcIARIDU0lOcgsIARIHSE5ELE5SVBoWagsIARIHSE5ELE5SVHIHCAESA1NJTkABSAFwAYIBCwj___________8BmAEB&tfu=KgIIAw&hl=en&gl=sg&curr=SGD",
+    "prettify_html_file": "https://serpapi.com/searches/L4pYGiIRDNWmacwRafD_iGtnHAixxMKu7B7T95RhPFE/6b1a657a375c3462fb93d8e1.prettify",
+    "total_time_taken": 1.5
+  },
+  "search_parameters": {
+    "engine": "google_flights_calendar",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "HND,NRT",
+    "date_range_start": "2027-10-15",
+    "date_range_end": "2027-12-15",
+    "round_trip_days": 7,
+    "travel_class": 1,
+    "currency": "SGD",
+    "adults": 1,
+    "stops": 2
+  },
+  "search_information": {
+    "flights_results_state": "Fully empty"
+  },
+  "error": "Google Flights Calendar hasn't returned any results for this query."
+}

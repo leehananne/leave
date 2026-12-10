@@ -82,7 +82,7 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
 | Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
-| Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on hand-made fixtures shaped like SerpApi's docs; not yet run live (needs `SERPAPI_KEY` in the cloud environment) |
+| Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on recorded live responses (`docs/spike-serpapi.md`). Not yet scheduled or saving to the database |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
 | Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
 
@@ -165,7 +165,7 @@ src/
 
 ## Next steps
 
-1. Data spike (decisions.md): SerpApi Calendar + Flights for SIN→HND/NRT/KIX; implement `FareSource`.
+1. ~~Data spike~~ done (`docs/spike-serpapi.md`); next: the refresh job that screens, prices the top 3 and stores snapshots.
 2. Save trips to Supabase once the fare pipeline can price them.
 3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
