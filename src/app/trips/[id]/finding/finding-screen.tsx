@@ -35,19 +35,20 @@ export function FindingScreen({ id }: { id: string }) {
   const lo = Math.min(...trip.lengths), hi = Math.max(...trip.lengths);
 
   return (
-    <div className="lv-page" style={{ padding: 0, gap: 0, minHeight: "100dvh" }}>
-      <div className="lv-hero" aria-hidden="true">
-        <svg width="100%" height="300" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0 }}>
+    <div className="lv-page lv-fit lv-finding">
+      {/* Flexes to whatever the steps and button leave; the route is anchored to SIN at the bottom-left. */}
+      <div className="lv-hero lv-finding__hero" aria-hidden="true">
+        <svg className="lv-finding__map" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice">
           <path d="M40 240 C 120 220, 150 120, 250 130 S 340 70, 360 50" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 12" />
           <circle cx="40" cy="240" r="7" fill="currentColor" />
+          <text x="22" y="270" fill="currentColor" style={{ font: "700 11px/14px var(--font-sans)", letterSpacing: ".14em" }}>SIN</text>
         </svg>
-        <span style={{ position: "absolute", left: 22, top: 256, font: "700 11px/14px var(--font-sans)", letterSpacing: ".14em" }}>SIN</span>
-        <Doodle name="plane" size={96} className="lv-fly" style={{ position: "absolute", left: "50%", top: 72, backgroundColor: "currentColor" }} />
-        <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} filled
-          style={{ position: "absolute", right: 20, top: 26, width: 72, height: 86, transform: "rotate(8deg)", "--perf": "9px", "--hole": "3px" } as React.CSSProperties} motifSize={20} />
+        <Doodle name="plane" size={96} className="lv-fly lv-finding__plane" style={{ backgroundColor: "currentColor" }} />
+        <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} filled className="lv-finding__stamp"
+          style={{ width: 72, height: 86, "--perf": "9px", "--hole": "3px" } as React.CSSProperties} motifSize={20} />
       </div>
 
-      <div style={{ padding: "24px 24px 0", display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+      <div className="lv-finding__body">
         <div role="status" aria-live="polite">
           <h1 className="display-l" style={{ margin: 0 }}>{stage >= 4 ? "Almost there" : "Finding your windows"}</h1>
           <p className="sdw-muted" style={{ margin: "6px 0 0" }}>
@@ -59,14 +60,14 @@ export function FindingScreen({ id }: { id: string }) {
           {steps.map(([label, detail], i) => {
             const n = i + 1, done = n < stage, active = n === stage;
             return (
-              <li key={label} className={`lv-step ${done ? "lv-step--done" : ""} ${n > stage ? "lv-step--todo" : ""}`}>
+              <li key={label} className={`lv-step ${done ? "lv-step--done" : ""} ${active ? "lv-step--active" : ""} ${n > stage ? "lv-step--todo" : ""}`}>
                 <span className="lv-step__dot">
                   {done && <Icon name="check" size="sm" />}
                   {active && <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} />}
                 </span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                   <span className="lv-step__label" style={{ font: "500 15px/20px var(--font-sans)" }}>{label}{done && <span className="sdw-sr"> (done)</span>}</span>
-                  <span className="caption sdw-muted">{detail}</span>
+                  <span className="caption sdw-muted lv-step__detail">{detail}</span>
                 </span>
               </li>
             );
@@ -82,7 +83,7 @@ export function FindingScreen({ id }: { id: string }) {
         )}
       </div>
 
-      <div style={{ padding: "12px 16px 28px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="lv-finding__foot">
         {stage >= 4 ? (
           <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>See your top 3</LinkButton>
         ) : (

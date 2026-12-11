@@ -51,15 +51,17 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
   };
 
   return (
-    <div className="lv-page" style={{ paddingLeft: 20, paddingRight: 20, paddingBottom: 170 }}>
+    // One screen: top bar and actions stay put; the form between them is sized to fit and scrolls only if it can't.
+    <div className="lv-page lv-fit lv-add">
       <TopBar
         back={{ href: editId ? `/trips/${editId}` : "/", label: "Cancel", chevron: false }}
         title={editId ? "Edit trip" : "New trip"}
         right={<Link className="sdw-topbar__link" href="/trips/new/chat">Use chat</Link>}
       />
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h1 className="display-l" style={{ margin: 0 }}>Where to?</h1>
+      <div className="lv-fit__body lv-add__body">
+      <section className="lv-add__sec">
+        <h1 className="display-l lv-add__title" style={{ margin: 0 }}>Where to?</h1>
         <div className="sdw-search">
           <Icon name="search" />
           <label htmlFor="dest" className="sdw-sr">Destination</label>
@@ -67,7 +69,7 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
             placeholder="City, country or region" style={{ background: "var(--surface)", borderColor: "var(--line-strong)" }} />
         </div>
         {options.length > 0 && (
-          <div className="sdw-row" style={{ gap: 6 }}>
+          <div className="sdw-row lv-chiprow">
             {options.map((o) => picked.includes(o.label) ? (
               <span key={o.label} className="sdw-chip sdw-chip--remove" style={{ height: 32, background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
                 {o.label} · {o.codes}
@@ -84,13 +86,13 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
         )}
       </section>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <section className="lv-add__sec">
         <h2 className="title" style={{ margin: 0 }}>What for?</h2>
         <div className="lv-goals" role="group" aria-label="Trip goal">
           {GOALS.map((g) => (
             <button key={g.id} type="button" className="lv-goal" aria-pressed={goal === g.id} onClick={() => setGoal(g.id)}
               style={{ background: `var(--sticker-${ACTIVITY_HUE[g.id]}-fill)`, color: `var(--sticker-${ACTIVITY_HUE[g.id]}-ink)` }}>
-              <Doodle name={g.doodle} size={42} style={{ backgroundColor: "currentColor" }} />
+              <Doodle name={g.doodle} size={42} className="lv-goal__art" style={{ backgroundColor: "currentColor" }} />
               <span>{g.label}</span>
               {goal === g.id && <span className="lv-goal__check"><Icon name="check" size="sm" /></span>}
             </button>
@@ -98,10 +100,12 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
         </div>
       </section>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 className="title" style={{ margin: 0 }}>When?</h2>
-        <Segmented label="When" value={when} onChange={setWhen}
-          options={[{ value: "best", label: "Best season for this" }, { value: "months", label: "Pick months" }]} />
+      <section className="lv-add__sec">
+        <div className="lv-add__row">
+          <h2 className="title" style={{ margin: 0 }}>When?</h2>
+          <Segmented label="When" value={when} onChange={setWhen}
+            options={[{ value: "best", label: "Best season" }, { value: "months", label: "Pick months" }]} />
+        </div>
         {when === "best" ? (
           <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
             {SEASON_HINT[goal] ?? "I'll look across the months that suit this best in the next year."}
@@ -129,12 +133,13 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
           onMore={() => setLen({ min: Math.min(20, len.min + 1), max: Math.min(21, len.max + 1) })}
         />
       </section>
+      </div>
 
       <div className="lv-actionbar lv-actionbar--stack">
         <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit}>
           {editId ? "Save and re-rank" : "Find my best windows"}
         </button>
-        <Link className="sdw-composer sdw-glass" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
+        <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
           <Icon name="message-circle" />
           <span style={{ flex: 1 }}>Or just tell me, e.g. &ldquo;a week of skiing in Feb&rdquo;</span>
         </Link>

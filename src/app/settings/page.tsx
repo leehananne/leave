@@ -54,7 +54,7 @@ export default function SettingsPage() {
       <UserHolidays />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
-        <Link className="lv-setrow" href="/welcome?step=2">
+        <Link className="lv-setrow" href="/welcome?step=3">
           <span>Airlines &amp; cabin</span>
           <span className="sdw-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             {s.allowlist.length} · Economy · ≤{s.maxStops} stop<Icon name="chevron-right" />

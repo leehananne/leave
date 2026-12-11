@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="lv-shell">
+    <div className={bare ? "lv-shell lv-shell--bare" : "lv-shell"}>
       {!bare && <Sidebar path={path} />}
       <main className="lv-main" id="main">
         {saveFailed && (
