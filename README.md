@@ -48,7 +48,9 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. For later migrations, `node scripts/sql-editor.mjs 0005` makes the next file.
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Later migrations have one file each: `supabase/sql-editor/0005.sql` (saved trips) is run the same way. `node scripts/sql-editor.mjs 0006` makes the next one.
+
+**Run a new migration before deploying the code that needs it.** 0005 adds the columns saved trips use; until it's applied, loading and saving trips fails for signed-in users.
 
 Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
 
@@ -78,13 +80,14 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Trips and fares | Sample data behind `src/lib/data/repo.ts`, shaped like the Postgres schema, until the fare pipeline exists |
-| Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
+| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. Destinations from a built-in list (`src/lib/data/places.ts`), "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
+| Fares | Sample data for the sample trips. Saved trips wait for the fare refresh job ("Waiting for first prices") |
+| Supabase schema | `supabase/migrations/0001`–`0005` (apply with `npm run db:push`, or the SQL Editor files) |
 | Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on recorded live responses (`docs/spike-serpapi.md`). Not yet scheduled or saving to the database |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
-| Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
+| Persisted writes | Save, edit and delete trip: done. Booked, pause and alerts: not yet; those buttons say so in a toast |
 
 ## Structure
 

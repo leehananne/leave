@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { fmtRange, num, sgd } from "@/lib/domain";
-import { getTrip } from "@/lib/data/repo";
+import { getSampleTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Button, Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
@@ -14,7 +14,7 @@ import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/le
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
 export default function SettingsPage() {
   const { settings: s, update } = useSettings();
-  const preview = useMemo(() => getTrip("japan")!, []);
+  const preview = useMemo(() => getSampleTrip("japan")!, []);
   const { top } = useRanking(preview);
 
   return (

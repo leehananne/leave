@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { fmtRange, monthShort, num, sgd, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
+import { addDays, fmtRange, monthShort, num, sgd, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
+import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
 import { ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { DestinationStamp } from "./identity";
@@ -10,8 +11,12 @@ export function lengthLabel(t: Trip): string {
   return lo === hi ? `${lo} days` : `${lo}–${hi} days`;
 }
 
-/** "Oct–Dec 2027" */
+/** "Oct–Dec 2027": when it leaves. With departure months set, those months and the year of the last one. */
 export function rangeLabel(t: Trip): string {
+  if (t.months?.length) {
+    const lastDepart = addDays(t.latest, -(Math.max(...t.lengths) - 1));
+    return `${monthsLabel(t.months)} ${toDate(lastDepart).getUTCFullYear()}`;
+  }
   const a = toDate(t.earliest), b = toDate(t.latest);
   const ma = monthShort(a.getUTCMonth()), mb = monthShort(b.getUTCMonth());
   return ma === mb ? `${ma} ${b.getUTCFullYear()}` : `${ma}–${mb} ${b.getUTCFullYear()}`;

@@ -26,14 +26,18 @@ export interface Trip {
   /** Per-trip stamp hue override; otherwise derived from the country code. */
   hue?: Hue;
   lengths: number[];
+  /** First departure date searched. */
   earliest: ISODate;
+  /** Last return date. */
   latest: ISODate;
+  /** Departure months (1–12); undefined means every day from earliest. */
+  months?: number[];
   cabin: "economy" | "premium" | "business";
   maxStops: number;
   maxLeave?: number;
   status: TripStatus;
-  /** Last successful fare refresh. */
-  fetchedAt: string;
+  /** Last successful fare refresh; undefined until prices first come in. */
+  fetchedAt?: string;
   /** Set when the latest refresh failed; the UI keeps showing the last good prices. */
   refreshError?: string;
   /** Detailed (or indicative) prices for the shortlisted windows — the ranking input. */

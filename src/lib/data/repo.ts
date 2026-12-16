@@ -3,14 +3,10 @@ import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, TRIP_CHAT } from "./
 import type { Activity, Trip } from "./types";
 
 /**
- * Read-side data access. Today it serves seed fixtures; swap the bodies for Supabase queries
- * (architecture.md §4) without touching the screens.
+ * Sample data. Saved trips come from the trips store (lib/trips-store.tsx); these seed fixtures back sample-data mode,
+ * the Settings ranking preview, and the Updates feed until the fare job writes real updates.
  */
-export function getTrips(now = new Date()): Trip[] {
-  return buildTrips(now);
-}
-
-export function getTrip(id: string, now = new Date()): Trip | undefined {
+export function getSampleTrip(id: string, now = new Date()): Trip | undefined {
   return buildTrips(now).find((t) => t.id === id);
 }
 

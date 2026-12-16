@@ -6,13 +6,15 @@ export interface DateWindow {
 }
 
 /** All (depart, return) pairs within [earliest, latest] for each trip length (ranking-algorithm.md §1). */
-export function enumerateWindows(earliest: ISODate, latest: ISODate, lengths: number[]): DateWindow[] {
+export function enumerateWindows(earliest: ISODate, latest: ISODate, lengths: number[], months?: number[]): DateWindow[] {
   const out: DateWindow[] = [];
   const span = diffDays(earliest, latest);
+  // Optional departure months (1–12): a trip can leave in Oct and Feb without searching the months between.
+  const leaves = months?.length ? (d: ISODate) => months.includes(Number(d.slice(5, 7))) : () => true;
   for (const n of lengths) {
     for (let i = 0; i + n - 1 <= span; i++) {
       const depart = addDays(earliest, i);
-      out.push({ depart, ret: addDays(depart, n - 1) });
+      if (leaves(depart)) out.push({ depart, ret: addDays(depart, n - 1) });
     }
   }
   return out;

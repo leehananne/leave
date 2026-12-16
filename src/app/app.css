@@ -365,3 +365,6 @@ body { min-height: 100dvh; }
   .lv-welcome__intro p { font-size: 15px; line-height: 21px; }
   .lv-fit .display-l { font-size: 32px; line-height: 34px; }
 }
+
+/* Add trip: what's stopping the save, right above the button. */
+.lv-add__error { margin: 0; font: 500 14px/20px var(--font-sans); color: var(--error-fg); }

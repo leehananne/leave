@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { getTrip, getUpdates, ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
+import { getSampleTrip, getUpdates, ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Update } from "@/lib/data/types";
 import { useNow } from "@/lib/use-now";
+import { useTripStore } from "@/lib/trips-store";
 import { Button, Icon, NOT_CONNECTED, TopBar, useToast } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
 import { BookingSignal } from "@/components/leave/data";
@@ -20,13 +21,15 @@ const DISC: Partial<Record<Update["kind"], { icon: string; bg: string; fg: strin
 export default function UpdatesPage() {
   const now = useNow();
   const toast = useToast();
-  const initial = useMemo(() => getUpdates(now), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Sample feed only in sample-data mode; real updates come from the fare job.
+  const { sample } = useTripStore();
+  const initial = useMemo(() => (sample ? getUpdates(now) : []), [sample]); // eslint-disable-line react-hooks/exhaustive-deps
   const [items, setItems] = useState(initial);
   const today = items.filter((u) => now.getTime() - new Date(u.at).getTime() < 24 * 3_600_000);
   const week = items.filter((u) => !today.includes(u));
 
   const card = (u: Update) => {
-    const trip = u.tripId ? getTrip(u.tripId, now) : undefined;
+    const trip = u.tripId ? getSampleTrip(u.tripId, now) : undefined;
     const disc = DISC[u.kind];
     const lead = disc ? (
       <span className="lv-disc" style={{ background: disc.bg, color: disc.fg }} aria-hidden="true"><Icon name={disc.icon} size="lg" /></span>
@@ -60,11 +63,14 @@ export default function UpdatesPage() {
         right={<button type="button" className="sdw-topbar__link" onClick={() => setItems(items.map((u) => ({ ...u, unread: false })))}>Mark all read</button>}
       />
       <h1 className="display-l" style={{ margin: "0 0 4px" }}>Updates</h1>
+      {items.length === 0 && (
+        <p className="sdw-muted" style={{ margin: 0 }}>Nothing yet. Price drops, new leaders and failed checks for your trips show up here.</p>
+      )}
       {today.length > 0 && <p className="overline sdw-muted" style={{ margin: "4px 0 0" }}>Today</p>}
       {today.map(card)}
       {week.length > 0 && <p className="overline sdw-muted" style={{ margin: "8px 0 0" }}>This week</p>}
       {week.map(card)}
-      <MobileDock current="home" calendarHref="/trips/japan/calendar" />
+      <MobileDock current="home" />
       {toast.node}
     </div>
   );

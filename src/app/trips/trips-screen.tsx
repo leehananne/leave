@@ -98,7 +98,7 @@ export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
           </div>
         </section>
       )}
-      <MobileDock current="home" calendarHref="/trips/japan/calendar" />
+      <MobileDock current="home" />
     </div>
   );
 }

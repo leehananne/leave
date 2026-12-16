@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { SG_HOLIDAYS, amount, enumerateWindows, num, totalPrice } from "@/lib/domain";
-import { ACTIVITY_ICON, getTrip, tripHue } from "@/lib/data/repo";
+import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
+import type { Trip } from "@/lib/data/types";
+import { TripGate } from "@/components/leave/trip-gate";
 import { useRanking } from "@/lib/settings-store";
 import { Doodle, Icon, LinkButton } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
@@ -14,19 +16,26 @@ import { Key } from "@/components/leave/data";
  * Stage progress is simulated here; the jobs will report real status once they exist.
  */
 export function FindingScreen({ id }: { id: string }) {
-  const trip = useMemo(() => getTrip(id)!, [id]);
+  return <TripGate id={id}>{(trip) => <Finding trip={trip} />}</TripGate>;
+}
+
+function Finding({ trip }: { trip: Trip }) {
   const { all } = useRanking(trip);
-  const [stage, setStage] = useState(1);
+  // A saved trip nobody has priced yet stops at screening: the fare job isn't connected, so don't pretend.
+  // Sample trips (already priced) still play the stages through, to show what a first search looks like.
+  const waiting = !trip.fetchedAt;
+  const [stage, setStage] = useState(waiting ? 2 : 1);
   useEffect(() => {
+    if (waiting) return;
     const t = setInterval(() => setStage((s) => Math.min(4, s + 1)), 1800);
     return () => clearInterval(t);
-  }, []);
+  }, [waiting]);
 
-  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths).length;
+  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
   const holidays = SG_HOLIDAYS.filter((h) => h.observed >= trip.earliest && h.observed <= trip.latest).length;
   const steps: [string, string][] = [
     ["Counting leave on the SG calendar", `${windows} windows · ${holidays} public holiday${holidays === 1 ? "" : "s"} · evening departures free`],
-    ["Screening prices", "Calendar prices for every window (indicative)"],
+    ["Screening prices", waiting ? "Waiting: fare checks aren't connected yet" : "Calendar prices for every window (indicative)"],
     ["Pricing the shortlist", "Real itineraries, allowlisted airlines only"],
     ["Ranking your top 3", "Fare + leave + season, then spread the dates"],
   ];
@@ -50,9 +59,11 @@ export function FindingScreen({ id }: { id: string }) {
 
       <div className="lv-finding__body">
         <div role="status" aria-live="polite">
-          <h1 className="display-l" style={{ margin: 0 }}>{stage >= 4 ? "Almost there" : "Finding your windows"}</h1>
+          <h1 className="display-l" style={{ margin: 0 }}>{waiting ? "Trip saved" : stage >= 4 ? "Almost there" : "Finding your windows"}</h1>
           <p className="sdw-muted" style={{ margin: "6px 0 0" }}>
-            {stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen."}
+            {waiting
+              ? "Its date windows are counted. Prices come in once fare checks are connected."
+              : stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen."}
           </p>
         </div>
 
@@ -63,7 +74,7 @@ export function FindingScreen({ id }: { id: string }) {
               <li key={label} className={`lv-step ${done ? "lv-step--done" : ""} ${active ? "lv-step--active" : ""} ${n > stage ? "lv-step--todo" : ""}`}>
                 <span className="lv-step__dot">
                   {done && <Icon name="check" size="sm" />}
-                  {active && <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} />}
+                  {active && (waiting ? <Icon name="clock" size="sm" /> : <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} />)}
                 </span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                   <span className="lv-step__label" style={{ font: "500 15px/20px var(--font-sans)" }}>{label}{done && <span className="sdw-sr"> (done)</span>}</span>
@@ -84,7 +95,9 @@ export function FindingScreen({ id }: { id: string }) {
       </div>
 
       <div className="lv-finding__foot">
-        {stage >= 4 ? (
+        {waiting ? (
+          <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>Go to trip</LinkButton>
+        ) : stage >= 4 ? (
           <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>See your top 3</LinkButton>
         ) : (
           <LinkButton href="/" variant="secondary" size="lg" block>Notify me when it&apos;s ready</LinkButton>

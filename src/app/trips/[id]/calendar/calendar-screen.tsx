@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import {
   addDays, airlineName, eachDay, enumerateWindows, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, totalPrice, weekday, type ISODate,
 } from "@/lib/domain";
-import { getTrip } from "@/lib/data/repo";
+import type { Trip } from "@/lib/data/types";
+import { TripGate } from "@/components/leave/trip-gate";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Segmented, TopBar } from "@/components/ui";
 
@@ -13,7 +14,10 @@ const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "Jul
 
 /** Screen 8 · Calendar heat-strip: each day shows the cheapest window departing then (P1 "all windows"). */
 export function CalendarScreen({ id }: { id: string }) {
-  const trip = useMemo(() => getTrip(id)!, [id]);
+  return <TripGate id={id}>{(trip) => <Calendar trip={trip} />}</TripGate>;
+}
+
+function Calendar({ trip }: { trip: Trip }) {
   const { settings } = useSettings();
   const { top } = useRanking(trip);
 
@@ -48,7 +52,7 @@ export function CalendarScreen({ id }: { id: string }) {
   const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const lead = (weekday(first) + 6) % 7; // Monday-first grid
   const rankOn = new Map(top.map((w) => [w.depart, w.rank]));
-  const windowsCount = enumerateWindows(trip.earliest, trip.latest, trip.lengths).length;
+  const windowsCount = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
 
   // Windows departing the selected day, one per trip length.
   const rows = trip.lengths.map((len) => {

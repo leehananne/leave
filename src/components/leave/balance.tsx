@@ -19,8 +19,8 @@ export function leaveNotes(p: LeavePicture, today: string, holidaysAhead: number
   const b = p.balance;
   const notes = [
     p.tripsPlanned
-      ? `${num(b.wouldUse)} planned across ${p.tripsPlanned} ${p.tripsPlanned === 1 ? "trip" : "trips"} · ${holidaysAhead} public holidays ahead`
-      : `${holidaysAhead} public holidays ahead`,
+      ? `${num(b.wouldUse)} planned across ${p.tripsPlanned} ${p.tripsPlanned === 1 ? "trip" : "trips"} · ${holidaysAhead} public ${holidaysAhead === 1 ? "holiday" : "holidays"} ahead`
+      : `${holidaysAhead} public ${holidaysAhead === 1 ? "holiday" : "holidays"} ahead`,
   ];
   if (b.lapsing > 0 && b.lapsesOn && b.lapsesOn >= today) notes.push(`${num(b.lapsing)} carried ${dayWord(b.lapsing)} lapse on ${fmtDate(b.lapsesOn)} unless used`);
   if (b.left < 0) notes.push(`Booked trips use ${num(-b.left)} more than you have`);
