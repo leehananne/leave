@@ -1,0 +1,246 @@
+import {
+  addDays, costOf, diffDays, enumerateWindows, leaveFor, rank, sumCost, windowsOverlap,
+  type DateWindow, type ISODate, type PricedWindow, type Ranking, type Settings,
+} from "@/lib/domain";
+import { seasonFit } from "@/lib/data/season";
+import type { Trip } from "@/lib/data/types";
+import { CALENDAR_MAX_DAYS, SALE_HORIZON_DAYS } from "./serpapi";
+import type { Constraints, FareSource, Itinerary, Route } from "./source";
+
+/**
+ * The fare refresh for one trip (ranking-algorithm.md §2, D-017). Pure orchestration over a FareSource, so it runs
+ * the same against SerpApi, recorded responses or a fake; the route handlers add the database around it.
+ *
+ *   1. Screen  calendar search per destination airport and date range, one trip length: the cheapest round trip
+ *              for every departure date (indicative).
+ *   2. Choose  rank every window on its departure date's screened price; take the top 3, spread apart.
+ *   3. Price   one Flights search per chosen window (all airports at once). Of the itineraries operated by
+ *              allowlisted airlines, keep the one with the lowest ranking cost (fare, leave at its departure time,
+ *              stops, hours), not just the lowest fare. A window with none is replaced, up to PRICE_MAX searches.
+ *   4. Rank    the priced windows, as the app does with the person's settings.
+ */
+
+/** Windows priced per refresh: the top 3 the app shows (docs/spike-serpapi.md, search budget). */
+export const PRICE_TOP = 3;
+/** Flights searches per refresh at most, so windows with no allowlisted itinerary can be replaced. */
+export const PRICE_MAX = 5;
+
+export interface RefreshPlan {
+  /** Windows in the trip's months whose departure is on sale (tomorrow to SALE_HORIZON_DAYS ahead). */
+  windows: DateWindow[];
+  /** The one trip length screened: the middle of the trip's lengths. Flights then prices the exact lengths. */
+  screenLength: number;
+  /** Departure date ranges, each one calendar search per airport. */
+  ranges: [ISODate, ISODate][];
+  airports: string[];
+  /** The most searches this refresh can use (calendar retries included); the allowance check uses it. */
+  maxSearches: number;
+  /** True when every window departs beyond the sale horizon. */
+  notOnSaleYet: boolean;
+}
+
+export function planRefresh(trip: Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports">, today: ISODate): RefreshPlan {
+  const first = addDays(today, 1);
+  const horizon = addDays(today, SALE_HORIZON_DAYS);
+  const all = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months);
+  const windows = all.filter((w) => w.depart >= first && w.depart <= horizon);
+  const lengths = [...new Set(trip.lengths)].sort((a, b) => a - b);
+  // Greedy: one range per CALENDAR_MAX_DAYS of departures. A gap between months costs nothing if it fits in one range.
+  const ranges: [ISODate, ISODate][] = [];
+  for (const d of [...new Set(windows.map((w) => w.depart))].sort()) {
+    const last = ranges[ranges.length - 1];
+    if (last && diffDays(last[0], d) < CALENDAR_MAX_DAYS) last[1] = d;
+    else ranges.push([d, d]);
+  }
+  return {
+    windows,
+    screenLength: lengths[Math.floor((lengths.length - 1) / 2)] ?? 7,
+    ranges,
+    airports: trip.airports,
+    // ×2: an empty filtered calendar is asked again unfiltered (serpapi.ts).
+    maxSearches: trip.airports.length * ranges.length * 2 + (ranges.length ? PRICE_MAX : 0),
+    notOnSaleYet: windows.length === 0 && all.some((w) => w.depart > horizon),
+  };
+}
+
+/** The cheapest screened round trip for one departure date. */
+export interface ScreenedDate {
+  depart: ISODate;
+  ret: ISODate;
+  price: number;
+  airport: string;
+}
+
+export interface PricedDetail {
+  window: PricedWindow;
+  itinerary: Itinerary;
+}
+
+export interface RefreshOutcome {
+  plan: RefreshPlan;
+  screened: ScreenedDate[];
+  priced: PricedDetail[];
+  ranking: Ranking;
+  /** Why nothing could be priced; shown on the trip instead of results. */
+  noFaresReason?: string;
+}
+
+export interface RefreshHooks {
+  /** Called as the run moves on, for the progress screen. */
+  onStage?: (stage: "pricing" | "ranking", counts: { windows: number; screened: number; priced?: number }) => Promise<void> | void;
+  now?: () => string;
+}
+
+type RefreshTrip = Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "activity" | "countryCode" | "cabin" | "maxStops" | "maxLeave"> & { origin?: string };
+
+export async function runRefresh(trip: RefreshTrip, settings: Settings, source: FareSource, today: ISODate, hooks: RefreshHooks = {}): Promise<RefreshOutcome> {
+  const now = hooks.now ?? (() => new Date().toISOString());
+  const plan = planRefresh(trip, today);
+  const origin = trip.origin ?? settings.homeAirport;
+  const c: Constraints = { cabin: trip.cabin, maxStops: trip.maxStops, allowlist: settings.allowlist };
+  const empty = (noFaresReason: string, screened: ScreenedDate[] = []): RefreshOutcome =>
+    ({ plan, screened, priced: [], ranking: rank([], settings), noFaresReason });
+
+  if (!plan.windows.length)
+    return empty(plan.notOnSaleYet
+      ? "Not on sale yet. Airlines open fares about 11 months ahead; prices come in once they do."
+      : "No departures left in these dates. Edit the trip to search later dates.");
+
+  // 1. Screen: every airport × range at once. One failed search fails the run; the last good prices stay up.
+  const lists = await Promise.all(
+    plan.airports.flatMap((airport) =>
+      plan.ranges.map((range) =>
+        source.screen({ origin, destinations: [airport] }, range, [plan.screenLength], c)
+          .then((days) => days.map((d) => ({ depart: d.depart, ret: d.ret, price: d.priceSgd, airport })))),
+    ),
+  );
+  const byDepart = new Map<ISODate, ScreenedDate>();
+  for (const d of lists.flat()) {
+    const had = byDepart.get(d.depart);
+    if (!had || d.price < had.price) byDepart.set(d.depart, d);
+  }
+  const screened = [...byDepart.values()].sort((a, b) => a.depart.localeCompare(b.depart));
+
+  // 2. Choose: each window takes its departure date's screened price (the screened length stands in for the others).
+  const at = now();
+  const prelim: PricedWindow[] = [];
+  for (const w of plan.windows) {
+    const s = byDepart.get(w.depart);
+    if (!s) continue;
+    const pw: PricedWindow = {
+      depart: w.depart, ret: w.ret, price: s.price, confidence: "indicative", fetchedAt: at,
+      carrier: "", stops: 0, flightMinutes: 0, ...seasonFit(trip, w.depart, w.ret),
+    };
+    if (trip.maxLeave != null && leaveFor(pw, settings).leaveDays > trip.maxLeave) continue;
+    prelim.push(pw);
+  }
+  if (!prelim.length)
+    return empty(screened.length
+      ? `Every window needs more than ${trip.maxLeave} leave days. Raise the limit or pick other dates.`
+      : `Google Flights shows no fares on your airlines for ${origin}–${plan.airports.join("/")} in these dates.`, screened);
+  await hooks.onStage?.("pricing", { windows: plan.windows.length, screened: screened.length });
+
+  // 3. Price: the top 3, spread apart; replace any without an allowlisted itinerary while searches remain.
+  const order = rank(prelim, settings);
+  const seen = new Set<string>();
+  const candidates = [...order.top, ...order.survivors, ...order.all].filter((w) => {
+    if (seen.has(w.key)) return false;
+    seen.add(w.key);
+    return true;
+  });
+  const route: Route = { origin, destinations: plan.airports };
+  const priced: PricedDetail[] = [];
+  const tried = new Set<string>();
+  let budget = PRICE_MAX;
+  while (priced.length < PRICE_TOP && budget > 0) {
+    const batch = spread(candidates.filter((w) => !tried.has(w.key)), priced.map((p) => p.window), Math.min(PRICE_TOP - priced.length, budget), settings.diversityDays);
+    if (!batch.length) break;
+    batch.forEach((w) => tried.add(w.key));
+    budget -= batch.length;
+    const results = await Promise.all(batch.map((w) => source.price(route, w.depart, w.ret, c)));
+    results.forEach((its, i) => {
+      const best = bestItinerary(batch[i], its, settings, at);
+      if (best) priced.push({ window: toPriced(batch[i], best, at), itinerary: best });
+    });
+  }
+  if (!priced.length)
+    return empty(`Fares were found, but none on flights operated by your airlines with ${c.maxStops === 0 ? "no stops" : `at most ${c.maxStops} stop${c.maxStops > 1 ? "s" : ""}`}.`, screened);
+  await hooks.onStage?.("ranking", { windows: plan.windows.length, screened: screened.length, priced: priced.length });
+
+  // 4. Rank, as the app does.
+  return { plan, screened, priced, ranking: rank(priced.map((p) => p.window), settings) };
+}
+
+/** Up to `n` windows from `pool` (in order), apart from each other and from `chosen`: Δ days first, then just not overlapping. */
+function spread<W extends DateWindow>(pool: W[], chosen: DateWindow[], n: number, delta: number): W[] {
+  const out: W[] = [];
+  for (const gap of [delta, 0]) {
+    for (const w of pool) {
+      if (out.length === n) return out;
+      if (out.includes(w)) continue;
+      if ([...chosen, ...out].every((t) => !windowsOverlap(w, t) && Math.abs(diffDays(t.depart, w.depart)) >= gap)) out.push(w);
+    }
+  }
+  for (const w of pool) if (out.length < n && !out.includes(w)) out.push(w);
+  return out;
+}
+
+/**
+ * The itinerary to rank a window on: lowest cost(w) (ranking-algorithm.md §4) among the allowed ones, so an S$40
+ * dearer direct evening flight beats a morning one-stop that costs a leave day and S$80 for the stop.
+ */
+export function bestItinerary(w: PricedWindow, its: Itinerary[], s: Settings, fetchedAt: string): Itinerary | undefined {
+  if (!its.length) return undefined;
+  const bestHours = Math.min(...its.map((i) => i.durationMin / 60));
+  const cost = (i: Itinerary) => {
+    const pw = toPriced(w, i, fetchedAt);
+    return sumCost(costOf(pw, leaveFor(pw, s).leaveDays, bestHours, s));
+  };
+  return its
+    .map((i) => ({ i, c: cost(i) }))
+    .sort((a, b) => a.c - b.c || a.i.priceSgd - b.i.priceSgd || a.i.durationMin - b.i.durationMin)[0].i;
+}
+
+/** A priced window as the app ranks it. Season comes from the window (already on `w`); the leave count from its departure time. */
+export function toPriced(w: PricedWindow, it: Itinerary, fetchedAt: string): PricedWindow {
+  const first = it.segments[0];
+  const via = it.segments.slice(0, -1).map((s) => s.to);
+  return {
+    depart: w.depart,
+    ret: w.ret,
+    price: it.priceSgd,
+    confidence: "detailed",
+    fetchedAt,
+    departTime: it.departTime,
+    carrier: first.marketing,
+    operatingCarrier: first.operating !== first.marketing ? first.operating : undefined,
+    stops: it.stops,
+    via: via.length ? via.join(", ") : undefined,
+    flightMinutes: it.durationMin,
+    season: w.season,
+    seasonNote: w.seasonNote,
+    priceLevel: it.priceLevel,
+    history: it.history,
+  };
+}
+
+
+/** Weekly, or every 3 days in the 6 weeks before the first departure (architecture.md §5, with the spike's budget). */
+export const REFRESH_EVERY_H = 7 * 24;
+export const REFRESH_SOON_EVERY_H = 3 * 24;
+export const SOON_DAYS = 42;
+/** The cron runs daily and its time drifts; this much early still counts as due. */
+const SLACK_H = 12;
+
+/**
+ * Whether the daily cron should refresh a watched trip. A trip tried in the last 20 hours waits, so a failing trip
+ * is retried once a day rather than on every run.
+ */
+export function isDue(trip: Pick<Trip, "fetchedAt" | "earliest">, lastStartedAt: string | undefined, now: Date): boolean {
+  const hoursSince = (iso: string) => (now.getTime() - Date.parse(iso)) / 3_600_000;
+  if (lastStartedAt && hoursSince(lastStartedAt) < 20) return false;
+  if (!trip.fetchedAt) return true;
+  const today = now.toISOString().slice(0, 10);
+  const every = diffDays(today, trip.earliest) <= SOON_DAYS ? REFRESH_SOON_EVERY_H : REFRESH_EVERY_H;
+  return hoursSince(trip.fetchedAt) >= every - SLACK_H;
+}

@@ -125,7 +125,7 @@ describe("trip rows", () => {
       length_days: [8, 5, 6, 7],
     };
     expect(fromRow(row)).toEqual({
-      id: "t1", name: "Japan", countryCode: "JP", localName: "日本", airports: ["HND", "NRT", "KIX"], activity: "foliage",
+      id: "t1", name: "Japan", countryCode: "JP", localName: "日本", origin: "SIN", airports: ["HND", "NRT", "KIX"], activity: "foliage",
       hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
       cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "watching", fetchedAt: undefined, refreshError: undefined,
       noFaresReason: undefined, priced: [],

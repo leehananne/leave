@@ -1,6 +1,7 @@
 import type { Activity, Trip, TripStatus } from "@/lib/data/types";
 import type { TripDraft } from "@/lib/data/trip-draft";
-import type { Hue } from "@/lib/domain";
+import { seasonFit } from "@/lib/data/season";
+import type { Hue, PriceLevel, PricedWindow } from "@/lib/domain";
 
 /** A `trips` row (migrations 0001 + 0005) as PostgREST returns it. */
 export interface TripRow {
@@ -56,6 +57,7 @@ export function fromRow(r: TripRow): Trip {
     name: r.name,
     countryCode: r.country_code.trim(),
     localName: r.local_name ?? undefined,
+    origin: r.origin,
     airports: r.destinations,
     activity: r.activity as Activity,
     hue: (r.hue as Hue | null) ?? undefined,
@@ -73,4 +75,68 @@ export function fromRow(r: TripRow): Trip {
     noFaresReason: r.no_fares_reason ?? undefined,
     priced: [],
   };
+}
+
+/** The fields a fare refresh searches with. Prices only change (and are only re-fetched) when this does. */
+export function searchKey(t: Pick<Trip, "origin" | "airports" | "lengths" | "earliest" | "latest" | "months" | "maxStops" | "cabin">): string {
+  return JSON.stringify([t.origin ?? "", [...t.airports], [...t.lengths].sort((a, b) => a - b), t.earliest, t.latest, t.months ?? null, t.maxStops, t.cabin]);
+}
+
+/** A row of the `trip_fares` view (migration 0006): one snapshot from the trip's latest refresh. */
+export interface FareRow {
+  trip_id: string;
+  stage: "screen" | "detail" | "confirm";
+  depart: string;
+  ret: string;
+  fetched_at: string;
+  price_sgd: number | string;
+  marketing_carriers: string[];
+  operating_carriers: string[];
+  stops: number | null;
+  via: string[] | null;
+  duration_min: number | null;
+  price_level: string | null;
+  depart_time: string | null;
+  price_history: { date: string; price: number }[] | null;
+}
+
+export const FARE_COLUMNS =
+  "trip_id, stage, depart, ret, fetched_at, price_sgd, marketing_carriers, operating_carriers, stops, via, duration_min, price_level, depart_time, price_history";
+
+const LEVELS: PriceLevel[] = ["low", "typical", "high"];
+
+/**
+ * A trip with its latest prices: the priced windows the app ranks (detail snapshots) and the cheapest screened price
+ * per departure date for the calendar's heat strip. Season fit is worked out here, as the job does (season.ts).
+ */
+export function withFares(trip: Trip, rows: FareRow[]): Trip {
+  const screen: Record<string, number> = {};
+  const priced: PricedWindow[] = [];
+  for (const r of rows) {
+    const price = Number(r.price_sgd);
+    if (r.stage === "screen") {
+      if (screen[r.depart] == null || price < screen[r.depart]) screen[r.depart] = price;
+      continue;
+    }
+    const carrier = r.marketing_carriers[0] ?? "";
+    const operator = r.operating_carriers[0];
+    priced.push({
+      depart: r.depart,
+      ret: r.ret,
+      price,
+      confidence: r.stage === "confirm" ? "confirmed" : "detailed",
+      fetchedAt: r.fetched_at,
+      departTime: r.depart_time?.slice(0, 5) ?? undefined,
+      carrier,
+      operatingCarrier: operator && operator !== carrier ? operator : undefined,
+      stops: r.stops ?? 0,
+      via: r.via?.length ? r.via.join(", ") : undefined,
+      flightMinutes: r.duration_min ?? 0,
+      priceLevel: LEVELS.includes(r.price_level as PriceLevel) ? (r.price_level as PriceLevel) : undefined,
+      history: r.price_history ?? undefined,
+      ...seasonFit(trip, r.depart, r.ret),
+    });
+  }
+  priced.sort((a, b) => a.depart.localeCompare(b.depart) || a.ret.localeCompare(b.ret));
+  return { ...trip, priced, screen: Object.keys(screen).length ? screen : undefined };
 }

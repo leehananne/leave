@@ -32,6 +32,8 @@ export interface Itinerary {
   departureToken?: string;
   /** SerpApi: fetches booking options (sellers, fare brand, bag prices) for a full round trip. */
   bookingToken?: string;
+  /** Google's price history for this date pair (about 60 days), when the source gives one. */
+  history?: { date: ISODate; price: number }[];
   raw?: unknown;
 }
 
@@ -43,6 +45,7 @@ export interface Constraints {
 
 export interface FareSource {
   readonly id: "serpapi";
+  /** Departure dates in `dateRange`; `tripLength` in days, counting the departure and return days (a Mon–Sun trip is 7). */
   screen(route: Route, dateRange: [ISODate, ISODate], tripLength: number[], constraints: Constraints): Promise<DatePrice[]>;
   price(route: Route, depart: ISODate, ret: ISODate, constraints: Constraints): Promise<Itinerary[]>;
 }

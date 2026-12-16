@@ -6,7 +6,7 @@ import flights from "./fixtures/serpapi-flights.json";
 import type { Constraints } from "./source";
 import {
   calendarQuery, carrierOf, flightsQuery, includeAirlines, keepAllowed, operatorOf, parseCalendar, parseFlights,
-  priceHistory, SALE_HORIZON_DAYS, SerpApiError, serpApiSource, stopsParam,
+  priceHistory, SALE_HORIZON_DAYS, SerpApiError, searchesLeft, serpApiSource, stopsParam,
 } from "./serpapi";
 
 const C: Constraints = { cabin: "economy", maxStops: 1, allowlist: DEFAULT_SETTINGS.allowlist };
@@ -102,13 +102,24 @@ describe("adapter", () => {
 
   it("screens each airport and distinct trip length, keeping the cheapest per date pair", async () => {
     const cheaperNrt = { prices: [{ outbound_date: "2027-11-19", return_date: "2027-11-26", price: 900 }] };
-    const { urls, fetcher } = fake([calendar, calendar, cheaperNrt, { error: "Google Flights Calendar hasn't returned any results for this query." }]);
+    const none = { error: "Google Flights Calendar hasn't returned any results for this query." };
+    const { urls, fetcher } = fake([calendar, calendar, cheaperNrt, none, none]);
     const src = serpApiSource("test-key", fetcher);
     const days = await src.screen(ROUTE, ["2027-01-01", "2027-03-31"], [7, 6, 7], C);
-    expect(src.searches).toBe(4);
-    expect(urls.map((u) => { const q = new URL(u).searchParams; return `${q.get("arrival_id")}/${q.get("round_trip_days")}`; })).toEqual(["HND/7", "HND/6", "NRT/7", "NRT/6"]);
+    expect(src.searches).toBe(5); // the empty NRT/5 is asked again without include_airlines
+    expect(urls.map((u) => { const q = new URL(u).searchParams; return `${q.get("arrival_id")}/${q.get("round_trip_days")}`; })).toEqual(["HND/6", "HND/5", "NRT/6", "NRT/5", "NRT/5"]);
     expect(new URL(urls[0]).searchParams.get("api_key")).toBe("test-key");
     expect(days.map((d) => d.priceSgd)).toEqual([1320, 900, 1410]);
+  });
+
+  it("asks again without include_airlines when the filtered calendar is empty", async () => {
+    const empty = { error: "Google Flights Calendar hasn't returned any results for this query." };
+    const { urls, fetcher } = fake([empty, calendar]);
+    const src = serpApiSource("k", fetcher);
+    const days = await src.screen({ origin: "SIN", destinations: ["ICN"] }, ["2027-03-01", "2027-04-30"], [5], C);
+    expect(src.searches).toBe(2);
+    expect(urls.map((u) => new URL(u).searchParams.has("include_airlines"))).toEqual([true, false]);
+    expect(days.length).toBeGreaterThan(0);
   });
 
   it("doesn't search dates beyond the sale horizon", async () => {
@@ -122,6 +133,21 @@ describe("adapter", () => {
     const { fetcher } = fake([flights]);
     const its = await serpApiSource("k", fetcher).price(ROUTE, "2027-11-19", "2027-11-25", C);
     expect(its.map((i) => i.priceSgd)).toEqual([1180, 1240, 620, 1210]);
+  });
+
+  it("passes Google's price history along with each priced itinerary", async () => {
+    const { fetcher } = fake([flights]);
+    const its = await serpApiSource("k", fetcher).price(ROUTE, "2027-11-19", "2027-11-25", C);
+    expect(its[0].history?.length).toBe(priceHistory(flights).length);
+    expect(its[0].history?.length).toBeGreaterThan(0);
+  });
+
+  it("reads the searches left from the Account API, which isn't billed", async () => {
+    const { urls, fetcher } = fake([{ plan_searches_left: 237, total_searches_left: 237 }]);
+    expect(await searchesLeft("k", fetcher)).toBe(237);
+    expect(new URL(urls[0]).pathname).toBe("/account.json");
+    const bad = fake([{ error: "Invalid API key." }]);
+    await expect(searchesLeft("k", bad.fetcher)).rejects.toThrow(/Invalid API key/);
   });
 
   it("refuses to run without a key", () => {
@@ -158,6 +184,14 @@ describe("live responses", () => {
     const days = parseCalendar(rec("calendar-nrt-feb-allowlist"));
     expect(days).toHaveLength(60);
     expect(days.every((d) => d.priceSgd > 0 && d.ret > d.depart)).toBe(true);
+  });
+
+  it("prices 92 departure dates in one search, return dates round_trip_days later (16 Dec 2026)", () => {
+    const r = rec("calendar-nrt-mar-may-92");
+    const days = parseCalendar(r);
+    expect(days).toHaveLength(92);
+    expect(days[0]).toMatchObject({ depart: "2027-03-01", ret: "2027-03-07" });
+    expect(r.search_parameters.round_trip_days).toBe(6); // a 7-day window
   });
 
   it("treats dates not on sale yet, and the two-airport calendar, as empty", () => {

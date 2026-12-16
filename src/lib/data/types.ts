@@ -21,6 +21,8 @@ export interface Trip {
   name: string;
   countryCode: string;
   localName?: string;
+  /** Departure airport; the person's home airport when the trip was saved. */
+  origin?: string;
   airports: string[];
   activity: Activity;
   /** Per-trip stamp hue override; otherwise derived from the country code. */

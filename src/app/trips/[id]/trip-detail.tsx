@@ -7,6 +7,7 @@ import { ago, compare, enumerateWindows, fmtRange, isStale, num, sgd, airlineSho
 import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, getTripChat, tripHue } from "@/lib/data/repo";
 import { TripGate } from "@/components/leave/trip-gate";
 import { useTripStore } from "@/lib/trips-store";
+import { useFareRun } from "@/lib/fare-run";
 import type { ChatMessage, Trip } from "@/lib/data/types";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { useNow } from "@/lib/use-now";
@@ -27,7 +28,13 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
   const { settings } = useSettings();
   const { top } = useRanking(trip);
   const toast = useToast();
+  const router = useRouter();
+  const { checkPrices } = useTripStore();
   const base = `/trips/${trip.id}`;
+  const recheck = () => {
+    void checkPrices(trip.id);
+    router.push(`${base}/finding`);
+  };
   const stale = trip.fetchedAt && isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined;
   const sel = top.find((w) => w.rank === selected) ?? top[0];
   const hrefFor = (rank: number) => (rank === 1 ? base : `${base}?w=${rank}`);
@@ -52,13 +59,13 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
 
         {trip.refreshError && stale && (
           <Banner kind="stale" icon="clock" title={`Prices are ${stale}`}
-            action={<Button onClick={() => toast.show("Retrying needs the fare service, which isn't connected yet.")}>Retry</Button>}>
+            action={<Button onClick={recheck}>Retry</Button>}>
             {trip.refreshError} Rankings use the last good prices.
           </Banner>
         )}
 
         {top.length === 0 && !trip.fetchedAt ? (
-          <AwaitingFares trip={trip} />
+          <AwaitingFares trip={trip} onCheck={recheck} />
         ) : top.length === 0 ? (
           <NoFares trip={trip} onAction={toast.show} />
         ) : (
@@ -123,7 +130,7 @@ function NoFares({ trip, onAction }: { trip: Trip; onAction: (m: string) => void
     <>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "28px 0 4px" }}>
         <Doodle name="globe" size={120} />
-        <h2 className="display-m" style={{ margin: "6px 0 0" }}>No allowed airline flies this</h2>
+        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{noFaresTitle(trip.noFaresReason)}</h2>
         <p className="sdw-muted" style={{ margin: 0, maxWidth: 310 }}>{trip.noFaresReason ?? "No window has a valid itinerary yet."}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 560 }}>
@@ -135,20 +142,36 @@ function NoFares({ trip, onAction }: { trip: Trip; onAction: (m: string) => void
   );
 }
 
-/** Saved, but the fare job hasn't priced it yet: say what will be searched instead of showing an empty ranking. */
-function AwaitingFares({ trip }: { trip: Trip }) {
+/** The heading over the job's reason for having nothing to rank (refresh.ts). */
+function noFaresTitle(reason?: string) {
+  if (reason?.startsWith("Not on sale")) return "Not on sale yet";
+  if (reason?.startsWith("No departures left")) return "No dates left to search";
+  if (reason?.startsWith("Every window needs")) return "Over your leave limit";
+  return "No allowed airline flies this";
+}
+
+/** Saved, but not priced yet: a run is going, failed, can't run here, or hasn't been asked for. */
+function AwaitingFares({ trip, onCheck }: { trip: Trip; onCheck: () => void }) {
+  const run = useFareRun(trip);
   const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
+  const searching = `${num(windows)} date windows, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
+  const busy = run.phase === "starting" || run.phase === "running";
+  const [title, body] =
+    busy ? ["Checking prices", `Searching ${searching}. This takes about a minute.`]
+    : run.phase === "failed" || trip.refreshError ? ["The fare check stopped", `${run.message ?? trip.refreshError} Saved: ${searching}.`]
+    : run.phase === "unavailable" ? ["Waiting for first prices", `Saved: ${searching}. ${run.message ?? "Fare checks aren't connected yet."}`]
+    : ["Waiting for first prices", `Saved: ${searching}. Prices haven't been checked yet.`];
+  const canCheck = !busy && run.phase !== "unavailable";
   return (
     <>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "28px 0 4px" }}>
         <Doodle name="globe" size={120} />
-        <h2 className="display-m" style={{ margin: "6px 0 0" }}>Waiting for first prices</h2>
-        <p className="sdw-muted" style={{ margin: 0, maxWidth: 330 }}>
-          Saved: {num(windows)} date windows, leaving {rangeLabel(trip)}, into {trip.airports.join(", ")}. Fare checks aren&apos;t
-          connected yet, so there&apos;s nothing to rank until they are.
-        </p>
+        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{title}</h2>
+        <p className="sdw-muted" role="status" style={{ margin: 0, maxWidth: 330 }}>{body}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 560 }}>
+        {busy && <LinkButton href={`/trips/${trip.id}/finding`} variant="primary" block>See progress</LinkButton>}
+        {canCheck && <Button variant="primary" block onClick={onCheck}>{run.phase === "failed" || trip.refreshError ? "Try again" : "Check prices"}</Button>}
         <LinkButton href={`/trips/new?edit=${trip.id}`} variant="secondary" block>Edit trip</LinkButton>
         <LinkButton href="/" variant="ghost" block>Back to trips</LinkButton>
       </div>

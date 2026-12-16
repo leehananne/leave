@@ -7,15 +7,23 @@ import type { TripDraft } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
 import { useSettings } from "@/lib/settings-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { fromRow, toRow, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
+import { FARE_COLUMNS, fromRow, searchKey, toRow, TRIP_COLUMNS, withFares, type FareRow, type TripRow } from "@/lib/supabase/trips-db";
 
 /**
- * The person's trips. Signed in, they're rows in Supabase `trips` (RLS: own rows only); prices arrive later from the
- * fare job. In sample-data mode (no Supabase, e.g. preview deploys) the seed trips show, and trips added there live
- * in memory until the page reloads.
+ * The person's trips. Signed in, they're rows in Supabase `trips` (RLS: own rows only) with prices from the fare
+ * job's latest run (`trip_fares`). Saving a trip, or changing what it searches for, starts a run
+ * (POST /api/trips/{id}/refresh); useFareRun follows it. In sample-data mode (no Supabase, e.g. preview deploys)
+ * the seed trips show, and trips added there live in memory until the page reloads.
  */
 export type TripsStatus = "loading" | "ready" | "error";
 export type SaveResult = { ok: true; id: string } | { ok: false; error: string };
+
+/** What asking for a refresh came back with. */
+export type FareKick =
+  | { state: "starting" }
+  | { state: "started"; runId: string }
+  | { state: "unavailable"; message: string }
+  | { state: "failed"; message: string };
 
 interface Ctx {
   trips: Trip[];
@@ -25,6 +33,11 @@ interface Ctx {
   save: (draft: TripDraft, id?: string) => Promise<SaveResult>;
   remove: (id: string) => Promise<boolean>;
   retry: () => void;
+  /** The latest refresh asked for in this session, per trip. */
+  kicks: Record<string, FareKick>;
+  checkPrices: (id: string, reason?: "saved" | "manual") => Promise<FareKick>;
+  /** Re-reads one trip and its prices, after a run finishes. */
+  reload: (id: string) => Promise<void>;
 }
 
 const TripsContext = createContext<Ctx>({
@@ -34,7 +47,22 @@ const TripsContext = createContext<Ctx>({
   save: async () => ({ ok: false, error: "Not ready" }),
   remove: async () => false,
   retry: () => {},
+  kicks: {},
+  checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
+  reload: async () => {},
 });
+
+/** Trips with their latest prices. A failure to read prices leaves the trips without them rather than failing the list. */
+async function loadFares(trips: Trip[]): Promise<Trip[]> {
+  const ids = trips.filter((t) => t.fetchedAt).map((t) => t.id);
+  if (!ids.length) return trips;
+  const { data, error } = await supabaseBrowser().from("trip_fares").select(FARE_COLUMNS).in("trip_id", ids).returns<FareRow[]>();
+  if (error) {
+    console.warn("Couldn't load prices:", error.message);
+    return trips;
+  }
+  return trips.map((t) => withFares(t, data.filter((r) => r.trip_id === t.id)));
+}
 
 const SAVE_FAILED = "Couldn't save the trip. Check your connection and try again.";
 
@@ -69,16 +97,46 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     setStatus("loading");
     supabaseBrowser()
       .from("trips").select(TRIP_COLUMNS).order("created_at").returns<TripRow[]>()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (cancelled) return;
         if (error) return setStatus("error");
-        setTrips((data ?? []).map(fromRow));
+        const priced = await loadFares((data ?? []).map(fromRow));
+        if (cancelled) return;
+        setTrips(priced);
         setStatus("ready");
       });
     return () => {
       cancelled = true;
     };
   }, [auth.status, userId, attempt]);
+
+  const [kicks, setKicks] = useState<Record<string, FareKick>>({});
+  const checkPrices = useCallback(async (id: string, reason: "saved" | "manual" = "manual"): Promise<FareKick> => {
+    const set = (k: FareKick) => {
+      setKicks((ks) => ({ ...ks, [id]: k }));
+      return k;
+    };
+    if (sample) return set({ state: "unavailable", message: "Fare checks aren't connected on this deploy." });
+    set({ state: "starting" });
+    try {
+      const res = await fetch(`/api/trips/${id}/refresh`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) });
+      const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string; message?: string };
+      if (res.ok && body.id) return set({ state: "started", runId: body.id });
+      if (res.status === 503) return set({ state: "unavailable", message: body.message ?? "Fare checks aren't connected yet." });
+      return set({ state: "failed", message: body.message ?? `Couldn't start the fare check (${body.error ?? res.status}).` });
+    } catch {
+      return set({ state: "failed", message: "Couldn't reach the server to start the fare check." });
+    }
+  }, [sample]);
+
+  const reload = useCallback(async (id: string) => {
+    if (sample) return;
+    const { data, error } = await supabaseBrowser().from("trips").select(TRIP_COLUMNS).eq("id", id).maybeSingle<TripRow>();
+    if (error) return;
+    if (!data) return setTrips((ts) => ts.filter((t) => t.id !== id));
+    const [fresh] = await loadFares([fromRow(data)]);
+    setTrips((ts) => ts.map((t) => (t.id === id ? fresh : t)));
+  }, [sample]);
 
   const save = useCallback(async (draft: TripDraft, id?: string): Promise<SaveResult> => {
     if (sample) {
@@ -89,15 +147,19 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     }
     const sb = supabaseBrowser();
     const row = toRow(draft, { origin: settings.homeAirport, maxStops: settings.maxStops });
-    // A change of destination or dates makes old prices meaningless, so an edit clears the refresh state too.
+    // Changing what a trip searches for clears its prices (a database trigger, migration 0006); a rename keeps them.
     const res = id
-      ? await sb.from("trips").update({ ...row, fetched_at: null, refresh_error: null, no_fares_reason: null }).eq("id", id).select(TRIP_COLUMNS).single<TripRow>()
+      ? await sb.from("trips").update(row).eq("id", id).select(TRIP_COLUMNS).single<TripRow>()
       : await sb.from("trips").insert(row).select(TRIP_COLUMNS).single<TripRow>();
     if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
-    const saved = fromRow(res.data);
+    const before = id ? trips.find((t) => t.id === id) : undefined;
+    const row2 = fromRow(res.data);
+    const same = before && searchKey(before) === searchKey(row2);
+    const saved = same ? { ...row2, priced: before.priced, screen: before.screen } : row2;
     setTrips((ts) => (id ? ts.map((t) => (t.id === id ? saved : t)) : [...ts, saved]));
+    if (!same || !saved.fetchedAt) void checkPrices(saved.id, "saved");
     return { ok: true, id: saved.id };
-  }, [sample, settings.homeAirport, settings.maxStops]);
+  }, [sample, settings.homeAirport, settings.maxStops, trips, checkPrices]);
 
   const remove = useCallback(async (id: string) => {
     if (!sample) {
@@ -110,7 +172,10 @@ export function TripsProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
-  const value = useMemo(() => ({ trips, status, sample, save, remove, retry }), [trips, status, sample, save, remove, retry]);
+  const value = useMemo(
+    () => ({ trips, status, sample, save, remove, retry, kicks, checkPrices, reload }),
+    [trips, status, sample, save, remove, retry, kicks, checkPrices, reload],
+  );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }
 

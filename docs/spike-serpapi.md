@@ -38,6 +38,17 @@ So: screen **one trip length** (the middle of the range; Flights prices the exac
 That leaves room in 250 for on-demand return and booking lookups. Screening every length (5–8 days = 4) would
 quadruple the calendar cost.
 
+## Follow-up checks (16 Dec 2026, while building the refresh job)
+
+- **92 dates in one calendar search** (SIN–NRT, 1 Mar – 31 May 2027): all priced. Ranges are now up to 92 days
+  (`CALENDAR_MAX_DAYS`); fixture `calendar-nrt-mar-may-92.json`.
+- **`include_airlines` on the calendar is patchy:** SIN–ICN, Mar–Apr 2027, returned "no results" with the allowlist
+  (61 and 60 days) and priced all 61 days without it. The adapter now asks once more unfiltered when a filtered
+  calendar is empty; the Flights stage still enforces the operating carrier.
+- **One live refresh** (Seoul, food, Mar–Apr, 5–6 days): 5 searches; KE direct 22:30 and CX via HKG priced; Flights
+  responses for these had no `price_insights`, so price level and history are optional throughout.
+- `round_trip_days` is nights (return − departure): a 7-day window is 6.
+
 ## Still open
 
 - Bag fees: booking options give the allowance as text, not a price; D-008's bag fee stays a setting for now.

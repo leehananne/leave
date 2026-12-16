@@ -62,7 +62,7 @@ function Calendar({ trip }: { trip: Trip }) {
     const screen = trip.screen?.[sel];
     // Screening assumes an evening departure is available (ranking-algorithm.md §2), so leave is optimistic.
     const leave = leaveFor({ depart: sel, ret, departTime: priced?.departTime ?? "19:00" }, settings).leaveDays;
-    const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen + (len - 5) * 30, true) : "—";
+    const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
     const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? `${airlineName(priced.carrier)} · not in top 3` : "Indicative · not in top 3";
     return { len, ret, leave, price, tag, ranked: !!ranked };
   }).filter((r) => r.ret <= trip.latest);

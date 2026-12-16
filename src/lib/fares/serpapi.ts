@@ -12,7 +12,8 @@ import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./sou
  * Checked against live responses from the data spike (scripts/spike/serpapi.mjs, fixtures/serpapi/).
  */
 
-const ENDPOINT = "https://serpapi.com/search.json";
+/** SERPAPI_BASE_URL points the adapter at a stand-in server in end-to-end tests; unset in every real deploy. */
+const base = () => process.env.SERPAPI_BASE_URL || "https://serpapi.com";
 const COMMON = { currency: "SGD", hl: "en", gl: "sg", adults: "1" } as const;
 const CABIN: Record<Constraints["cabin"], string> = { economy: "1", premium: "2", business: "3" };
 
@@ -25,8 +26,9 @@ export const includeAirlines = (allowlist: string[]) => allowlist.filter((c) => 
 /**
  * One destination airport per calendar search: with two ("HND,NRT") the Calendar API returned no results in the spike,
  * while each airport alone priced every date. (The Flights API takes several.)
+ * `nights` is SerpApi's round_trip_days: return date minus departure date. A 7-day window (Mon–Sun) is 6 nights.
  */
-export function calendarQuery(origin: string, destination: string, from: ISODate, to: ISODate, tripDays: number, c: Constraints): Record<string, string> {
+export function calendarQuery(origin: string, destination: string, from: ISODate, to: ISODate, nights: number, c: Constraints): Record<string, string> {
   return {
     engine: "google_flights_calendar",
     ...COMMON,
@@ -35,7 +37,7 @@ export function calendarQuery(origin: string, destination: string, from: ISODate
     arrival_id: destination,
     date_range_start: from,
     date_range_end: to,
-    round_trip_days: String(tripDays),
+    round_trip_days: String(nights),
     travel_class: CABIN[c.cabin],
     stops: stopsParam(c.maxStops),
     include_airlines: includeAirlines(c.allowlist),
@@ -136,6 +138,9 @@ const isNoResults = (error: string) => /hasn't returned any results|no results/i
  */
 export const SALE_HORIZON_DAYS = 330;
 
+/** Departure dates one calendar search covers. 92 days priced every date in one search (16 Dec 2026, SIN–NRT Mar–May). */
+export const CALENDAR_MAX_DAYS = 92;
+
 export function parseCalendar(json: SerpCalendarResponse): DatePrice[] {
   if (json.error) {
     if (isNoResults(json.error)) return [];
@@ -198,34 +203,63 @@ const addDaysISO = (d: ISODate, n: number) => new Date(Date.parse(`${d}T00:00:00
 
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
+/**
+ * Searches left this month, from SerpApi's Account API (free: it doesn't count as a search).
+ * https://serpapi.com/account-api
+ */
+export async function searchesLeft(key = process.env.SERPAPI_KEY, fetcher: Fetch = fetch): Promise<number> {
+  if (!key) throw new SerpApiError("SERPAPI_KEY is not set");
+  const res = await fetcher(`${base()}/account.json?${new URLSearchParams({ api_key: key })}`);
+  const body = (await res.json()) as { total_searches_left?: number; error?: string };
+  if (!res.ok || typeof body.total_searches_left !== "number") throw new SerpApiError(body.error ?? `SerpApi account HTTP ${res.status}`);
+  return body.total_searches_left;
+}
+
 /** Server only. `searches` counts billable calls, for the budget (architecture.md §6). */
 export function serpApiSource(key = process.env.SERPAPI_KEY, fetcher: Fetch = fetch): FareSource & { searches: number } {
   if (!key) throw new SerpApiError("SERPAPI_KEY is not set");
   const get = async <T>(params: Record<string, string>): Promise<T> => {
-    const res = await fetcher(`${ENDPOINT}?${new URLSearchParams({ ...params, api_key: key })}`);
+    const res = await fetcher(`${base()}/search.json?${new URLSearchParams({ ...params, api_key: key })}`);
     source.searches++;
     const body = (await res.json()) as T & { error?: string };
     if (!res.ok && !body.error) throw new SerpApiError(`SerpApi HTTP ${res.status}`);
     return body;
   };
+  /**
+   * The Calendar API's include_airlines is patchy: SIN–ICN with the allowlist returned no results for Mar–Apr 2027
+   * while the same search without it priced all 61 days (16 Dec 2026; SIN–NRT with it worked in the spike). When a
+   * filtered calendar is empty, ask once more unfiltered. Screening only chooses which windows to price; the
+   * operating-carrier check on the Flights results still applies, so this can't let a disallowed airline through.
+   */
+  const calendar = async (q: Record<string, string>) => {
+    const days = parseCalendar(await get(q));
+    if (days.length || !q.include_airlines) return days;
+    const { include_airlines: _, ...unfiltered } = q;
+    return parseCalendar(await get(unfiltered));
+  };
   const source = {
     id: "serpapi" as const,
     searches: 0,
-    /** One search per destination airport per trip length; the cheapest airport wins each date pair. */
+    /**
+     * Departure dates [from, to], one search per destination airport per trip length (days, counting both travel
+     * days); the cheapest airport wins each date pair.
+     */
     async screen(route: Route, [from, to]: [ISODate, ISODate], tripLength: number[], c: Constraints) {
       const end = minDate(to, addDaysISO(today(), SALE_HORIZON_DAYS));
       if (from > end) return [];
       const best = new Map<string, DatePrice>();
       for (const dest of route.destinations)
         for (const days of [...new Set(tripLength)])
-          for (const d of parseCalendar(await get(calendarQuery(route.origin, dest, from, end, days, c)))) {
+          for (const d of await calendar(calendarQuery(route.origin, dest, from, end, days - 1, c))) {
             const k = `${d.depart}/${d.ret}`;
             if (!best.has(k) || d.priceSgd < best.get(k)!.priceSgd) best.set(k, d);
           }
       return [...best.values()].sort((a, b) => a.depart.localeCompare(b.depart) || a.ret.localeCompare(b.ret));
     },
     async price(route: Route, depart: ISODate, ret: ISODate, c: Constraints) {
-      return keepAllowed(parseFlights(await get(flightsQuery(route, depart, ret, c)), depart, ret), c);
+      const json = await get<SerpFlightsResponse>(flightsQuery(route, depart, ret, c));
+      const history = priceHistory(json);
+      return keepAllowed(parseFlights(json, depart, ret), c).map((i) => (history.length ? { ...i, history } : i));
     },
   };
   return source;
