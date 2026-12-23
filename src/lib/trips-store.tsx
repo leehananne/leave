@@ -66,11 +66,12 @@ async function loadFares(trips: Trip[]): Promise<Trip[]> {
 
 const SAVE_FAILED = "Couldn't save the trip. Check your connection and try again.";
 
-/** A draft as a trip, for sample-data mode (no database). */
-function sampleTrip(d: TripDraft, id: string, maxStops: number): Trip {
+/** A draft as a trip, for sample-data mode (no database). `before` is the trip being edited, if any. */
+function sampleTrip(d: TripDraft, id: string, maxStops: number, before?: Trip): Trip {
   return {
     id, name: d.name, countryCode: d.countryCode, localName: d.localName, airports: d.airports, activity: d.activity,
-    lengths: d.lengths, earliest: d.earliest, latest: d.latest, months: d.months, cabin: "economy", maxStops,
+    lengths: d.lengths, earliest: d.earliest, latest: d.latest, months: d.months,
+    cabin: d.cabin ?? before?.cabin ?? "economy", maxStops: d.maxStops ?? maxStops, maxLeave: d.maxLeave ?? before?.maxLeave,
     status: "watching", priced: [],
   };
 }
@@ -139,20 +140,21 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   }, [sample]);
 
   const save = useCallback(async (draft: TripDraft, id?: string): Promise<SaveResult> => {
+    const before = id ? trips.find((t) => t.id === id) : undefined;
+    const maxStops = before?.maxStops ?? settings.maxStops;
     if (sample) {
       const tripId = id ?? `local-${Date.now().toString(36)}`;
-      const next = sampleTrip(draft, tripId, settings.maxStops);
+      const next = sampleTrip(draft, tripId, maxStops, before);
       setTrips((ts) => (id ? ts.map((t) => (t.id === id ? { ...t, ...next, priced: t.priced, screen: t.screen, fetchedAt: t.fetchedAt } : t)) : [...ts, next]));
       return { ok: true, id: tripId };
     }
     const sb = supabaseBrowser();
-    const row = toRow(draft, { origin: settings.homeAirport, maxStops: settings.maxStops });
+    const row = toRow(draft, { origin: settings.homeAirport, maxStops });
     // Changing what a trip searches for clears its prices (a database trigger, migration 0006); a rename keeps them.
     const res = id
       ? await sb.from("trips").update(row).eq("id", id).select(TRIP_COLUMNS).single<TripRow>()
       : await sb.from("trips").insert(row).select(TRIP_COLUMNS).single<TripRow>();
     if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
-    const before = id ? trips.find((t) => t.id === id) : undefined;
     const row2 = fromRow(res.data);
     const same = before && searchKey(before) === searchKey(row2);
     const saved = same ? { ...row2, priced: before.priced, screen: before.screen } : row2;

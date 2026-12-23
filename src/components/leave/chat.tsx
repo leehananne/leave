@@ -29,22 +29,30 @@ export function ChatThread({ messages, onQuickReply, label = "Trip chat", traili
   );
 }
 
-/** Glass composer. Sends to `onSend`; the Claude intake route plugs in here. */
-export function Composer({ id, placeholder, onSend }: { id: string; placeholder: string; onSend: (text: string) => void }) {
-  const [text, setText] = useState("");
+/** Claude's side while a reply is on its way. */
+export function Typing() {
+  return <div className="sdw-bubble sdw-bubble--claude sdw-typing" role="img" aria-label="Claude is replying"><i /><i /><i /></div>;
+}
+
+/** Glass composer. Holds its own text, unless the page needs to fill it in (`text` + `onText`). `busy` blocks sending, not typing. */
+export function Composer({ id, placeholder, onSend, busy = false, text: given, onText }: {
+  id: string; placeholder: string; onSend: (text: string) => void; busy?: boolean; text?: string; onText?: (text: string) => void;
+}) {
+  const [own, setOwn] = useState("");
+  const text = given ?? own, setText = onText ?? setOwn;
   return (
     <form
       className="sdw-composer sdw-glass"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!text.trim()) return;
-        onSend(text.trim());
+        if (busy || !text.trim()) return;
         setText("");
+        onSend(text.trim());
       }}
     >
       <label htmlFor={id} className="sdw-sr">Message</label>
-      <input id={id} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
-      <button type="submit" className="sdw-iconbtn sdw-iconbtn--primary sdw-iconbtn--sm" aria-label="Send">
+      <input id={id} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" maxLength={2000} />
+      <button type="submit" className="sdw-iconbtn sdw-iconbtn--primary sdw-iconbtn--sm" aria-label="Send" disabled={busy}>
         <Icon name="arrow-up" />
       </button>
     </form>

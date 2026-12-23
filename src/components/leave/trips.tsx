@@ -6,13 +6,13 @@ import { ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { DestinationStamp } from "./identity";
 import { BookingSignal, KeyStats, StaleChip } from "./data";
 
-export function lengthLabel(t: Trip): string {
+export function lengthLabel(t: Pick<Trip, "lengths">): string {
   const lo = Math.min(...t.lengths), hi = Math.max(...t.lengths);
   return lo === hi ? `${lo} days` : `${lo}–${hi} days`;
 }
 
 /** "Oct–Dec 2027": when it leaves. With departure months set, those months and the year of the last one. */
-export function rangeLabel(t: Trip): string {
+export function rangeLabel(t: Pick<Trip, "earliest" | "latest" | "lengths" | "months">): string {
   if (t.months?.length) {
     const lastDepart = addDays(t.latest, -(Math.max(...t.lengths) - 1));
     return `${monthsLabel(t.months)} ${toDate(lastDepart).getUTCFullYear()}`;
@@ -20,6 +20,14 @@ export function rangeLabel(t: Trip): string {
   const a = toDate(t.earliest), b = toDate(t.latest);
   const ma = monthShort(a.getUTCMonth()), mb = monthShort(b.getUTCMonth());
   return ma === mb ? `${ma} ${b.getUTCFullYear()}` : `${ma}–${mb} ${b.getUTCFullYear()}`;
+}
+
+const CABIN_LABEL: Record<Trip["cabin"], string> = { economy: "Economy", premium: "Premium economy", business: "Business" };
+
+/** "Economy · ≤1 stop", plus the trip's leave cap when it has one. */
+export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): string {
+  const stops = t.maxStops === 0 ? "direct only" : `≤${t.maxStops} stop${t.maxStops > 1 ? "s" : ""}`;
+  return [CABIN_LABEL[t.cabin], stops, t.maxLeave != null && `≤${num(t.maxLeave)} leave`].filter(Boolean).join(" · ");
 }
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {

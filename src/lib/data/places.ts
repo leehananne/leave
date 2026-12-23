@@ -1,9 +1,9 @@
-import type { Activity } from "./types";
+import type { Activity, Trip } from "./types";
 
 /**
  * Where a trip can go: countries a short or medium hop from Singapore, with the airports each city resolves to.
  * Typing a country preselects its first two cities; typing a city (or an alias such as Bali) preselects that one.
- * Hand-kept for now. The chat intake (Claude) will cover anywhere else.
+ * Hand-kept. The chat intake (src/lib/intake) covers anywhere else.
  */
 export interface City {
   label: string;
@@ -88,6 +88,11 @@ export function findPlace(query: string): PlaceMatch | undefined {
   return undefined;
 }
 
+/** A saved trip's place when it isn't in the list (added in the chat): its airports stand in for the cities. */
+export function placeOf(t: Pick<Trip, "name" | "countryCode" | "localName" | "airports">): Place {
+  return { name: t.name, countryCode: t.countryCode, localName: t.localName, cities: t.airports.map((code) => ({ label: code, codes: [code] })) };
+}
+
 /** Airport codes for the picked cities, in catalogue order. */
 export function airportsFor(place: Place, picked: string[]): string[] {
   return place.cities.filter((c) => picked.includes(c.label)).flatMap((c) => c.codes);
@@ -107,7 +112,7 @@ interface Season {
   note?: string;
 }
 
-const BEST: Partial<Record<Activity, Record<string, Season>>> = {
+export const BEST: Partial<Record<Activity, Record<string, Season>>> = {
   foliage: {
     JP: { months: [10, 11, 12], note: "Foliage in Japan usually peaks mid-Nov to early Dec." },
     KR: { months: [10, 11], note: "Korean autumn colour usually peaks from mid-Oct to early Nov." },

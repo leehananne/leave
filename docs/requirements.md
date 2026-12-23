@@ -24,6 +24,7 @@ Me: Singapore-based, salaried, limited annual leave, travels several times a yea
 | R10 | Responsive PWA, installable on phone home screen | Lighthouse PWA checks pass |
 
 ## P1 — soon after
+- **Travellers:** who is going on each trip, by age group (adult, older adult, child, infant), not just a headcount. It sets the fare search and the total price, and shifts the ranking towards what suits them: milder months, fewer stops, shorter journeys, Singapore school holidays. The rules stay in code; the chat only collects who's going.
 - Price-drop / "good price" notifications (push or email).
 - Booking-confidence: confirm the shortlisted fare via a bookable source (Duffel) and show "confirmed at S$X, <time>".
 - Calendar heat-strip of all windows (not just top 3).
@@ -31,6 +32,9 @@ Me: Singapore-based, salaried, limited annual leave, travels several times a yea
 - Manual season overrides from the UI.
 
 ## P2 — later
+- **Other home countries (stretch, after Singapore works well):** pick a home country and region, and count leave on its public holidays.
+  - Source to start from: [Nager.Date](https://date.nager.at/API), free for personal use, no key. Checked 23 Dec 2026: its 2027 dates for Singapore match MOM's, and Hong Kong and Australia (by state) are there. Malaysia, India, Thailand and Taiwan aren't covered, and Indonesia's list has no Hari Raya or Nyepi. So each country is checked against its government's list before it's offered.
+  - Also Singapore-only today: weekends (Sat–Sun), what happens when a holiday falls on a weekend, currency, "today", the airline allowlist and the season table's view of what's near.
 - Multi-city / open-jaw.
 - Miles/award availability alongside cash fares.
 - Share a trip view with a travel companion (read-only link).
@@ -50,7 +54,7 @@ The chat is a thin intake layer; ranking stays deterministic in code.
 5. **Constraints?** Cabin, max stops, evening departure OK?
 6. **Confirm** — show a structured summary card; save on confirm.
 
-Implementation: Claude API with tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`). The model never writes prices or scores; it only reads them.
+Implementation: Claude API with structured output (D-018): each turn returns the trip so far and a reply, code checks the trip, and the person saves it. The model never writes prices or scores. Not covered yet: must-avoid dates; evening departures are a setting, not part of a trip. The chat about a saved trip (what-ifs, explaining a ranking) is still to build.
 
 ## Success metrics
 - **Leading:** time to add a trip < 60 s on mobile; I check the dashboard weekly without prompting.

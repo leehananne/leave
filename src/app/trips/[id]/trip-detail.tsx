@@ -15,7 +15,7 @@ import { Banner, Button, Chip, Doodle, Icon, LinkButton, NOT_CONNECTED, Sheet, S
 import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/identity";
 import { COMPONENT_LABEL, ScoreBreakdown } from "@/components/leave/data";
 import { ComparisonTable, RankTabs, WindowCard } from "@/components/leave/windows";
-import { lengthLabel, rangeLabel } from "@/components/leave/trips";
+import { flightsLabel, lengthLabel, rangeLabel } from "@/components/leave/trips";
 import { ChatThread, Composer } from "@/components/leave/chat";
 
 /** Screen 4 (mobile) and 13 (tablet/desktop): the top-3 comparison is the hero. */
@@ -289,7 +289,7 @@ function ManageSheet({ trip, best, closeHref, onAction }: { trip: Trip; best?: R
         <Chip>{trip.airports.join(" · ")}</Chip>
         <Chip>{lengthLabel(trip)}</Chip>
         <Chip>{rangeLabel(trip)}</Chip>
-        <Chip>Economy · ≤{trip.maxStops} stop</Chip>
+        <Chip>{flightsLabel(trip)}</Chip>
       </div>
       <div>
         <Link className="lv-act" href={`/trips/new?edit=${trip.id}`}>

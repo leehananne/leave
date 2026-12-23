@@ -3,8 +3,8 @@
 ## 1. Pipeline
 
 ```
-Chat (Claude API, tool use)
-   │ create/update trip
+Chat (Claude API, structured output)
+   │ trip draft, saved once confirmed
    ▼
 Trip store ──► Window generator ◄── SG holidays (data.gov.sg)
                      │ windows + leave days
@@ -30,7 +30,7 @@ Principles:
 | Frontend | Next.js (App Router) + TypeScript, installable PWA | Known stack; server routes for the chat and API keys |
 | Data | Supabase Postgres + Row Level Security | Known stack; single user, but RLS keeps keys and data safe |
 | Scheduling | Vercel Cron → Next.js route (D-017) | One runtime with the app; Supabase pg_cron was the alternative |
-| LLM | Claude API with tool use | Intake chat, season-table drafting, ranking explanations |
+| LLM | Claude API with structured output (D-018) | Intake chat, season-table drafting, ranking explanations |
 | Fare data | SerpApi Google Flights (Calendar + Flights engines); Duffel (P1 confirmation) | See §3 |
 | Holidays | data.gov.sg MOM public holiday datasets | Official source |
 | Hosting | Vercel | Free tier is enough for one user |

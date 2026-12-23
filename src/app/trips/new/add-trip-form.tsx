@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { hueFor, toISO } from "@/lib/domain";
 import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
-import { bestSeason, citiesFor, findPlace } from "@/lib/data/places";
+import { bestSeason, citiesFor, findPlace, placeOf, type Place } from "@/lib/data/places";
 import { draftTrip, MAX_LENGTH, MIN_LENGTH, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
 import { useTripStore } from "@/lib/trips-store";
 import { TripGate } from "@/components/leave/trip-gate";
@@ -24,6 +24,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 interface Initial {
   dest: string;
+  /** The saved trip's place, when it isn't in the built-in list (added in the chat). */
+  place?: Place;
   picked?: string[];
   goal: Activity;
   when?: "best" | "months";
@@ -40,12 +42,17 @@ export function AddTripPage({ editId, preset }: { editId?: string; preset: Initi
 
 /** The form as it was filled in, rebuilt from a saved trip. */
 function fromTrip(t: Trip): Initial {
-  const match = findPlace(t.name);
+  const known = findPlace(t.name);
+  // In the list by name, but the chat may have picked airports the list doesn't have.
+  const listed = known && known.place.countryCode === t.countryCode ? citiesFor(known.place, t.airports) : [];
+  const covered = known ? known.place.cities.filter((c) => listed.includes(c.label)).flatMap((c) => c.codes) : [];
+  const place = t.airports.every((a) => covered.includes(a)) ? undefined : placeOf(t);
   const best = bestSeason(t.activity, t.countryCode)?.months;
   const sameMonths = !!t.months && !!best && t.months.length === best.length && t.months.every((m) => best.includes(m));
   return {
     dest: t.name,
-    picked: match ? citiesFor(match.place, t.airports) : [],
+    place,
+    picked: place ? place.cities.map((c) => c.label) : listed,
     goal: t.activity,
     when: t.months && !sameMonths ? "months" : "best",
     months: t.months,
@@ -59,7 +66,9 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const router = useRouter();
   const { save } = useTripStore();
   const [dest, setDest] = useState(initial.dest);
-  const match = findPlace(dest);
+  // Until the destination is retyped, a trip from outside the list keeps its own place.
+  const own = initial.place && dest === initial.dest ? initial.place : undefined;
+  const match = own ? { place: own, name: dest, preselect: own.cities.map((c) => c.label) } : findPlace(dest);
   const [picked, setPicked] = useState<string[]>(initial.picked ?? match?.preselect ?? []);
   const [goal, setGoal] = useState<Activity>(initial.goal);
   const [when, setWhen] = useState<"best" | "months">(initial.when ?? "best");
@@ -70,11 +79,11 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const today = useMemo(() => toISO(new Date()), []);
 
   const hue = match ? hueFor(match.place.countryCode) : "stone";
-  const hint = match ? seasonHint(dest, goal, len.max, today) : undefined;
+  const hint = match ? seasonHint(match.place, goal, len.max, today) : undefined;
 
   const onDest = (v: string) => {
     setDest(v);
-    setPicked(findPlace(v)?.preselect ?? []);
+    setPicked((initial.place && v === initial.dest ? initial.picked : findPlace(v)?.preselect) ?? []);
     setProblem(undefined);
   };
   const onWhen = (w: "best" | "months") => {
@@ -89,7 +98,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   };
 
   const submit = async () => {
-    const r = draftTrip({ dest, picked, activity: goal, when, months, min: len.min, max: len.max }, today);
+    const r = draftTrip({ dest, place: own, picked, activity: goal, when, months, min: len.min, max: len.max }, today);
     if (!r.ok) {
       setProblem(r);
       // No season data: open the month picker, keeping the message that says why.
@@ -113,7 +122,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       <TopBar
         back={{ href: editId ? `/trips/${editId}` : "/", label: "Cancel", chevron: false }}
         title={editId ? "Edit trip" : "New trip"}
-        right={<Link className="sdw-topbar__link" href="/trips/new/chat">Use chat</Link>}
+        right={editId ? undefined : <Link className="sdw-topbar__link" href="/trips/new/chat">Use chat</Link>}
       />
 
       <div className="lv-fit__body lv-add__body">
@@ -130,7 +139,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
           <div className="sdw-row lv-chiprow" role="group" aria-label={`Airports in ${match.place.name}`}>
             {match.place.cities.map((o) => picked.includes(o.label) ? (
               <span key={o.label} className="sdw-chip sdw-chip--remove" style={{ height: 32, background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
-                {o.label} · {o.codes.join(" ")}
+                {o.label === o.codes[0] ? o.label : `${o.label} · ${o.codes.join(" ")}`}
                 <button type="button" aria-label={`Remove ${o.label}`} onClick={() => setPicked(picked.filter((p) => p !== o.label))}>
                   <Icon name="x" size="sm" />
                 </button>
@@ -203,10 +212,10 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit} disabled={saving} aria-busy={saving}>
           {saving ? "Saving…" : editId ? "Save and re-rank" : "Find my best windows"}
         </button>
-        <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
+        {!editId && <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
           <Icon name="message-circle" />
           <span style={{ flex: 1 }}>Or just tell me, e.g. &ldquo;a week of skiing in Feb&rdquo;</span>
-        </Link>
+        </Link>}
       </div>
     </div>
   );

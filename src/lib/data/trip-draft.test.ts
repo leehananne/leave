@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, enumerateWindows } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
-import { airportsFor, citiesFor, findPlace, PLACES } from "./places";
+import { airportsFor, citiesFor, findPlace, placeOf, PLACES } from "./places";
 import { draftTrip, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
 import { fromRow, toRow, type TripRow } from "@/lib/supabase/trips-db";
 
@@ -136,5 +136,28 @@ describe("trip rows", () => {
     const r = draftTrip(base, TODAY);
     if (!r.ok) throw new Error(r.error);
     expect(toRow(r.draft, { origin: "SIN", maxStops: 1 })).not.toHaveProperty("owner");
+  });
+});
+
+describe("trips from the chat", () => {
+  const lisbon = { name: "Lisbon", countryCode: "PT", localName: undefined, airports: ["LIS"] };
+
+  it("can be edited in the form even when the place isn't in the list", () => {
+    const place = placeOf(lisbon);
+    const r = draftTrip({ ...base, dest: "Lisbon", place, picked: ["LIS"], when: "months", months: [4] }, TODAY);
+    expect(r).toMatchObject({ ok: true, draft: { name: "Lisbon", countryCode: "PT", airports: ["LIS"], months: [4] } });
+    // Without the saved place, the form still can't look it up.
+    expect(draftTrip({ ...base, dest: "Lisbon" }, TODAY)).toMatchObject({ ok: false, field: "dest" });
+  });
+
+  it("save the cabin, stops and leave cap they set, and leave the columns alone when they don't", () => {
+    const r = draftTrip(base, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const defaults = { origin: "SIN", maxStops: 1 };
+    expect(toRow({ ...r.draft, cabin: "business", maxStops: 0, maxLeave: 0 }, defaults)).toMatchObject({ cabin: "business", max_stops: 0, max_leave: 0 });
+    const row = toRow(r.draft, defaults);
+    expect(row.max_stops).toBe(1);
+    expect(row).not.toHaveProperty("cabin");
+    expect(row).not.toHaveProperty("max_leave");
   });
 });

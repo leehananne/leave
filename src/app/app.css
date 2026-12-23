@@ -368,3 +368,10 @@ body { min-height: 100dvh; }
 
 /* Add trip: what's stopping the save, right above the button. */
 .lv-add__error { margin: 0; font: 500 14px/20px var(--font-sans); color: var(--error-fg); }
+
+/* ---------- Add trip in chat ---------- */
+/* One screen (see .lv-fit): the thread scrolls, the composer stays. */
+.lv-intake { padding: calc(env(safe-area-inset-top) + 8px) 20px 0; gap: 0; }
+.lv-intake__body { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 16px; outline: none; }
+.lv-intake__body > * { flex: none; }
+.lv-intake__dock { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 calc(env(safe-area-inset-bottom) + 20px); }
