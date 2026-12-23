@@ -59,14 +59,13 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 1. **Authentication → Sign In / Providers:** Email on; turn **off** "Allow new users to sign up". The app never creates accounts either.
 2. **Authentication → Users → Add user → Create new user:** your email, tick **Auto Confirm User**. Repeat for anyone else.
 3. **Authentication → URL Configuration:** Site URL = the production address (e.g. `https://leave-….vercel.app`). Redirect URLs: the production address with `/**` after it, `https://*-<team-slug>.vercel.app/**` for previews and `http://localhost:3000/**` for local work. A link asked for from an address that isn't listed opens production instead.
-4. **Signing in:** Supabase's own email has a link and no code. Open it in the browser you asked for it from (D-019).
+4. **Signing in:** Supabase's own email has a link. Open it in the browser you asked for it from (D-019).
 5. **Before inviting anyone:** add custom SMTP (Authentication → Emails → SMTP). Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. New Free-plan projects can't edit the email templates without it.
-6. **With SMTP on, Authentication → Emails → Magic Link** template, so the email carries a code that works on any device:
+6. **With SMTP on, Authentication → Emails → Magic Link** template, so the link works in any browser, not only the one that asked for it:
 
 ```html
-<h2>Your Leave code</h2>
-<p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
-<p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
+<h2>Sign in to Leave</h2>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
 ```
 
 Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0008 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
@@ -87,7 +86,7 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Travellers | Done (D-020): people saved in Settings with an age group, preferences and a letter or doodle; who's going on each trip, in the form and the chat; group fares, ranked per person; school holidays and weather. Needs migration 0007 |
 | Airlines | Done (D-021): 64 to pick from, all off to start, with logos and alliances; a trip none of yours reach lists the ones that do. Needs migration 0008 |
 | Supabase schema | `supabase/migrations/0001`–`0008` (apply with `npm run db:push`, or the SQL Editor files) |
-| Sign-in | Done (D-014, D-019): link by email (a code too, once custom SMTP is on), invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
+| Sign-in | Done (D-014, D-019, D-022): link by email, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
 | Chat intake (Claude) | Add trip in chat works (D-018): `/api/chat` returns a reply and a checked draft, saved when confirmed. Needs `ANTHROPIC_API_KEY` and sign-in; otherwise it says it isn't connected. The chat panel on a saved trip is still a stub |
@@ -143,7 +142,7 @@ src/
     fare-run.ts               useFareRun(): follows a run in fare_refreshes for the finding screen
     people-store.tsx          People context: Supabase when signed in, sample people otherwise
     settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
-    auth.tsx                  Who is signed in; send and check the email code; sign out
+    auth.tsx                  Who is signed in; send the sign-in link; sign out
     supabase/                 config (env + sample-mode switch), browser, server and admin clients,
                               settings-db.ts (Settings ↔ rows, tested), trips-db.ts (trips + fares ↔ rows)
     use-trips.ts, use-now.ts  Trip summaries, clock, online status

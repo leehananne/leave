@@ -87,6 +87,9 @@ Changes D-004 and D-008 (the airline lists), D-010 (logos), D-016 (the place lis
 
 Two live searches were used (23 Dec 2026): a calendar search for London, and St Lucia with no airline filter. Alt: keep blocking some airlines — the app shouldn't decide that for each person; start with the usual airlines on — people would keep them without choosing; turn an airline on for one trip only — a second list to keep track of; an online place search (Google Places) — needs a key and a request per keystroke, for airports that rarely change.
 
+**D-022 · 2026-12-23 · Accepted — Sign-in is the link only; no code field.**
+Changes D-019, which kept the field for later. Supabase's own email never carries a code, so the field asked for something nobody had. With custom SMTP, the template sends a link that works in any browser (`token_hash`), which covers most of what the code was for. Alt: bring the code back with SMTP — may be needed for Leave installed on an iPhone's home screen, because a link in an email opens Safari, not the installed app; decide when that's tested.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.
