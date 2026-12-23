@@ -3,16 +3,20 @@ import type { AirlineIdea, ISODate, Hue, PricedWindow, Seats } from "@/lib/domai
 /** Activity tags used by the season model; each maps to a fixed Lucide motif. */
 export type Activity = "foliage" | "skiing" | "beach" | "food" | "city" | "hiking";
 
-export type TripStatus = "watching" | "booked" | "past";
+/** "paused" keeps the trip and its prices but stops the daily checks. A booked trip counts as past once it's over (bookings.ts). */
+export type TripStatus = "watching" | "paused" | "booked" | "past";
 
+/** What the person booked, as they told us. Only the dates and the airport are always known. */
 export interface Booking {
   depart: ISODate;
   ret: ISODate;
-  carrier: string;
-  outTime: string;
-  backTime: string;
-  paid: number;
   destinationCode: string;
+  carrier?: string;
+  /** Local departure time out, "HH:MM". An evening one can save a leave day (D-009). */
+  outTime?: string;
+  backTime?: string;
+  /** For everyone going. */
+  paid?: number;
 }
 
 /** Mirrors the `trips` table (architecture.md §4) plus what the UI reads alongside it. */
@@ -64,27 +68,31 @@ export interface Trip {
 }
 
 export interface PastTrip {
+  /** Unset for the sample ones, which have no page. */
+  id?: string;
   name: string;
   hue: Hue;
   activity: Activity;
+  year: number;
   month: string;
-  spent: number;
+  /** Unset when the person didn't say what they paid. */
+  spent?: number;
   daysOff: number;
   leave: number;
 }
 
-export type UpdateKind = "good-price" | "confirmed" | "new-leader" | "stale" | "holidays";
+export type UpdateKind = "price-drop" | "new-leader" | "first-prices" | "failed";
 
+/** Something a fare check found (lib/updates.ts). */
 export interface Update {
   id: string;
   kind: UpdateKind;
-  tripId?: string;
+  tripId: string;
   title: string;
   body: string;
-  /** Optional bold figure inside the body, shown in good-fg. */
-  highlight?: string;
   at: string;
-  unread: boolean;
+  /** The window it's about has a good price now. */
+  good?: boolean;
 }
 
 export interface ChatMessage {

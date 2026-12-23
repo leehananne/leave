@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
+import { isWatched } from "@/lib/data/bookings";
 import { accountAllowance, executeRefresh, loadTrip, searchKey, startRefresh, todaySG, type RefreshReason } from "@/lib/fares/refresh-db";
 import { serpApiSource } from "@/lib/fares/serpapi";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -38,7 +39,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const loaded = await loadTrip(admin, id);
   if (!loaded) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const { trip } = loaded;
-  if (trip.status !== "watching") return NextResponse.json({ error: "not_watching" }, { status: 409 });
+  // Pausing only stops the daily checks; asking for one still works.
+  if (!isWatched(trip)) return NextResponse.json({ error: "not_watching", message: "This trip is booked, so its prices aren't checked." }, { status: 409 });
 
   const body = (await req.json().catch(() => ({}))) as { reason?: string; fresh?: boolean };
   const reason: RefreshReason = body.reason === "saved" ? "saved" : "manual";

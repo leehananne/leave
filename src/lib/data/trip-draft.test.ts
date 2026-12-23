@@ -123,16 +123,24 @@ describe("trip rows", () => {
       ...toRow(r.draft, { origin: "SIN", maxStops: 1 }),
       id: "t1", hue: null, cabin: "economy", max_leave: "4.5", status: "paused", country_code: "JP",
       fetched_at: null, refresh_error: null, no_fares_reason: null, airline_ideas: null, widened_stops: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
-      people: ["mum", "kai"], adults: 2, children: 1, infants_seat: 0, infants_lap: 0, school_holidays: true, mild_months: false,
+      people: ["mum", "kai"], adults: 2, children: 1, infants_seat: 0, infants_lap: 0, school_holidays: true, mild_months: false, booking: null,
       length_days: [8, 5, 6, 7],
     };
     expect(fromRow(row)).toEqual({
       id: "t1", name: "Japan", countryCode: "JP", localName: "日本", origin: "SIN", airports: ["HND", "NRT", "KIX"], activity: "foliage",
       hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
-      cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "watching", fetchedAt: undefined, refreshError: undefined,
+      cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "paused", fetchedAt: undefined, refreshError: undefined,
       noFaresReason: undefined, priced: [],
       people: ["mum", "kai"], seats: { adults: 2, children: 1, infantsSeat: 0, infantsLap: 0 }, schoolHolidays: true, mildMonths: false,
     });
+  });
+
+  it("reads what was booked", () => {
+    const r = draftTrip(base, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const booking = { depart: "2027-11-19", ret: "2027-11-25", destinationCode: "HND", paid: 1180 };
+    const row = { ...toRow(r.draft, { origin: "SIN", maxStops: 1 }), status: "booked", booking, country_code: "JP" } as TripRow;
+    expect(fromRow({ ...row, people: [] })).toMatchObject({ status: "booked", booking });
   });
 
   it("never sends an owner", () => {

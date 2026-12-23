@@ -65,7 +65,8 @@ Itineraries are normalised to `segments[]` with `operating_carrier` so the allow
 settings(id, home_airport, allowlist text[], lambda, mu, rho, tau,
          saturday_ph_policy, departure_day_policy, return_day_policy,
          diversity_days, shortlist_k,
-         leave_year_start_month, annual_leave, carry_cap null, carry_expiry null, leave_reserve)
+         leave_year_start_month, annual_leave, carry_cap null, carry_expiry null, leave_reserve,
+         updates_seen_at null)
 
 leave_years(owner, year, entitlement null, carried_in null, taken, taken_as_of null, adjustment)
 
@@ -78,7 +79,7 @@ people(id, owner, is_me, name null, age_group /*baby|child|teen|adult|senior*/,
 
 trips(id, name, origin, destinations text[], length_days int[],
       earliest date, latest date, activity text, intent_text,
-      cabin, max_stops, max_leave, status, created_at,
+      cabin, max_stops, max_leave, status /*watching|paused|booked|past*/, booking jsonb null, created_at,
       people uuid[], mild_months,
       adults, children, infants_seat, infants_lap, school_holidays /*set by a trigger from people*/,
       airline_ideas jsonb null, widened_stops null /*set by the fare job, D-021*/)
@@ -103,9 +104,11 @@ rankings(id, trip_id, computed_at, window_id, rank, cost,
 chat_messages(id, trip_id null, role, content, tool_calls jsonb, created_at)
 ```
 
-**Who's going (0007).** The app writes only `trips.people` and `trips.mild_months`. A trigger works out the seats and `school_holidays` from the people's rows, drops ids that aren't the owner's, and leaves booked and past trips alone. Changing a person's age group, lap or school setting updates the watched trips they're on. A trip whose seats or school setting change loses its fares and is searched again; milder months and easier journeys only re-rank.
+**Who's going (0007).** The app writes only `trips.people` and `trips.mild_months`. A trigger works out the seats and `school_holidays` from the people's rows, drops ids that aren't the owner's, and leaves booked and past trips alone. Changing a person's age group, lap or school setting updates the watched and paused trips they're on. A trip whose seats or school setting change loses its fares and is searched again; milder months and easier journeys only re-rank.
 
 **Hard-to-reach trips (0008).** `airline_ideas` lists the airlines that would reach a trip none of the person's do; `widened_stops` is set when the prices have more stops than the trip allows. Both are cleared with the fares. `trip_fares.segments` carries each journey's flights, for the 2-stop view.
+
+**Bookings and Updates (0009).** `trips.booking` holds `{ depart, ret, destinationCode, carrier?, outTime?, backTime?, paid? }`; a booked trip must have one. `paid` is for everyone going. The view `fare_history` gives every finished check's prices, where `trip_fares` gives only the latest. The browser reads 45 days of it and works out the Updates page (`src/lib/updates.ts`). `settings.updates_seen_at` is when the person last opened it, for the unread marks.
 
 **Chat contract.** `POST /api/chat` returns `{ reply, quickReplies, trip, countries }`. The page runs the same `checkTrip` as the server on that trip and after every edit to the card. Claude receives the saved people's ids, names and age groups, but not their preferences.
 
@@ -128,7 +131,7 @@ Example: 3 active trips × 1 destination × (2 + 10) ≈ 36 calls/day ≈ 1,100/
 
 ## 7. Security and ops
 - API keys only server-side (route handlers / Edge Functions); never in the client.
-- Invite-only sign-in by email (Supabase): the link in the email, or a 6-digit code once custom SMTP allows our template (D-019); session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
+- Invite-only sign-in by email (Supabase): the link in the email (D-019, D-022); session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
 - Log every external call with cost tags to monitor quota.
 - Raw source payloads kept in `raw jsonb` for 30 days for debugging, then pruned.
 

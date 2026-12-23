@@ -4,6 +4,7 @@ import { AuthProvider } from "@/lib/auth";
 import { PeopleProvider } from "@/lib/people-store";
 import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
 import { TripsProvider } from "@/lib/trips-store";
+import { UpdatesProvider } from "@/lib/updates-store";
 import { AppShell } from "@/components/shell/AppShell";
 import "@/styles/leave/tokens.css";
 import "@/styles/leave/bundle.css";
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SettingsProvider>
             <PeopleProvider>
               <TripsProvider>
-                <AppShell>{children}</AppShell>
+                <UpdatesProvider>
+                  <AppShell>{children}</AppShell>
+                </UpdatesProvider>
               </TripsProvider>
             </PeopleProvider>
           </SettingsProvider>

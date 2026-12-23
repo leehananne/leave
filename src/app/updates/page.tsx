@@ -1,77 +1,103 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { getSampleTrip, getUpdates, ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
-import type { Update } from "@/lib/data/types";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { addDays, ago, toISO } from "@/lib/domain";
+import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
+import type { Trip, Update } from "@/lib/data/types";
+import { isUnread } from "@/lib/updates";
+import { useUpdates } from "@/lib/updates-store";
 import { useNow } from "@/lib/use-now";
 import { useTripStore } from "@/lib/trips-store";
-import { Button, Icon, NOT_CONNECTED, TopBar, useToast } from "@/components/ui";
+import { Banner, Button, Doodle, Icon, TopBar } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
 import { BookingSignal } from "@/components/leave/data";
 import { MobileDock } from "@/components/shell/AppShell";
 
-const DISC: Partial<Record<Update["kind"], { icon: string; bg: string; fg: string }>> = {
-  confirmed: { icon: "badge-check", bg: "var(--good-bg)", fg: "var(--good-fg)" },
-  stale: { icon: "clock", bg: "var(--stale-bg)", fg: "var(--stale-fg)" },
-  holidays: { icon: "calendar-days", bg: "var(--accent-soft)", fg: "var(--accent-ink)" },
-};
-
-/** Screen 7 · Updates: price drops, confirmations, rank changes, failed refreshes, new holidays. */
+/** Screen 7 · Updates: what the daily fare checks found. Opening it marks everything as seen. */
 export default function UpdatesPage() {
   const now = useNow();
-  const toast = useToast();
-  // Sample feed only in sample-data mode; real updates come from the fare job.
-  const { sample } = useTripStore();
-  const initial = useMemo(() => (sample ? getUpdates(now) : []), [sample]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [items, setItems] = useState(initial);
-  const today = items.filter((u) => now.getTime() - new Date(u.at).getTime() < 24 * 3_600_000);
-  const week = items.filter((u) => !today.includes(u));
+  const { trips, status: tripsStatus, retry: retryTrips } = useTripStore();
+  const { updates, status, seenAt, markSeen, retry } = useUpdates();
+  // When the person looked last, before this visit: the dots stay until they leave.
+  const [since, setSince] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (status !== "ready" || since !== undefined) return;
+    setSince(seenAt);
+    markSeen();
+  }, [status, since, seenAt, markSeen]);
 
-  const card = (u: Update) => {
-    const trip = u.tripId ? getSampleTrip(u.tripId, now) : undefined;
-    const disc = DISC[u.kind];
-    const lead = disc ? (
-      <span className="lv-disc" style={{ background: disc.bg, color: disc.fg }} aria-hidden="true"><Icon name={disc.icon} size="lg" /></span>
-    ) : trip ? (
-      <DestinationStamp name={trip.name} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} size="sm" filled
-        style={{ width: 44, height: 54, "--perf": "7px", "--hole": "2px" } as React.CSSProperties} motifSize={18} />
-    ) : <span />;
-    const body = (
-      <div>
-        <h3>{u.title}</h3>
-        <p>
-          {u.body}
-          {u.highlight && <> <strong style={{ color: "var(--good-fg)" }}>{u.highlight}</strong>.</>}
-        </p>
-        {u.kind === "good-price" && <div style={{ marginTop: 8 }}><BookingSignal signal="good" /></div>}
-        {u.kind === "stale" && <div style={{ marginTop: 8 }}><Button variant="secondary" size="sm" onClick={() => toast.show(NOT_CONNECTED)}>Retry now</Button></div>}
-      </div>
-    );
-    const dot = u.unread ? <span className="lv-unread" aria-label="Unread" /> : <span />;
-    return u.tripId && u.kind !== "stale" ? (
-      <Link key={u.id} className="lv-note" href={`/trips/${u.tripId}`}>{lead}{body}{dot}</Link>
-    ) : (
-      <div key={u.id} className="lv-note">{lead}{body}{dot}</div>
-    );
+  const failed = status === "error" || tripsStatus === "error";
+  const day = toISO(now);
+  const groupOf = (u: Update) => {
+    const d = toISO(new Date(u.at));
+    return d === day ? "Today" : d > addDays(day, -7) ? "This week" : "Earlier";
   };
 
   return (
     <div className="lv-page" style={{ gap: 12 }}>
-      <TopBar
-        back={{ href: "/", label: "Trips" }}
-        right={<button type="button" className="sdw-topbar__link" onClick={() => setItems(items.map((u) => ({ ...u, unread: false })))}>Mark all read</button>}
-      />
+      <TopBar back={{ href: "/", label: "Trips" }} />
       <h1 className="display-l" style={{ margin: "0 0 4px" }}>Updates</h1>
-      {items.length === 0 && (
-        <p className="sdw-muted" style={{ margin: 0 }}>Nothing yet. Price drops, new leaders and failed checks for your trips show up here.</p>
+      {failed ? (
+        <Banner kind="error" icon="cloud-off" title="Couldn't load your updates"
+          action={<Button variant="secondary" size="sm" onClick={tripsStatus === "error" ? retryTrips : retry}>Try again</Button>}>
+          Check your connection.
+        </Banner>
+      ) : status === "loading" ? (
+        <p className="caption sdw-muted" aria-busy="true" style={{ margin: 0 }}>Loading…</p>
+      ) : updates.length === 0 ? (
+        <div className="sdw-empty">
+          <Doodle name="plane" size={120} />
+          <h2 className="sdw-empty__title">Nothing new</h2>
+          <p className="sdw-empty__body">{trips.length ? "When a price drops or a new window takes No.1, it shows up here." : "Add a trip and its price changes show up here."}</p>
+        </div>
+      ) : (
+        ["Today", "This week", "Earlier"].map((name) => {
+          const group = updates.filter((u) => groupOf(u) === name);
+          return group.length > 0 && (
+            <section key={name} style={{ display: "contents" }} aria-label={name}>
+              <h2 className="overline sdw-muted" style={{ margin: "4px 0 0" }}>{name}</h2>
+              {group.map((u) => (
+                <Note key={u.id} update={u} trip={trips.find((t) => t.id === u.tripId)} when={ago(u.at, now)} unread={since !== undefined && isUnread(u, since)} />
+              ))}
+            </section>
+          );
+        })
       )}
-      {today.length > 0 && <p className="overline sdw-muted" style={{ margin: "4px 0 0" }}>Today</p>}
-      {today.map(card)}
-      {week.length > 0 && <p className="overline sdw-muted" style={{ margin: "8px 0 0" }}>This week</p>}
-      {week.map(card)}
       <MobileDock current="home" />
-      {toast.node}
     </div>
   );
+}
+
+function Note({ update: u, trip, when, unread }: { update: Update; trip?: Trip; when: string; unread: boolean }) {
+  const { checkPrices } = useTripStore();
+  const router = useRouter();
+  const failed = u.kind === "failed";
+  const content = (
+    <>
+      {failed ? (
+        <span className="lv-disc" style={{ background: "var(--stale-bg)", color: "var(--stale-fg)" }} aria-hidden="true"><Icon name="clock" size="lg" /></span>
+      ) : trip ? (
+        <DestinationStamp name={trip.name} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} size="sm" filled
+          style={{ width: 44, height: 54, "--perf": "7px", "--hole": "2px" } as React.CSSProperties} motifSize={18} />
+      ) : <span />}
+      <div>
+        <h3>{u.title}</h3>
+        <p>{u.body}</p>
+        <div className="sdw-row" style={{ gap: 8, marginTop: 8 }}>
+          {u.good && <BookingSignal signal="good" />}
+          {failed && (
+            <Button variant="secondary" size="sm" onClick={() => {
+              void checkPrices(u.tripId);
+              router.push(`/trips/${u.tripId}/finding`);
+            }}>Check again</Button>
+          )}
+          <span className="caption sdw-muted">{when}</span>
+        </div>
+      </div>
+      {unread ? <span className="lv-unread" role="img" aria-label="New" /> : <span />}
+    </>
+  );
+  return failed ? <div className="lv-note">{content}</div> : <Link className="lv-note" href={`/trips/${u.tripId}`}>{content}</Link>;
 }

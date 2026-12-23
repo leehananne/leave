@@ -15,19 +15,17 @@ export type AuthState =
   | { status: "out" }
   | { status: "in"; userId: string; email: string };
 
-export type SignInError = "not-invited" | "rate-limited" | "bad-code" | "network" | "other";
+export type SignInError = "not-invited" | "rate-limited" | "bad-email" | "network" | "other";
 
 interface Ctx {
   auth: AuthState;
-  sendCode: (email: string) => Promise<SignInError | null>;
-  verifyCode: (email: string, code: string) => Promise<SignInError | null>;
+  sendLink: (email: string) => Promise<SignInError | null>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<Ctx>({
   auth: { status: "off" },
-  sendCode: async () => "other",
-  verifyCode: async () => "other",
+  sendLink: async () => "other",
   signOut: async () => {},
 });
 
@@ -38,7 +36,7 @@ function classify(e: { status?: number; code?: string; message?: string; name?: 
   if (e.name === "AuthRetryableFetchError" || e.status === 0) return "network";
   if (e.status === 429 || code.startsWith("over_") || msg.includes("rate limit")) return "rate-limited";
   if (code === "otp_disabled" || code === "signup_disabled" || code === "user_not_found" || msg.includes("signups not allowed")) return "not-invited";
-  if (code === "otp_expired" || msg.includes("expired") || msg.includes("invalid")) return "bad-code";
+  if (code === "email_address_invalid" || msg.includes("invalid")) return "bad-email";
   return "other";
 }
 
@@ -59,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const sendCode = useCallback(async (email: string) => {
+  const sendLink = useCallback(async (email: string) => {
     // shouldCreateUser: false — invite-only, so an unknown email gets an error instead of a new account.
     // The link comes back to the address it was asked from, if Supabase's redirect list allows it (previews, localhost).
     const { error } = await supabaseBrowser().auth.signInWithOtp({
@@ -68,17 +66,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error ? classify(error) : null;
   }, []);
 
-  const verifyCode = useCallback(async (email: string, code: string) => {
-    const { error } = await supabaseBrowser().auth.verifyOtp({ email, token: code, type: "email" });
-    return error ? classify(error) : null;
-  }, []);
-
   const signOut = useCallback(async () => {
     await supabaseBrowser().auth.signOut({ scope: "local" });
     setAuth({ status: "out" });
   }, []);
 
-  const value = useMemo(() => ({ auth, sendCode, verifyCode, signOut }), [auth, sendCode, verifyCode, signOut]);
+  const value = useMemo(() => ({ auth, sendLink, signOut }), [auth, sendLink, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

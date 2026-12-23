@@ -44,10 +44,11 @@ export function LinkButton({ href, variant, size, block, icon, iconEnd, classNam
   );
 }
 
-export function IconButton({ icon, label, variant, small, href, onClick }: {
-  icon: IconName; label: string; variant?: "primary" | "ghost"; small?: boolean; href?: string; onClick?: () => void;
+/** `mark` puts a dot on it: something new is behind it. Say so in the label too. */
+export function IconButton({ icon, label, variant, small, href, mark, onClick }: {
+  icon: IconName; label: string; variant?: "primary" | "ghost"; small?: boolean; href?: string; mark?: boolean; onClick?: () => void;
 }) {
-  const cls = cx("sdw-iconbtn", variant && `sdw-iconbtn--${variant}`, small && "sdw-iconbtn--sm");
+  const cls = cx("sdw-iconbtn", variant && `sdw-iconbtn--${variant}`, small && "sdw-iconbtn--sm", mark && "lv-marked");
   if (href) return <Link className={cls} href={href} aria-label={label}><Icon name={icon} /></Link>;
   return <button type="button" className={cls} aria-label={label} onClick={onClick}><Icon name={icon} /></button>;
 }
@@ -216,8 +217,6 @@ export function useToast(ms = 3200) {
   );
   return { show, node };
 }
-
-export const NOT_CONNECTED = "Saving changes needs the database, which isn't connected yet.";
 
 /* ---------- Sheet ---------- */
 interface SheetLook {

@@ -1,9 +1,9 @@
-import type { Activity, Trip, TripStatus } from "@/lib/data/types";
+import type { Activity, Booking, Trip, TripStatus } from "@/lib/data/types";
 import type { TripDraft } from "@/lib/data/trip-draft";
 import { windowFacts } from "@/lib/data/season";
 import { bagsExtra, isSolo, type AirlineIdea, type Hue, type PriceLevel, type PricedWindow, type Segment } from "@/lib/domain";
 
-/** A `trips` row (migrations 0001 + 0005 + 0007 + 0008) as PostgREST returns it. */
+/** A `trips` row (migrations 0001 + 0005 + 0007 + 0008 + 0009) as PostgREST returns it. */
 export interface TripRow {
   id: string;
   name: string;
@@ -33,11 +33,12 @@ export interface TripRow {
   infants_lap: number;
   school_holidays: boolean;
   mild_months: boolean;
+  booking: Booking | null;
   created_at: string;
 }
 
 export const TRIP_COLUMNS =
-  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, airline_ideas, widened_stops, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, created_at";
+  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, airline_ideas, widened_stops, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, booking, created_at";
 
 /**
  * What the form and the chat write. Owner comes from the session (column default auth.uid()), never from the client.
@@ -63,7 +64,7 @@ export function toRow(d: TripDraft, s: { origin: string; maxStops: number }) {
   };
 }
 
-const STATUSES: TripStatus[] = ["watching", "booked", "past"];
+const STATUSES: TripStatus[] = ["watching", "paused", "booked", "past"];
 const CABINS: Trip["cabin"][] = ["economy", "premium", "business"];
 
 /** A saved trip as the screens read it. Prices come from the fare job (fare_snapshots), so none yet. */
@@ -88,13 +89,13 @@ export function fromRow(r: TripRow): Trip {
     seats: { adults: r.adults, children: r.children, infantsSeat: r.infants_seat, infantsLap: r.infants_lap },
     schoolHolidays: r.school_holidays,
     mildMonths: r.mild_months,
-    // "paused" isn't shown yet; it reads as watching.
     status: STATUSES.includes(r.status as TripStatus) ? (r.status as TripStatus) : "watching",
     fetchedAt: r.fetched_at ?? undefined,
     refreshError: r.refresh_error ?? undefined,
     noFaresReason: r.no_fares_reason ?? undefined,
     airlineIdeas: r.airline_ideas ?? undefined,
     widenedStops: r.widened_stops ?? undefined,
+    booking: r.booking ?? undefined,
     priced: [],
   };
 }

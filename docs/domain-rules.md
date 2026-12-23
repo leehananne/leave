@@ -128,6 +128,8 @@ available = entitlement + carried in (until it expires) + adjustment âˆ’ taken â
 - Booked trips leaving before `asOf` are assumed to be inside `taken` already.
 - **Days left now:** the person types the balance their HR system shows today. The app keeps `taken`, sets `asOf` to today, and sets the adjustment so today's balance equals that number.
 - **Carry-over** comes from the previous year's left, capped, only if that year is known (it has an entry, or carries from one that does). A year nobody described is not assumed unused.
+- A booked trip is past the day after its return date; its leave stays counted (D-023).
+- Paused trips are neither subtracted nor shown as "would use".
 - Watched (not booked) trips are never subtracted; they show as "would use", and as a reserve warning if booking them all would dip below it.
 - Balances can go negative; the UI says by how much.
 

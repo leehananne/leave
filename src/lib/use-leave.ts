@@ -19,8 +19,11 @@ import {
   type Spend,
   type YearBalance,
 } from "@/lib/domain";
-import type { Trip } from "@/lib/data/types";
+import { pastTrips } from "@/lib/data/bookings";
+import { getPastTrips } from "@/lib/data/repo";
+import type { PastTrip, Trip } from "@/lib/data/types";
 import { useSettings } from "@/lib/settings-store";
+import { useTripStore } from "@/lib/trips-store";
 import { useTrips, type TripSummary } from "@/lib/use-trips";
 
 /** Leave the booked trips use, one spend per leave day, counted with the person's own policies. */
@@ -41,7 +44,7 @@ export function watchingSpends(trips: TripSummary[]): Spend[] {
 }
 
 export interface LeavePicture {
-  /** The leave year shown: the one the next watched trip falls in, else this one. */
+  /** The leave year shown: the one the next watched trip falls in, else the next booked trip, else this one. */
   year: number;
   balance: YearBalance;
   /** Leave year today falls in. */
@@ -55,11 +58,21 @@ export function leavePicture(trips: TripSummary[], settings: Settings, today: IS
   const currentYear = leaveYearOf(today, rules.yearStartMonth);
   const booked = bookedSpends(trips.map((t) => t.trip), settings);
   const watching = watchingSpends(trips);
-  const ahead = watching.filter((s) => s.date >= today).map((s) => leaveYearOf(s.date, rules.yearStartMonth));
-  const year = ahead.length ? Math.min(...ahead) : currentYear;
+  const yearsAhead = (spends: Spend[]) => spends.filter((s) => s.date >= today).map((s) => leaveYearOf(s.date, rules.yearStartMonth));
+  const ahead = [yearsAhead(watching), yearsAhead(booked)].find((ys) => ys.length);
+  const year = ahead ? Math.min(...ahead) : currentYear;
   const [balance] = leaveBalances([year], rules, settings.leaveYears, booked, watching, leaveCredits(settings));
   const planned = new Set(watching.filter((s) => leaveYearOf(s.date, rules.yearStartMonth) === year).map((s) => s.label));
   return { year, balance, currentYear, tripsPlanned: planned.size };
+}
+
+/** The trips that are over, latest first. */
+export function usePassport(): PastTrip[] {
+  const { trips, now } = useTrips();
+  const { sample } = useTripStore();
+  const { settings } = useSettings();
+  const today = toISO(now);
+  return useMemo(() => [...pastTrips(trips.map((t) => t.trip), settings, today), ...(sample ? getPastTrips() : [])], [trips, settings, today, sample]);
 }
 
 /** The leave picture plus the setters Settings and onboarding use. */

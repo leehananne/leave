@@ -87,6 +87,17 @@ Changes D-004 and D-008 (the airline lists), D-010 (logos), D-016 (the place lis
 
 Two live searches were used (23 Dec 2026): a calendar search for London, and St Lucia with no airline filter. Alt: keep blocking some airlines — the app shouldn't decide that for each person; start with the usual airlines on — people would keep them without choosing; turn an airline on for one trip only — a second list to keep track of; an online place search (Google Places) — needs a key and a request per keystroke, for airports that rarely change.
 
+**D-022 · 2026-12-23 · Accepted — Sign-in is the link only; no code field.**
+Changes D-019, which kept the field for later. Supabase's own email never carries a code, so the field asked for something nobody had. With custom SMTP, the template sends a link that works in any browser (`token_hash`), which covers most of what the code was for. Alt: bring the code back with SMTP — may be needed for Leave installed on an iPhone's home screen, because a link in an email opens Safari, not the installed app; decide when that's tested.
+
+**D-023 · 2026-12-23 · Accepted — A trip can be booked or paused, and Updates is worked out from saved fare checks.**
+- **Booked:** the person confirms what they booked, starting from one of the top 3, and can change every field, since people book other dates and pay other prices. The booking is one `trips.booking` value. Its leave comes off the balance and its prices are no longer checked. It can be edited or undone.
+- **Past:** a booked trip is past the day after its return. That's read from the date, so no job has to move it.
+- **Paused:** the daily checks skip it and its leave isn't in "planned". It keeps its last prices and can still be checked by hand.
+- **Updates:** each check is compared with the one before it for the same search, both ranked with today's settings. It reports a new No.1, a top-3 price down 5% or more, first prices, or failed checks. One update per check.
+- **Hidden until they work:** good-price alerts, the chat beside a saved trip, and Share.
+Why: working Updates out from the fare history means nothing extra to store or keep in step, and changing a setting never looks like news. Alt: an `updates` table written by the fare job — needed once alerts are sent, because then what was sent matters. Alt: book in one tap from the window shown — rejected, a wrong date puts the leave balance out.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.
