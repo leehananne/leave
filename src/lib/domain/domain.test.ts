@@ -4,6 +4,7 @@ import {
   itineraryAllowed,
   enumerateWindows,
   rank,
+  bookingSignal,
   compare,
   hueFor,
   DEFAULT_SETTINGS,
@@ -147,6 +148,22 @@ describe("ranking for a group (D-020)", () => {
     const cost = (p?: Party) => rank([direct, stops], s, p).all.find((w) => w.stops === 1)!.components;
     expect(cost(easy)).toMatchObject({ stops: 2 * cost().stops, duration: 2 * cost().duration });
     expect(rank([direct, stops], s, easy).all.every((w) => !w.dominated)).toBe(true);
+  });
+});
+
+describe("booking signal (ranking-algorithm.md §7)", () => {
+  const w = W("2027-05-15", "2027-05-23", 1000, 0.8);
+  const history = [1200, 1210, 1190].map((price, i) => ({ date: `2027-01-0${i + 1}`, price }));
+  it("uses Google's level, or the price against its history", () => {
+    expect(bookingSignal({ ...w, priceLevel: "low" })).toBe("good");
+    expect(bookingSignal({ ...w, priceLevel: "high" })).toBe("high");
+    expect(bookingSignal({ ...w, priceLevel: "typical" })).toBe("typical");
+    expect(bookingSignal({ ...w, history })).toBe("good");
+    expect(bookingSignal({ ...w, price: 1200, history })).toBe("typical");
+  });
+  it("says nothing when there's neither, as in some group searches", () => {
+    expect(bookingSignal(w)).toBeUndefined();
+    expect(bookingSignal({ ...w, history: history.slice(0, 2) })).toBeUndefined();
   });
 });
 

@@ -35,8 +35,8 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
   if (!best) return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. No windows yet.`;
-  const tail = stale ? `Prices ${stale}.` : `${best.signal === "good" ? "Good price" : best.signal === "high" ? "High price" : "Typical price"}.`;
-  return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`;
+  const tail = stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
+  return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
 }
 
 /** Hero trip card on Home: the trip with a good price or the next one up (TripCard README, expanded). */

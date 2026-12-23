@@ -57,7 +57,9 @@ export function confidenceLabel(w: Pick<RankedWindow, "confidence" | "bagFee">):
 
 /* ---------- Booking signal: never colour alone — icon + fixed word ---------- */
 const SIGNAL_ICON: Record<Signal, IconName> = { good: "trending-down", typical: "minus", high: "trending-up" };
-export function BookingSignal({ signal }: { signal: Signal }) {
+/** Nothing when there's no signal: no label beats a guessed one. */
+export function BookingSignal({ signal }: { signal?: Signal }) {
+  if (!signal) return null;
   return (
     <span className={`sdw-signal sdw-signal--${signal}`}>
       <Icon name={SIGNAL_ICON[signal]} />

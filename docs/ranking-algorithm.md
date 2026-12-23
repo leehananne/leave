@@ -79,7 +79,7 @@ for w in sorted:
 ## 7. Booking signal
 - `price_level` from Google Flights insights (low / typical / high), when available.
 - Trend: 7-day and 30-day change of `P(w)` from `fare_snapshots`.
-- Label: **Good price** (low level, or ≥ 10% below the window's 30-day median) · **Typical** · **High — consider waiting**.
+- Label: **Good price** (low level, or ≥ 10% below the window's 30-day median) · **Typical** · **High — consider waiting**. With no level and fewer than 3 history points there's nothing to compare with, so no label shows.
 - Staleness: snapshot > 48 h old → shown as stale; screening-only prices are labelled "indicative".
 
 ## 8. Worked example (illustrative numbers)

@@ -70,7 +70,8 @@ export interface RankedWindow extends PricedWindow {
   cost: number;
   dominated: boolean;
   archetypes: Archetype[];
-  signal: Signal;
+  /** Unset when there's nothing to compare the price with. */
+  signal?: Signal;
 }
 
 export interface Ranking {
@@ -122,13 +123,16 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Good price: low level, or ≥10% below the window's 30-day median (ranking-algorithm.md §7). */
-export function bookingSignal(w: PricedWindow): Signal {
+/**
+ * Good price: low level, or ≥10% below the window's 30-day median (ranking-algorithm.md §7). Undefined without a level
+ * or enough history, as in some group searches: "typical" would be a guess.
+ */
+export function bookingSignal(w: PricedWindow): Signal | undefined {
   const hist = (w.history ?? []).map((p) => p.price);
   const med = median(hist);
   if (w.priceLevel === "low" || (hist.length >= 3 && w.price <= med * 0.9)) return "good";
   if (w.priceLevel === "high") return "high";
-  return "typical";
+  return w.priceLevel || hist.length >= 3 ? "typical" : undefined;
 }
 
 /** Snapshot older than the refresh window → stale. */
