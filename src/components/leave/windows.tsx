@@ -3,6 +3,7 @@ import { dowShort, fmtRange, num, oneDp, sgd, SOLO_PARTY, totalPrice, type Party
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
+import { Journey, allianceNote, hours, legsOf } from "./journey";
 import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, SeasonIndicator, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel } from "./data";
 
 export function timesLine(w: RankedWindow): string {
@@ -15,6 +16,8 @@ const showsWeather = (w: RankedWindow, party: Party) => (party.size > 1 && !!w.w
 
 /** One ranked window as a card — the mobile form of a comparison column (WindowCard README). */
 export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: RankedWindow; whyHref: string; stale?: string; party?: Party }) {
+  const legs = legsOf(w);
+  const alliance = legs && allianceNote(legs);
   return (
     <article className="sdw-window" role="tabpanel" id={`window-${w.rank}`} aria-label={fmtRange(w.depart, w.ret)} style={{ padding: 18 }}>
       <header className="sdw-window__head" style={{ paddingBottom: 12 }}>
@@ -29,9 +32,17 @@ export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: Ranke
         <ArchetypeBadges archetypes={w.archetypes} bagsExtra={w.bagsExtra} />
       </div>
       <div className="sdw-window__row">
-        <span className="sdw-window__label">Flight</span>
-        <AirlineChip w={w} />
+        <span className="sdw-window__label">
+          {legs ? <>Flight out<br /><span style={{ fontWeight: 400 }}>{w.stops} stops<br />{hours(w.flightMinutes)} total</span></> : "Flight"}
+        </span>
+        {legs ? <Journey segments={legs} /> : <AirlineChip w={w} />}
       </div>
+      {alliance && (
+        <div className="sdw-window__row">
+          <span className="sdw-window__label">Alliance</span>
+          <span style={{ font: "500 14px/20px var(--font-sans)" }}>{alliance}</span>
+        </div>
+      )}
       <div className="sdw-window__row">
         <span className="sdw-window__label">Leave days</span>
         <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
@@ -155,7 +166,20 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
           </tr>
           <tr>
             <th scope="row">Flight</th>
-            {windows.map((w) => <td key={w.key} className={lead(w)}><AirlineChip w={w} /></td>)}
+            {windows.map((w) => {
+              const legs = legsOf(w);
+              return (
+                <td key={w.key} className={lead(w)}>
+                  {legs ? (
+                    <>
+                      <div className="caption sdw-muted" style={{ marginBottom: 8 }}>{w.stops} stops · {hours(w.flightMinutes)} total</div>
+                      <Journey segments={legs} />
+                      {allianceNote(legs) && <div className="caption sdw-muted" style={{ marginTop: 8 }}>{allianceNote(legs)}</div>}
+                    </>
+                  ) : <AirlineChip w={w} />}
+                </td>
+              );
+            })}
           </tr>
           <tr>
             <th scope="row">Season</th>

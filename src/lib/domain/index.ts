@@ -6,6 +6,7 @@ export * from "./balance";
 export * from "./days-off";
 export * from "./airlines";
 export * from "./allowlist";
+export * from "./journey";
 export * from "./windows";
 export * from "./people";
 export * from "./party";

@@ -36,8 +36,6 @@ interface Ctx {
   remove: (id: string) => Promise<boolean>;
   /** Whether this trip weighs the weather for whoever favours milder months. Re-ranks; prices stay. */
   setMildMonths: (id: string, on: boolean) => Promise<boolean>;
-  /** Allows more (or fewer) stops on this trip, and checks prices again. */
-  setMaxStops: (id: string, stops: number) => Promise<boolean>;
   retry: () => void;
   /** The latest refresh asked for in this session, per trip. */
   kicks: Record<string, FareKick>;
@@ -54,7 +52,6 @@ const TripsContext = createContext<Ctx>({
   save: async () => ({ ok: false, error: "Not ready" }),
   remove: async () => false,
   setMildMonths: async () => false,
-  setMaxStops: async () => false,
   retry: () => {},
   kicks: {},
   checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
@@ -224,22 +221,11 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return !error;
   }, [sample]);
 
-  const setMaxStops = useCallback(async (id: string, stops: number) => {
-    const show = () => setTrips((ts) => ts.map((t) => (t.id === id ? keepPrices({ ...t, maxStops: stops }, t) : t)));
-    if (!sample) {
-      const { error } = await supabaseBrowser().from("trips").update({ max_stops: stops }).eq("id", id);
-      if (error) return false;
-    }
-    show();
-    void checkPrices(id, "saved");
-    return true;
-  }, [sample, checkPrices]);
-
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   const value = useMemo(
-    () => ({ trips, status, sample, save, remove, setMildMonths, setMaxStops, retry, kicks, checkPrices, reload }),
-    [trips, status, sample, save, remove, setMildMonths, setMaxStops, retry, kicks, checkPrices, reload],
+    () => ({ trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload }),
+    [trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload],
   );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

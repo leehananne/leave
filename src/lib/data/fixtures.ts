@@ -168,7 +168,12 @@ export function buildTrips(now: Date): Trip[] {
     status: "watching",
     fetchedAt: hoursAgo(now, 3),
     priced: [],
-    noFaresReason: "Every route to KEF needs a leg on an airline you haven't allowed, or more than 1 stop.",
+    noFaresReason: "None of your airlines fly SIN–KEF in these dates, even with 2 stops.",
+    airlineIdeas: [
+      { codes: ["BA"], with: ["SQ"], price: 1840, stops: 1 },
+      { codes: ["SK"], with: ["SQ"], price: 1910, stops: 1 },
+      { codes: ["DL"], with: ["KE"], alliance: "SkyTeam", price: 2630, stops: 2 },
+    ],
   };
 
   const hongKong: Trip = {

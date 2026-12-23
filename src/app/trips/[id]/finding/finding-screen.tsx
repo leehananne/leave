@@ -32,7 +32,7 @@ function Finding({ trip }: { trip: Trip }) {
   const party = partyOf(trip, others);
   const { sample, checkPrices } = useTripStore();
   const run = useFareRun(trip);
-  const simulate = sample && !!trip.fetchedAt;
+  const simulate = sample && !!trip.fetchedAt && all.length > 0;
   const [simStage, setSimStage] = useState(1);
   useEffect(() => {
     if (!simulate) return;
@@ -56,7 +56,7 @@ function Finding({ trip }: { trip: Trip }) {
   const windows = windowsFor(trip).length;
   const holidays = SG_HOLIDAYS.filter((h) => h.observed >= trip.earliest && h.observed <= trip.latest).length;
   const screenedNote = run.screened != null && stage > 2 ? `${num(run.screened)} departure dates priced (indicative)` : `Calendar prices into ${trip.airports.join(", ")} for every departure date (indicative)`;
-  const pricedNote = run.priced != null && stage > 3 ? `${run.priced} window${run.priced === 1 ? "" : "s"} priced on allowlisted airlines` : "Real itineraries, allowlisted airlines only";
+  const pricedNote = run.priced != null && stage > 3 ? `${run.priced} window${run.priced === 1 ? "" : "s"} priced on your airlines` : "Real itineraries, only on your airlines";
   const steps: [string, string][] = [
     ["Counting leave on the SG calendar", `${windows} windows${trip.schoolHolidays ? " in the school holidays" : ""} · ${holidays} public holiday${holidays === 1 ? "" : "s"} · evening departures free`],
     ["Screening prices",
@@ -71,10 +71,12 @@ function Finding({ trip }: { trip: Trip }) {
   const lo = Math.min(...trip.lengths), hi = Math.max(...trip.lengths);
   const showKeys = from != null && ((mode === "sim" && stage >= 3) || mode === "done");
 
+  const ideas = !all.length && !!trip.airlineIdeas?.length;
+
   const title = {
     sim: stage >= 4 ? "Almost there" : "Finding your windows",
     progress: stage >= 4 ? "Almost there" : "Finding your windows",
-    done: all.length ? "Your top 3 are ready" : "No prices to rank",
+    done: all.length ? "Your top 3 are ready" : ideas ? "None of your airlines go there" : "No prices to rank",
     failed: "The fare check stopped",
     waiting: "Trip saved",
     unpriced: "Trip saved",
@@ -82,7 +84,7 @@ function Finding({ trip }: { trip: Trip }) {
   const subtitle = {
     sim: stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen.",
     progress: stage >= 4 ? "Ranking now. This takes a few seconds." : "This takes about a minute. You can leave this screen; prices show on the trip when they're in.",
-    done: all.length ? `Ranked on fare, leave days${party.mild.length ? ", season and weather" : " and season"}, with the dates spread apart.` : trip.noFaresReason ?? "No window has a valid itinerary.",
+    done: all.length ? `Ranked on fare, leave days${party.mild.length ? ", season and weather" : " and season"}, with the dates spread apart.` : ideas ? "Other airlines do. See if you'd fly any of them." : trip.noFaresReason ?? "No window has a valid itinerary.",
     failed: run.message ?? "Something went wrong.",
     waiting: run.message ? `Its date windows are counted. ${run.message}` : "Its date windows are counted. Prices come in once fare checks are connected.",
     unpriced: "Its date windows are counted. Prices haven't been checked yet.",
@@ -142,7 +144,7 @@ function Finding({ trip }: { trip: Trip }) {
             <LinkButton href={`/trips/${trip.id}`} variant="ghost" block>Go to trip</LinkButton>
           </>
         ) : mode === "waiting" || (mode === "done" && !all.length) ? (
-          <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>Go to trip</LinkButton>
+          <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>{mode === "done" && ideas ? "See which airlines do" : "Go to trip"}</LinkButton>
         ) : mode === "done" || (mode === "sim" && stage >= 4) ? (
           <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>See your top 3</LinkButton>
         ) : mode === "sim" ? (
