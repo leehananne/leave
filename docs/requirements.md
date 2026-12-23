@@ -15,7 +15,7 @@ Me: Singapore-based, salaried, limited annual leave, travels several times a yea
 | R1 | Create a trip via chat: destination(s), trip length (fixed or range), date range, activity/intent, cabin, flexibility | Chat produces a valid `trip` record; I can review and confirm before it saves |
 | R2 | Enumerate all candidate windows for a trip within its date range | Every (depart, return) pair satisfying length constraints exists as a `window` |
 | R3 | Compute leave days and days off per window on the SG calendar | Matches hand calculation for test cases in `domain-rules.md` |
-| R4 | Fetch fares only for allowlisted airlines, filtered on **operating** carrier for every segment | No itinerary with a non-allowlisted operated segment is ever shown |
+| R4 | Fetch fares only for allowlisted airlines, filtered on **operating** carrier for every segment | No itinerary with a non-allowlisted operated segment is ever shown. When none of the person's airlines go, the trip says which ones do (D-021) |
 | R5 | Daily automatic refresh of prices; store every snapshot | Price history exists per window; "last updated" visible |
 | R6 | Score and rank windows; show **top 3**, diversified (no near-duplicate dates) | Ranking reproducible from stored inputs; see `ranking-algorithm.md` |
 | R7 | Comparison table: columns = top-3 windows; rows = price, airline/route, leave days, days off, season fit, price trend, score/rank | Readable on 375 px wide mobile and desktop |

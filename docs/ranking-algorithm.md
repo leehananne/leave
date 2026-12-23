@@ -20,7 +20,7 @@ Optional pre-filters: drop windows whose `leave_days` exceeds `max_leave` (trip 
 3. **Detailed pricing:** for the shortlist only, fetch itineraries, apply the allowlist + quality gates, take the cheapest valid itinerary → `P(w)`, plus carriers, stops, duration, `price_level`. Recompute `L(w)` from the itinerary's actual departure time (a weekday departure at or after 19:00 costs no leave — D-009). Screening assumes an evening departure is available, so it gives an optimistic leave count until detailed pricing confirms it.
 4. (P1) **Confirmation:** re-price the final top 3 with a bookable source (Duffel) → `P_confirmed(w)`.
 
-Detailed pricing can show that a cheap screened window has no valid itinerary on allowlisted airlines; it then drops out and the next window is promoted.
+Detailed pricing can show that a cheap screened window has no valid itinerary on allowlisted airlines; it then drops out and the next window is promoted. If none has one, the run tries up to 2 stops, then looks for airlines that do fly there (D-021, `domain-rules.md` §3).
 
 ## 3. Season fit
 

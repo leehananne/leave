@@ -19,7 +19,7 @@
 ## Decisions taken in the adapter (`src/lib/fares/serpapi.ts`)
 
 - The calendar searches one airport at a time and keeps the cheapest airport per date pair.
-- `include_airlines` = allowlist (minus excluded) on every search; the per-segment operating check (D-004) still runs.
+- `include_airlines` = allowlist on every search, except the one that looks for other airlines on a hard-to-reach trip (D-021); the per-segment operating check (D-004) still runs.
 - The operating carrier is `plane_and_crew_by`, else an "Operated by" line, else the flight number's airline.
   A parent's wholly owned subsidiary flying under the parent's number counts as the parent
   (Air Japan, ANA Wings → NH; J-Air → JL). Any other operator we can't map is excluded.

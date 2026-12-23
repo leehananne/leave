@@ -87,25 +87,15 @@ The same options apply to the return day (`return_day_policy`, default `full`; a
 
 ## 3. Airline allowlist
 
-Goal: safety and least hassle. Allowlist rather than blocklist so new carriers are excluded by default.
+Each person picks the airlines they'd fly (D-021). Every airline starts off and none is blocked. It's an allowlist rather than a blocklist, so an airline the app doesn't know is never shown.
 
-**Allowed (initial):**
-| Region | Airlines (IATA) |
-|---|---|
-| Singapore | Singapore Airlines (SQ), Scoot (TR) |
-| Hong Kong | Cathay Pacific (CX) |
-| Taiwan | EVA Air (BR), China Airlines (CI) |
-| Korea | Korean Air (KE), Asiana (OZ) |
-| Japan | ANA (NH), Japan Airlines (JL) |
-| Middle East | Qatar Airways (QR), Emirates (EK), Etihad (EY) |
-| Türkiye | Turkish Airlines (TK) |
-| Europe | KLM (KL), Air France (AF), Lufthansa (LH), SWISS (LX), Austrian (OS), Finnair (AY), other European full-service carriers by explicit addition |
+**Airlines to pick from:** 64 in eight regions, kept in `src/lib/domain/airlines.ts` with each one's alliance. An airline that has merged into another isn't listed separately: Korean Air includes Asiana (OZ), and Alaska includes Hawaiian (HA).
 
-**Excluded:** Mainland Chinese carriers (e.g. CA, MU, CZ, HU, 3U, MF, ZH, HO), British Airways (BA), American Airlines (AA), Qantas (QF), Virgin Atlantic (VS).
+**Low-cost caveat:** Scoot, AirAsia, Jetstar, VietJet, Cebu Pacific and IndiGo fares usually exclude checked bags and meals, so they aren't like-for-like with full-service fares. Flag them as "Bags extra" and, where the source exposes it, add the bag fee before ranking.
 
-**Scoot (low-cost) caveat:** fares usually exclude checked bags and meals, so they aren't like-for-like with full-service fares. Flag Scoot itineraries as "bags extra" and, where the source exposes it, add the bag fee before ranking.
+**Codeshare rule (critical):** filter on the **operating carrier of every segment**, not the marketing carrier on the ticket. With Japan Airlines on and British Airways off, a JL-numbered flight operated by BA is dropped, and so is an SQ-marketed journey with any segment operated by an airline that's off.
 
-**Codeshare rule (critical):** filter on the **operating carrier of every segment**, not the marketing carrier on the ticket. A JL-numbered flight operated by BA or AA is excluded. An SQ-marketed itinerary with any segment operated by a non-allowlisted airline is excluded.
+**Hard-to-reach trips:** the stops limit gives way before the allowlist does. If no journey fits the trip's stops, try up to 2 stops on the person's airlines and say so. If there's still none, show which airlines would complete the journey and let the person turn them on. Never show a fare on an airline that's off as a result.
 
 **Optional quality gates (settings):** max stops (default 1), max total journey time (default best_duration × 1.5), min connection time (default 60 min), no self-transfer.
 
