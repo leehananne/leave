@@ -3,30 +3,39 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, widenedNote, windowsFor, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
-import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, getTripChat, tripHue } from "@/lib/data/repo";
+import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, windowsFor, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
+import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
+import { isPast, isWatched } from "@/lib/data/bookings";
+import { BookingSheet } from "@/components/leave/booking-sheet";
+import { Ticket } from "@/components/leave/ticket";
 import { TripGate } from "@/components/leave/trip-gate";
 import { useTripStore } from "@/lib/trips-store";
 import { useFareRun, type FareRun } from "@/lib/fare-run";
-import type { ChatMessage, Trip } from "@/lib/data/types";
+import type { Trip } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { useNow } from "@/lib/use-now";
-import { Banner, Button, Chip, Doodle, Icon, LinkButton, NOT_CONNECTED, Sheet, Switch, TopBar, useToast } from "@/components/ui";
+import { Banner, Button, Chip, Doodle, Icon, LinkButton, Sheet, Switch, TopBar, useToast } from "@/components/ui";
 import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/identity";
 import { COMPONENT_LABEL, ScoreBreakdown } from "@/components/leave/data";
 import { NoAirline } from "@/components/leave/no-airline";
 import { ComparisonTable, RankTabs, WindowCard } from "@/components/leave/windows";
 import { AvatarStack, PrefRow } from "@/components/leave/people";
 import { flightsLabel, lengthLabel, peopleOn, rangeLabel } from "@/components/leave/trips";
-import { ChatThread, Composer } from "@/components/leave/chat";
+
+/** `booked` marks a window as booked; `booking` edits what was booked. */
+export type TripSheet = "why" | "manage" | "booked" | "booking";
 
 /** Screen 4 (mobile) and 13 (tablet/desktop): the top-3 comparison is the hero. */
-export function TripDetail({ id, selected, sheet }: { id: string; selected: number; sheet?: "why" | "manage" }) {
-  return <TripGate id={id}>{(trip) => <Detail trip={trip} selected={selected} sheet={sheet} />}</TripGate>;
+export function TripDetail({ id, selected, sheet }: { id: string; selected: number; sheet?: TripSheet }) {
+  return (
+    <TripGate id={id}>
+      {(trip) => (isWatched(trip) ? <Detail trip={trip} selected={selected} sheet={sheet} /> : <BookedDetail trip={trip} sheet={sheet} />)}
+    </TripGate>
+  );
 }
 
-function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet?: "why" | "manage" }) {
+function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet?: TripSheet }) {
   const now = useNow();
   const { settings } = useSettings();
   const { top } = useRanking(trip);
@@ -34,7 +43,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
   const party = partyOf(trip, others);
   const toast = useToast();
   const router = useRouter();
-  const { checkPrices } = useTripStore();
+  const { checkPrices, setPaused } = useTripStore();
   const run = useFareRun(trip);
   const checking = run.phase === "starting" || run.phase === "running";
   const base = `/trips/${trip.id}`;
@@ -54,17 +63,19 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
       <div className="lv-page lv-page--wide lv-detail lv-fit-m">
         <TopBar
           back={{ href: "/", label: "Trips" }}
-          right={
-            <div className="sdw-row" style={{ gap: 18 }}>
-              <Link className="sdw-topbar__link" href={`${base}?sheet=manage`} scroll={false}>Edit</Link>
-              <button type="button" className="sdw-topbar__link" onClick={() => share(trip, toast.show)}>Share</button>
-            </div>
-          }
+          right={<Link className="sdw-topbar__link" href={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=manage`} scroll={false}>Edit</Link>}
         />
 
         <TripHeader trip={trip} updated={trip.fetchedAt ? ago(trip.fetchedAt, now) : undefined} stale={!!stale} saved={top.length === 0 && !!trip.airlineIdeas?.length} />
 
-        {trip.refreshError && stale && (
+        {trip.status === "paused" && (
+          <Banner kind="info" icon="circle-pause"
+            action={<Button variant="secondary" size="sm" onClick={async () => { if (!(await setPaused(trip.id, false))) toast.show(SAVE_FAILED); }}>Resume</Button>}>
+            Daily price checks are off.
+          </Banner>
+        )}
+
+        {trip.status !== "paused" && trip.refreshError && stale && (
           <Banner kind="stale" icon="clock" title={`Prices are ${stale}`}
             action={<Button onClick={recheck}>Retry</Button>}>
             {trip.refreshError} Rankings use the last good prices.
@@ -110,10 +121,55 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
         )}
       </div>
 
-      <TripChatPanel trip={trip} />
-
       {sheet === "why" && top.length > 1 && <WhySheet trip={trip} party={party} windows={top} focus={sel} settings={settings} closeHref={closeHref} onAction={toast.show} />}
-      {sheet === "manage" && <ManageSheet trip={trip} best={top[0]} closeHref={closeHref} onAction={toast.show} />}
+      {sheet === "manage" && <ManageSheet trip={trip} bookedHref={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=booked`} closeHref={closeHref} onAction={toast.show} />}
+      {sheet === "booked" && <BookingSheet trip={trip} windows={top} focus={sel} closeHref={closeHref} onError={toast.show} />}
+      {toast.node}
+    </div>
+  );
+}
+
+const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
+
+/** Once booked, the trip is its ticket: no prices, no ranking. */
+function BookedDetail({ trip, sheet }: { trip: Trip; sheet?: TripSheet }) {
+  const { settings } = useSettings();
+  const { others } = usePeople();
+  const { unbook } = useTripStore();
+  const toast = useToast();
+  const today = toISO(useNow());
+  const past = isPast(trip, today);
+  const base = `/trips/${trip.id}`;
+  const list = past ? "past" : "booked";
+  const going = companionsOf(trip, others);
+  const undo = useConfirm(async () => {
+    if (!(await unbook(trip.id))) toast.show(SAVE_FAILED);
+  });
+  const { confirming, deleting, del } = useDelete(trip, toast.show, `/trips?tab=${list}`);
+  return (
+    <div className="lv-page">
+      <TopBar back={{ href: `/trips?tab=${list}`, label: past ? "Past" : "Booked" }} />
+      <h1 className="sdw-sr">{trip.name}</h1>
+      <Ticket trip={trip} settings={settings} today={today} />
+      {going.length > 0 && <p className="caption sdw-muted" style={{ margin: 0 }}>With {nameList(going)}</p>}
+      <div>
+        {trip.booking && (
+          <Link className="lv-act" href={`${base}?sheet=booking`} scroll={false}>
+            <span className="lv-act__ico"><Icon name="pencil" /></span>
+            <span><b>Edit booking</b><small>Dates, flight, what you paid</small></span>
+            <Icon name="chevron-right" />
+          </Link>
+        )}
+        {!past && (
+          <button type="button" className="lv-act" onClick={undo.ask} disabled={undo.busy} aria-live="polite">
+            <span className="lv-act__ico"><Icon name="repeat" /></span>
+            <span><b>{undo.confirming ? "Tap again to undo the booking" : "Undo booking"}</b><small>Returns its leave and watches prices</small></span>
+            <span />
+          </button>
+        )}
+        <DeleteAction trip={trip} confirming={confirming} deleting={deleting} del={del} />
+      </div>
+      {sheet === "booking" && trip.booking && <BookingSheet trip={trip} windows={[]} closeHref={base} onError={toast.show} />}
       {toast.node}
     </div>
   );
@@ -218,21 +274,6 @@ function AwaitingFares({ trip, run, onCheck }: { trip: Trip; run: FareRun; onChe
   );
 }
 
-/** ≥ 1024 px: chat as a side panel, scoped to this trip. */
-function TripChatPanel({ trip }: { trip: Trip }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => getTripChat(trip.id));
-  const send = (text: string) =>
-    setMessages((m) => [...m, { role: "me", text }, { role: "claude", text: "I can't answer yet: the chat isn't connected to Claude in this build." }]);
-  return (
-    <section className="sdw-panel lv-chatpanel lv-from-lg" aria-label="Chat">
-      <h2 className="title" style={{ margin: 0 }}>Ask about {trip.name}</h2>
-      {messages.length === 0 && <p className="caption sdw-muted" style={{ margin: 0 }}>Ask what would change with fewer leave days, other dates or another airport.</p>}
-      <ChatThread messages={messages} onQuickReply={send} label={`Chat about ${trip.name}`} />
-      <Composer id="trip-msg" placeholder="Ask or change anything" onSend={send} />
-    </section>
-  );
-}
-
 /** Sheet 9 · Why this ranking: every term is in dollars, so the trade-off reads as a sentence (R8). */
 function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }: {
   trip: Trip; party: Party; windows: RankedWindow[]; focus: RankedWindow; settings: Settings; closeHref: string; onAction: (m: string) => void;
@@ -315,7 +356,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
 
       {canFavour.length > 0 && (
         <PrefRow block id="mild-months" label="Favour milder months" note={`For ${nameList(canFavour)}, on this trip`} checked={party.mild.length > 0}
-          onChange={async (on) => { if (!(await setMildMonths(trip.id, on))) onAction("Couldn't save that. Check your connection and try again."); }} />
+          onChange={async (on) => { if (!(await setMildMonths(trip.id, on))) onAction(SAVE_FAILED); }} />
       )}
 
       {c.flipLambda != null && (
@@ -328,34 +369,51 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
   );
 }
 
-/** Two taps to delete a trip: the first asks, for 5 seconds. */
-function useDelete(trip: Trip, onError: (m: string) => void) {
-  const { remove } = useTripStore();
-  const router = useRouter();
+/** Two taps for something that can't be put back: the first asks, for 5 seconds. */
+function useConfirm(act: () => Promise<void>) {
   const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!confirming) return;
     const t = setTimeout(() => setConfirming(false), 5000);
     return () => clearTimeout(t);
   }, [confirming]);
-  const del = async () => {
+  const ask = async () => {
     if (!confirming) return setConfirming(true);
-    setDeleting(true);
-    if (await remove(trip.id)) router.replace("/");
-    else {
-      setDeleting(false);
-      setConfirming(false);
-      onError("Couldn't delete the trip. Check your connection and try again.");
-    }
+    setBusy(true);
+    await act();
+    setBusy(false);
+    setConfirming(false);
   };
-  return { confirming, deleting, del };
+  return { confirming, busy, ask };
+}
+
+function useDelete(trip: Trip, onError: (m: string) => void, after = "/") {
+  const { remove } = useTripStore();
+  const router = useRouter();
+  const { confirming, busy, ask } = useConfirm(async () => {
+    if (await remove(trip.id)) router.replace(after);
+    else onError("Couldn't delete the trip. Check your connection and try again.");
+  });
+  return { confirming, deleting: busy, del: ask };
+}
+
+function DeleteAction({ trip, confirming, deleting, del }: { trip: Trip } & ReturnType<typeof useDelete>) {
+  return (
+    <button type="button" className="lv-act" style={{ color: "var(--error-fg)" }} onClick={del} disabled={deleting} aria-live="polite">
+      <span className="lv-act__ico" style={{ background: "var(--error-bg)", color: "var(--error-fg)" }}><Icon name="x" /></span>
+      <span>
+        <b>{deleting ? "Deleting…" : confirming ? `Tap again to delete ${trip.name}` : "Delete trip"}</b>
+        <small style={{ color: "var(--error-fg)" }}>Removes its price history too</small>
+      </span>
+      <span />
+    </button>
+  );
 }
 
 /** Sheet 10 · Manage trip. */
-function ManageSheet({ trip, best, closeHref, onAction }: { trip: Trip; best?: RankedWindow; closeHref: string; onAction: (m: string) => void }) {
-  const [alerts, setAlerts] = useState(true);
-  const [paused, setPaused] = useState(false);
+function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bookedHref: string; closeHref: string; onAction: (m: string) => void }) {
+  const { setPaused } = useTripStore();
   const { confirming, deleting, del } = useDelete(trip, onAction);
   return (
     <Sheet title={`${trip.name} for ${ACTIVITY_LABEL[trip.activity].toLowerCase()}`} closeHref={closeHref} labelId="manage-title">
@@ -372,29 +430,17 @@ function ManageSheet({ trip, best, closeHref, onAction }: { trip: Trip; best?: R
           <span><b>Edit trip</b><small>Places, people, goal, dates, length, flights</small></span>
           <Icon name="chevron-right" />
         </Link>
-        <button type="button" className="lv-act" onClick={() => onAction(NOT_CONNECTED)}>
+        <Link className="lv-act" href={bookedHref} scroll={false} replace>
           <span className="lv-act__ico" style={{ background: "var(--good-bg)", color: "var(--good-fg)" }}><Icon name="badge-check" /></span>
-          <span><b>I booked a window</b><small>Moves it to Booked{best ? ` and counts ${peopleOn(trip) > 1 ? "your" : "its"} ${num(best.leave.leaveDays)} leave days` : ""}</small></span>
+          <span><b>I booked a window</b><small>Moves it to Booked and counts its leave</small></span>
           <Icon name="chevron-right" />
-        </button>
+        </Link>
         <div className="lv-act" style={{ cursor: "default" }}>
-          <span className="lv-act__ico"><Icon name="trending-down" /></span>
-          <label htmlFor="alerts"><b>Good-price alerts</b><small>When a top-3 window drops below its usual</small></label>
-          <Switch id="alerts" checked={alerts} onChange={setAlerts} />
+          <span className="lv-act__ico"><Icon name="circle-pause" /></span>
+          <label htmlFor="pause"><b>Pause watching</b><small>Stops the daily price checks</small></label>
+          <Switch id="pause" checked={trip.status === "paused"} onChange={async (on) => { if (!(await setPaused(trip.id, on))) onAction(SAVE_FAILED); }} />
         </div>
-        <div className="lv-act" style={{ cursor: "default" }}>
-          <span className="lv-act__ico"><Icon name="clock" /></span>
-          <label htmlFor="pause"><b>Pause watching</b><small>Stops daily price checks; keeps history</small></label>
-          <Switch id="pause" checked={paused} onChange={setPaused} />
-        </div>
-        <button type="button" className="lv-act" style={{ color: "var(--error-fg)" }} onClick={del} disabled={deleting} aria-live="polite">
-          <span className="lv-act__ico" style={{ background: "var(--error-bg)", color: "var(--error-fg)" }}><Icon name="x" /></span>
-          <span>
-            <b>{deleting ? "Deleting…" : confirming ? `Tap again to delete ${trip.name}` : "Delete trip"}</b>
-            <small style={{ color: "var(--error-fg)" }}>Removes its price history too</small>
-          </span>
-          <span />
-        </button>
+        <DeleteAction trip={trip} confirming={confirming} deleting={deleting} del={del} />
       </div>
     </Sheet>
   );
@@ -405,20 +451,6 @@ function bookingLink(trip: Trip, w: RankedWindow): string {
   const { adults, children, infantsSeat, infantsLap } = trip.seats ?? SOLO;
   const infants = infantsSeat + infantsLap;
   const who = [`${adults} adult${adults > 1 ? "s" : ""}`, children && `${children} child${children > 1 ? "ren" : ""}`, infants && `${infants} infant${infants > 1 ? "s" : ""}`];
-  const q = `Flights from SIN to ${trip.airports[0]} on ${w.depart} through ${w.ret}${peopleOn(trip) > 1 ? ` for ${who.filter(Boolean).join(" ")}` : ""}`;
+  const q = `Flights from ${trip.origin ?? "SIN"} to ${trip.airports[0]} on ${w.depart} through ${w.ret}${peopleOn(trip) > 1 ? ` for ${who.filter(Boolean).join(" ")}` : ""}`;
   return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }
-
-async function share(trip: Trip, show: (m: string) => void) {
-  const url = typeof window !== "undefined" ? window.location.href : "";
-  try {
-    if (navigator.share) await navigator.share({ title: `Leave · ${trip.name}`, url });
-    else {
-      await navigator.clipboard.writeText(url);
-      show("Link copied");
-    }
-  } catch {
-    /* dismissed */
-  }
-}
-

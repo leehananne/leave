@@ -7,7 +7,7 @@ import { Banner, Button } from "@/components/ui";
 const MESSAGES: Record<SignInError, string> = {
   "not-invited": "Leave is invite-only, and that email isn't on the list.",
   "rate-limited": "Too many emails asked for. Wait a minute, then try again.",
-  "bad-code": "That code didn't work. Check it, or send a new one.",
+  "bad-email": "That email address doesn't look right. Check it and try again.",
   network: "Couldn't reach the server. Check your connection.",
   other: "Something went wrong. Try again.",
 };
@@ -21,14 +21,12 @@ const LINK_MESSAGES: Record<LinkProblem, string> = {
 };
 
 /**
- * Sign in by email (Supabase): the link in it, or its code. Supabase's own email has only the link; the code needs
- * our template (D-019). Invite-only: no new accounts are made here.
+ * Sign in with the link in an email from Supabase (D-019, D-022). Invite-only: no new accounts are made here.
  */
 export function SignIn({ linkProblem }: { linkProblem?: LinkProblem }) {
-  const { sendCode, verifyCode } = useAuth();
-  const [stage, setStage] = useState<"email" | "code">("email");
+  const { sendLink } = useAuth();
+  const [stage, setStage] = useState<"email" | "sent">("email");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SignInError | null>(null);
   const [wait, setWait] = useState(0);
@@ -44,23 +42,11 @@ export function SignIn({ linkProblem }: { linkProblem?: LinkProblem }) {
     if (busy || !email.includes("@")) return;
     setBusy(true);
     setError(null);
-    const err = await sendCode(email.trim());
+    const err = await sendLink(email.trim());
     setBusy(false);
     if (err) return setError(err);
-    setStage("code");
-    setCode("");
+    setStage("sent");
     setWait(RESEND_AFTER_S);
-  };
-
-  const verify = async (e?: FormEvent) => {
-    e?.preventDefault();
-    if (busy || code.length < 6) return;
-    setBusy(true);
-    setError(null);
-    const err = await verifyCode(email.trim(), code);
-    setBusy(false);
-    if (err) setError(err);
-    // On success the auth listener moves the welcome screen on.
   };
 
   return (
@@ -82,25 +68,17 @@ export function SignIn({ linkProblem }: { linkProblem?: LinkProblem }) {
           </Button>
         </form>
       ) : (
-        <form onSubmit={verify} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <p style={{ margin: 0, font: "400 15px/22px var(--font-sans)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <p role="status" style={{ margin: 0, font: "400 15px/22px var(--font-sans)" }}>
             Check <strong>{email}</strong> and open the link in this browser. If it isn&apos;t there in a minute, check spam.
           </p>
-          <label className="sdw-field">
-            <span className="sdw-field__label">Or type the code, if the email has one</span>
-            <input className="sdw-input lv-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={10} required
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={error === "bad-code" || undefined} />
-          </label>
-          <Button type="submit" variant="primary" size="lg" block disabled={busy || code.length < 6}>
-            {busy ? "Checking…" : "Sign in"}
-          </Button>
           <div className="sdw-row" style={{ justifyContent: "space-between", gap: 8 }}>
             <Button type="button" variant="ghost" size="sm" onClick={() => { setStage("email"); setError(null); }}>Use another email</Button>
             <Button type="button" variant="ghost" size="sm" disabled={busy || wait > 0} onClick={() => send()}>
               {wait > 0 ? `Send again in ${wait} s` : "Send a new link"}
             </Button>
           </div>
-        </form>
+        </div>
       )}
     </div>
   );

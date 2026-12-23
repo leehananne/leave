@@ -1,12 +1,18 @@
 "use client";
 
-import { countLeave, leaveOptions, diffDays, fmtDate, fmtRange, airlineShort, num, oneDp, toDate, amount } from "@/lib/domain";
-import { ACTIVITY_ICON, getPastTrips, tripHue } from "@/lib/data/repo";
+import Link from "next/link";
+import { amount, num, oneDp, toISO } from "@/lib/domain";
+import { isBooked, isWatched } from "@/lib/data/bookings";
+import { ACTIVITY_ICON } from "@/lib/data/repo";
+import type { PastTrip } from "@/lib/data/types";
 import { useTrips } from "@/lib/use-trips";
+import { usePassport } from "@/lib/use-leave";
 import { useSettings } from "@/lib/settings-store";
-import { Doodle, TitleTabs, TopBar } from "@/components/ui";
+import { useTripStore } from "@/lib/trips-store";
+import { Banner, Button, Doodle, LinkButton, TitleTabs, TopBar } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
 import { Key } from "@/components/leave/data";
+import { Ticket } from "@/components/leave/ticket";
 import { MobileDock } from "@/components/shell/AppShell";
 
 const TILT = ["-4deg", "3deg", "-2deg", "5deg", "-5deg"];
@@ -14,12 +20,14 @@ const TILT = ["-4deg", "3deg", "-2deg", "5deg", "-5deg"];
 /** Screen 11 · Booked and past trips. */
 export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
   const { trips, now } = useTrips();
+  const { status, retry } = useTripStore();
   const { settings } = useSettings();
-  const watching = trips.filter((t) => t.trip.status === "watching").length;
-  const booked = trips.filter((t) => t.trip.status === "booked");
-  const past = getPastTrips();
-  const totals = past.reduce((s, p) => ({ spent: s.spent + p.spent, off: s.off + p.daysOff, leave: s.leave + p.leave }), { spent: 0, off: 0, leave: 0 });
-  const year = now.getFullYear();
+  const today = toISO(now);
+  const watching = trips.filter((t) => isWatched(t.trip)).length;
+  const booked = trips.map((t) => t.trip).filter((t) => isBooked(t, today))
+    .sort((a, b) => a.booking!.depart.localeCompare(b.booking!.depart));
+  const past = usePassport();
+  const years = [...new Set(past.map((p) => p.year))].sort((a, b) => b - a);
 
   return (
     <div className="lv-page" style={{ gap: 14, paddingBottom: 120 }}>
@@ -33,72 +41,74 @@ export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
         ]}
       />
 
-      {tab === "booked" && booked.map(({ trip }) => {
-        const b = trip.booking!;
-        const leave = countLeave(b.depart, b.ret, leaveOptions(settings, b.outTime));
-        const hue = tripHue(trip);
-        const inDays = diffDays(now.toISOString().slice(0, 10), b.depart);
-        return (
-          <div key={trip.id} style={{ display: "contents" }}>
-            <article className="lv-ticket" aria-label={`${trip.name}, ${fmtRange(b.depart, b.ret, true)}, booked`}>
-              <div style={{ padding: 18, display: "flex", gap: 14, alignItems: "center", background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
-                <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} hue={hue} motifSize={22}
-                  style={{ width: 72, height: 86, "--perf": "9px", "--hole": "3px" } as React.CSSProperties} />
-                <div>
-                  <p style={{ margin: 0, font: "600 11px/14px var(--font-sans)", letterSpacing: ".08em", textTransform: "uppercase" }}>
-                    {inDays > 0 ? `In ${inDays} days` : inDays === 0 ? "Today" : "Travelling"}
-                  </p>
-                  <h2 className="display-m" style={{ margin: "2px 0 0" }}>{trip.name}</h2>
-                  <p style={{ margin: "2px 0 0", fontSize: 14 }}>{fmtRange(b.depart, b.ret, true)}</p>
-                </div>
-              </div>
-              <div style={{ padding: "16px 18px", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 8 }}>
-                <div><div className="caption sdw-muted">Out · {fmtDate(b.depart)}</div><div className="lv-code">SIN</div><div className="caption sdw-muted">{b.outTime} · {airlineShort(b.carrier)}</div></div>
-                <Doodle name="boarding-pass" size={56} />
-                <div style={{ textAlign: "right" }}><div className="caption sdw-muted">Back · {fmtDate(b.ret)}</div><div className="lv-code">{b.destinationCode}</div><div className="caption sdw-muted">{b.backTime} · {airlineShort(b.carrier)}</div></div>
-              </div>
-              <div className="lv-ticket__perf" aria-hidden="true" />
-              <div style={{ padding: "14px 18px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="sdw-keys">
-                  <Key label="Paid" pre="S$" value={amount(b.paid)} size={20} />
-                  <Key label="Days off" value={leave.daysOff} unit="days" size={20} />
-                  <Key label="Leave" value={num(leave.leaveDays)} unit={leave.leaveDays === 1 ? "day" : "days"} size={20} />
-                </div>
-                <div className="sdw-row" style={{ gap: 6 }}>
-                  {leave.holidaysCovered.map((h) => <span key={h} className="sdw-chip sdw-chip--holiday">{h}</span>)}
-                  <span className="caption sdw-muted">{leave.daysOff} days away for {num(leave.leaveDays)} leave day{leave.leaveDays === 1 ? "" : "s"}</span>
-                </div>
-              </div>
-            </article>
-            <p className="caption sdw-muted" style={{ margin: 0, textAlign: "center" }}>
-              Booked trips stop price checks and count against your {toDate(b.depart).getUTCFullYear()} leave.
-            </p>
-          </div>
-        );
-      })}
-
-      {tab === "past" && (
-        <section style={{ background: "var(--surface)", borderRadius: 24, padding: 18, display: "flex", flexDirection: "column", gap: 14 }} aria-label={`${year} so far`}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-            <h2 className="display-m" style={{ margin: 0 }}>{year} passport</h2>
-            <span className="caption sdw-muted">{past.length} trips</span>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, justifyItems: "center" }} aria-label="Stamps collected">
-            {past.map((p, i) => (
-              <div key={p.name + p.month} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                <DestinationStamp name={p.name} motif={ACTIVITY_ICON[p.activity]} hue={p.hue} size="sm" filled decorative={false} style={{ transform: `rotate(${TILT[i % TILT.length]})` }} />
-                <span className="caption sdw-muted">{p.month}</span>
-              </div>
-            ))}
-          </div>
-          <div className="sdw-keys">
-            <Key label="Spent" pre="S$" value={amount(totals.spent)} size={20} />
-            <Key label="Days off" value={totals.off} size={20} />
-            <Key label="Leave" value={totals.leave} size={20} sub={`${oneDp(totals.off / totals.leave)}× efficiency`} />
-          </div>
-        </section>
+      {status === "error" ? (
+        <Banner kind="error" icon="cloud-off" title="Couldn't load your trips"
+          action={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}>
+          Check your connection.
+        </Banner>
+      ) : status === "loading" ? (
+        <p className="caption sdw-muted" aria-busy="true" style={{ margin: 0 }}>Loading…</p>
+      ) : tab === "booked" ? (
+        booked.length ? (
+          <>
+            {booked.map((trip) => <Ticket key={trip.id} trip={trip} settings={settings} today={today} href={`/trips/${trip.id}`} />)}
+            <p className="caption sdw-muted" style={{ margin: 0, textAlign: "center" }}>Leave for these trips comes off your balance.</p>
+          </>
+        ) : (
+          <Nothing doodle="boarding-pass" title="Nothing booked yet" action={watching ? <LinkButton href="/" variant="secondary">See your trips</LinkButton> : <LinkButton href="/trips/new" variant="secondary">Add a trip</LinkButton>}>
+            Once you&apos;ve booked, open the trip, tap Edit, then &ldquo;I booked a window&rdquo;.
+          </Nothing>
+        )
+      ) : past.length ? (
+        years.map((y) => <Passport key={y} year={y} trips={past.filter((p) => p.year === y)} />)
+      ) : (
+        <Nothing doodle="globe" title="No past trips yet">Booked trips move here the day after you&apos;re back.</Nothing>
       )}
       <MobileDock current="home" />
     </div>
+  );
+}
+
+function Nothing({ doodle, title, action, children }: { doodle: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="sdw-empty">
+      <Doodle name={doodle} size={120} />
+      <h1 className="sdw-empty__title">{title}</h1>
+      <p className="sdw-empty__body">{children}</p>
+      {action}
+    </div>
+  );
+}
+
+function Passport({ year, trips }: { year: number; trips: PastTrip[] }) {
+  const paid = trips.filter((p) => p.spent != null);
+  const spent = paid.reduce((n, p) => n + p.spent!, 0);
+  const off = trips.reduce((n, p) => n + p.daysOff, 0);
+  const leave = trips.reduce((n, p) => n + p.leave, 0);
+  return (
+    <section style={{ background: "var(--surface)", borderRadius: 24, padding: 18, display: "flex", flexDirection: "column", gap: 14 }} aria-label={`${year} passport`}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <h2 className="display-m" style={{ margin: 0 }}>{year} passport</h2>
+        <span className="caption sdw-muted">{trips.length} {trips.length === 1 ? "trip" : "trips"}</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, justifyItems: "center" }}>
+        {trips.map((p, i) => {
+          const stamp = (
+            <>
+              <DestinationStamp name={p.name} motif={ACTIVITY_ICON[p.activity]} hue={p.hue} size="sm" filled decorative={false} style={{ transform: `rotate(${TILT[i % TILT.length]})` }} />
+              <span className="caption sdw-muted">{p.month}</span>
+            </>
+          );
+          const look = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: "inherit", textDecoration: "none" } as const;
+          return p.id ? <Link key={p.id} href={`/trips/${p.id}`} style={look}>{stamp}</Link> : <div key={p.name + p.month} style={look}>{stamp}</div>;
+        })}
+      </div>
+      <div className="sdw-keys">
+        <Key label="Spent" pre={paid.length ? "S$" : undefined} value={paid.length ? amount(spent) : "–"} size={20}
+          sub={paid.length > 0 && paid.length < trips.length ? `on ${paid.length} of ${trips.length}` : undefined} />
+        <Key label="Days off" value={off} size={20} />
+        <Key label="Leave" value={num(leave)} size={20} sub={leave > 0 ? `${oneDp(off / leave)}×` : undefined} />
+      </div>
+    </section>
   );
 }

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { sgd, fmtDate, toISO, totalPrice } from "@/lib/domain";
+import { isBooked, isPast, plannedTrips } from "@/lib/data/bookings";
 import { tripHue } from "@/lib/data/repo";
+import { useUpdates } from "@/lib/updates-store";
 import { useSettings } from "@/lib/settings-store";
 import { useTrips } from "@/lib/use-trips";
 import { leavePicture } from "@/lib/use-leave";
@@ -85,8 +87,11 @@ function Sidebar({ path }: { path: string }) {
   const { trips, now } = useTrips();
   const { settings } = useSettings();
   const ly = leavePicture(trips, settings, toISO(now));
-  const watching = trips.filter((t) => t.trip.status === "watching");
-  const booked = trips.filter((t) => t.trip.status === "booked");
+  const { unread } = useUpdates();
+  const today = toISO(now);
+  const watching = plannedTrips(trips);
+  const booked = trips.filter((t) => isBooked(t.trip, today)).sort((a, b) => a.trip.booking!.depart.localeCompare(b.trip.booking!.depart));
+  const onTrip = trips.find((t) => path.startsWith(`/trips/${t.trip.id}`))?.trip;
   const item = (href: string, active: boolean, swatch: string, label: string, meta: string) => (
     <Link key={href} className="sdw-sidenav__item" href={href} aria-current={active ? "page" : undefined}>
       <span className="sdw-swatch" style={{ background: swatch }} />
@@ -105,13 +110,13 @@ function Sidebar({ path }: { path: string }) {
         <p className="overline sdw-muted" style={{ margin: "4px 12px 6px" }}>Watching</p>
         {watching.map(({ trip, best }) =>
           item(`/trips/${trip.id}`, path.startsWith(`/trips/${trip.id}`), `var(--sticker-${tripHue(trip)}-fill)`, trip.name,
-            best ? sgd(totalPrice(best), best.confidence === "indicative") : "No fares"))}
+            trip.status === "paused" ? "Paused" : best ? sgd(totalPrice(best), best.confidence === "indicative") : "No fares"))}
         {booked.length > 0 && <p className="overline sdw-muted" style={{ margin: "14px 12px 6px" }}>Booked</p>}
         {booked.map(({ trip }) =>
-          item("/trips?tab=booked", false, `var(--sticker-${tripHue(trip)}-fill)`, trip.name, trip.booking ? fmtDate(trip.booking.depart).slice(4) : ""))}
+          item(`/trips/${trip.id}`, onTrip?.id === trip.id, `var(--sticker-${tripHue(trip)}-fill)`, trip.name, trip.booking ? fmtDate(trip.booking.depart).slice(4) : ""))}
         <p className="overline sdw-muted" style={{ margin: "14px 12px 6px" }}>More</p>
-        <Link className="sdw-sidenav__item" href="/updates" aria-current={path === "/updates" ? "page" : undefined}><Icon name="message-circle" />Updates</Link>
-        <Link className="sdw-sidenav__item" href="/trips?tab=past" aria-current={path === "/trips" ? "page" : undefined}><Icon name="calendar-days" />Booked &amp; past</Link>
+        <Link className="sdw-sidenav__item" href="/updates" aria-current={path === "/updates" ? "page" : undefined}><Icon name="bell" />Updates{unread > 0 && <span className="lv-count" aria-label={`${unread} new`}>{unread}</span>}</Link>
+        <Link className="sdw-sidenav__item" href="/trips?tab=past" aria-current={path === "/trips" || (onTrip && isPast(onTrip, today)) ? "page" : undefined}><Icon name="calendar-days" />Booked &amp; past</Link>
         <Link className="sdw-sidenav__item" href="/settings" aria-current={path === "/settings" ? "page" : undefined}><Icon name="settings" />Settings</Link>
       </nav>
       <LinkButton href="/trips/new" variant="accent" icon="plus" style={{ alignSelf: "flex-start" }}>Add trip</LinkButton>
@@ -122,7 +127,7 @@ function Sidebar({ path }: { path: string }) {
 /** Mobile floating tab bar + Add trip orb (Home, Trips, Updates). Hidden from bp-md. */
 export function MobileDock({ current, calendarHref }: { current: "home" | "calendar" | "chat"; calendarHref?: string }) {
   const { trips } = useTrips();
-  const first = trips.find((t) => t.trip.status === "watching");
+  const first = plannedTrips(trips)[0];
   calendarHref ??= first ? `/trips/${first.trip.id}/calendar` : "/trips/new";
   const tab = (key: typeof current, href: string, icon: string, label: string) => (
     <Link className="sdw-tabbar__item" href={href} aria-current={current === key ? "page" : undefined} aria-label={label}>

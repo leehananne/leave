@@ -5,7 +5,8 @@ import { useAuth } from "@/lib/auth";
 import { buildTrips } from "@/lib/data/fixtures";
 import { companionsOf, seatsFor, wants, type Person } from "@/lib/domain";
 import type { TripDraft } from "@/lib/data/trip-draft";
-import type { Trip } from "@/lib/data/types";
+import type { Booking, Trip } from "@/lib/data/types";
+import { isWatched } from "@/lib/data/bookings";
 import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -36,6 +37,12 @@ interface Ctx {
   remove: (id: string) => Promise<boolean>;
   /** Whether this trip weighs the weather for whoever favours milder months. Re-ranks; prices stay. */
   setMildMonths: (id: string, on: boolean) => Promise<boolean>;
+  /** Stops (or restarts) the daily price checks. */
+  setPaused: (id: string, on: boolean) => Promise<boolean>;
+  /** Moves a trip to Booked, or changes what was booked. */
+  book: (id: string, booking: Booking) => Promise<boolean>;
+  /** Back to watching. */
+  unbook: (id: string) => Promise<boolean>;
   retry: () => void;
   /** The latest refresh asked for in this session, per trip. */
   kicks: Record<string, FareKick>;
@@ -52,6 +59,9 @@ const TripsContext = createContext<Ctx>({
   save: async () => ({ ok: false, error: "Not ready" }),
   remove: async () => false,
   setMildMonths: async () => false,
+  setPaused: async () => false,
+  book: async () => false,
+  unbook: async () => false,
   retry: () => {},
   kicks: {},
   checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
@@ -84,7 +94,7 @@ function sampleTrip(d: TripDraft, id: string, maxStops: number, before?: Trip): 
     id, name: d.name, countryCode: d.countryCode, localName: d.localName, airports: d.airports, activity: d.activity,
     lengths: d.lengths, earliest: d.earliest, latest: d.latest, months: d.months,
     cabin: d.cabin ?? before?.cabin ?? "economy", maxStops: d.maxStops ?? maxStops, maxLeave: d.maxLeave ?? before?.maxLeave,
-    people: d.people ?? before?.people, mildMonths: before?.mildMonths, status: "watching", priced: [],
+    people: d.people ?? before?.people, mildMonths: before?.mildMonths, status: before?.status ?? "watching", booking: before?.booking, priced: [],
   };
 }
 
@@ -94,7 +104,7 @@ const keepPrices = (next: Trip, before: Trip): Trip =>
 
 /** What the database works out from a trip's people (migration 0007), for sample-data mode. */
 function withParty(t: Trip, people: Person[]): Trip {
-  if (t.status !== "watching") return t;
+  if (!isWatched(t)) return t;
   const going = companionsOf(t, people);
   return keepPrices({ ...t, people: going.map((p) => p.id), seats: seatsFor(going), schoolHolidays: going.some((p) => wants(p, "schoolHolidays")) }, t);
 }
@@ -199,7 +209,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     const same = before && searchKey(before) === searchKey(row2);
     const saved = same ? { ...row2, priced: before.priced, screen: before.screen } : row2;
     setTrips((ts) => (id ? ts.map((t) => (t.id === id ? saved : t)) : [...ts, saved]));
-    if (!same || !saved.fetchedAt) void checkPrices(saved.id, "saved");
+    if (isWatched(saved) && (!same || !saved.fetchedAt)) void checkPrices(saved.id, "saved");
     return { ok: true, id: saved.id };
   }, [sample, settings.homeAirport, settings.maxStops, trips, checkPrices]);
 
@@ -212,20 +222,39 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return true;
   }, [sample]);
 
-  const setMildMonths = useCallback(async (id: string, on: boolean) => {
-    const show = (v: boolean) => setTrips((ts) => ts.map((t) => (t.id === id ? { ...t, mildMonths: v } : t)));
-    show(on);
-    if (sample) return true;
-    const { error } = await supabaseBrowser().from("trips").update({ mild_months: on }).eq("id", id);
-    if (error) show(!on);
+  /**
+   * Shows a change at once, saves it, and puts it back if that failed. With `saveFirst`, shows it only once it's saved:
+   * for a change that replaces the page it was made on, which would take the form and its error message with it.
+   */
+  const change = useCallback(async (id: string, patch: Partial<Trip>, row: Record<string, unknown>, saveFirst = false) => {
+    const before = trips.find((t) => t.id === id);
+    if (!before) return false;
+    const show = (p: Partial<Trip>) => setTrips((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
+    if (sample) {
+      // With the party worked out so far, which a booked trip keeps.
+      show({ ...before, ...patch });
+      return true;
+    }
+    if (!saveFirst) show(patch);
+    const { error } = await supabaseBrowser().from("trips").update(row).eq("id", id);
+    if (!error && saveFirst) show(patch);
+    if (error && !saveFirst) show(Object.fromEntries(Object.keys(patch).map((k) => [k, before[k as keyof Trip]])));
     return !error;
-  }, [sample]);
+  }, [sample, trips]);
+
+  const setMildMonths = useCallback((id: string, on: boolean) => change(id, { mildMonths: on }, { mild_months: on }), [change]);
+  const setPaused = useCallback((id: string, on: boolean) => {
+    const status = on ? "paused" : "watching";
+    return change(id, { status }, { status });
+  }, [change]);
+  const book = useCallback((id: string, booking: Booking) => change(id, { status: "booked", booking }, { status: "booked", booking }, true), [change]);
+  const unbook = useCallback((id: string) => change(id, { status: "watching", booking: undefined }, { status: "watching", booking: null }, true), [change]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   const value = useMemo(
-    () => ({ trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload }),
-    [trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload],
+    () => ({ trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, reload }),
+    [trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, reload],
   );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { isBooked, plannedTrips } from "@/lib/data/bookings";
 import { holidaysAhead } from "@/lib/data/repo";
+import { usePassport } from "@/lib/use-leave";
+import { useUpdates } from "@/lib/updates-store";
 import { useSettings } from "@/lib/settings-store";
 import { useTrips } from "@/lib/use-trips";
 import { leavePicture } from "@/lib/use-leave";
@@ -17,13 +20,16 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
   const { trips, now } = useTrips();
   const { settings } = useSettings();
   const online = useOnline();
-  const watching = empty ? [] : trips.filter((t) => t.trip.status === "watching");
-  const booked = trips.filter((t) => t.trip.status === "booked");
+  const { unread } = useUpdates();
+  const past = usePassport();
   const today = toISO(now);
+  const watching = empty ? [] : plannedTrips(trips);
+  const booked = trips.filter((t) => isBooked(t.trip, today));
+  const none = empty || trips.length === 0;
   const ly = leavePicture(empty ? [] : trips, settings, today);
 
   // Hero: a trip with a Good price (fresh data only), else the first one.
-  const hero = watching.find((t) => t.best?.signal === "good" && !t.stale) ?? watching[0];
+  const hero = watching.find((t) => t.best?.signal === "good" && !t.stale && t.trip.status !== "paused") ?? watching[0];
   const rest = watching.filter((t) => t !== hero);
 
   return (
@@ -31,7 +37,7 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
       <header className="lv-only-mobile" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span className="lv-brand">Leave</span>
         <span style={{ display: "flex", gap: 4 }}>
-          <IconButton icon="message-circle" label="Updates" variant="ghost" href="/updates" />
+          <IconButton icon="bell" label={unread ? `Updates, ${unread} new` : "Updates"} mark={unread > 0} variant="ghost" href="/updates" />
           <IconButton icon="settings" label="Settings" variant="ghost" href="/settings" />
         </span>
       </header>
@@ -42,7 +48,7 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
         </Banner>
       )}
 
-      {watching.length === 0 ? (
+      {none ? (
         <EmptyHome online={online} />
       ) : (
         <>
@@ -57,18 +63,19 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
             </div>
           </section>
 
-          <h1 className="sdw-sr">Your trips</h1>
+          {hero && <h1 className="sdw-sr">Your trips</h1>}
           <div style={{ marginTop: 4 }}>
             <TitleTabs
               label="Trips"
               tabs={[
                 { label: "Watching", count: watching.length, href: "/", selected: true },
                 { label: "Booked", count: booked.length, href: "/trips?tab=booked", selected: false },
-                { label: "Past", href: "/trips?tab=past", selected: false },
+                { label: "Past", count: past.length, href: "/trips?tab=past", selected: false },
               ]}
             />
           </div>
 
+          {!hero && <EmptyHome online={online} />}
           {hero && <TripCardExpanded trip={hero.trip} best={hero.best} stale={hero.stale} change={hero.change} />}
           {rest.map((t) => <TripCardCompact key={t.trip.id} trip={t.trip} best={t.best} stale={t.stale} />)}
         </>

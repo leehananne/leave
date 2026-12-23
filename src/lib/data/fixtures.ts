@@ -199,20 +199,19 @@ export function buildTrips(now: Date): Trip[] {
 }
 
 export const PAST_TRIPS: PastTrip[] = [
-  { name: "Taiwan", hue: "mustard", activity: "food", month: "Mar", spent: 520, daysOff: 4, leave: 1 },
-  { name: "Korea", hue: "sky", activity: "city", month: "May", spent: 760, daysOff: 5, leave: 2 },
-  { name: "Japan", hue: "red", activity: "hiking", month: "Jul", spent: 1140, daysOff: 7, leave: 3 },
-  { name: "Türkiye", hue: "tomato", activity: "city", month: "Sep", spent: 1180, daysOff: 6, leave: 2 },
-  { name: "Vietnam", hue: "olive", activity: "beach", month: "Oct", spent: 340, daysOff: 4, leave: 1 },
+  { name: "Taiwan", hue: "mustard", activity: "food", year: 2026, month: "Mar", spent: 520, daysOff: 4, leave: 1 },
+  { name: "Korea", hue: "sky", activity: "city", year: 2026, month: "May", spent: 760, daysOff: 5, leave: 2 },
+  { name: "Japan", hue: "red", activity: "hiking", year: 2026, month: "Jul", spent: 1140, daysOff: 7, leave: 3 },
+  { name: "Türkiye", hue: "tomato", activity: "city", year: 2026, month: "Sep", spent: 1180, daysOff: 6, leave: 2 },
+  { name: "Vietnam", hue: "olive", activity: "beach", year: 2026, month: "Oct", spent: 340, daysOff: 4, leave: 1 },
 ];
 
+/** What the Updates page shows in sample-data mode, in the words lib/updates.ts uses. */
 export function buildUpdates(now: Date): Update[] {
   return [
-    { id: "u1", kind: "good-price", tripId: "japan", title: "Good price for Japan", body: "Your No.1 window (Fri 19 – Thu 25 Nov) dropped to", highlight: "S$1,180", at: hoursAgo(now, 2), unread: true },
-    { id: "u2", kind: "confirmed", tripId: "japan", title: "Fare confirmed", body: "Cathay, Fri 19 Nov: S$1,262 bookable at 14:02, S$82 above the screened price.", at: hoursAgo(now, 4), unread: true },
-    { id: "u3", kind: "new-leader", tripId: "korea", title: "New No.1 for Korea", body: "Sat 16 – Fri 22 Jan moved up: same leave, S$140 cheaper than the old leader.", at: hoursAgo(now, 50), unread: false },
-    { id: "u4", kind: "stale", tripId: "taiwan", title: "Taiwan prices are 3 days old", body: "The daily refresh failed. Rankings use the last good prices.", at: hoursAgo(now, 60), unread: false },
-    { id: "u5", kind: "holidays", title: "2028 public holidays are out", body: "Leave counts updated; 2 trips re-ranked.", at: hoursAgo(now, 90), unread: false },
+    { id: "u1", kind: "price-drop", tripId: "japan", title: "Japan is S$82 cheaper", body: "No.1, Fri 19 – Thu 25 Nov: S$1,180, 4 leave days.", good: true, at: hoursAgo(now, 2) },
+    { id: "u2", kind: "new-leader", tripId: "korea", title: "New No.1 for Korea", body: "Sat 16 – Fri 22 Jan: S$890, 5 leave days. It was Sat 9 – Fri 15 Jan.", at: hoursAgo(now, 50) },
+    { id: "u3", kind: "failed", tripId: "taiwan", title: "Couldn't check Taiwan prices", body: "Google Flights didn't answer. Prices are from 3 d ago.", at: hoursAgo(now, 60) },
   ];
 }
 
@@ -227,15 +226,4 @@ export const INTAKE_TRIP: TripSoFar = {
   name: "Tokyo", countryCode: "JP", airports: [{ city: "Tokyo", code: "HND" }, { city: "Tokyo", code: "NRT" }], activity: "city",
   minDays: 7, maxDays: 9, months: [5, 6, 9, 10], dates: null, cabin: null, maxStops: null, maxLeave: null,
   people: SAMPLE_PEOPLE.filter((p) => p.ageGroup === "senior").map(mentionOf),
-};
-
-export const TRIP_CHAT: Record<string, ChatMessage[]> = {
-  japan: [
-    { role: "me", text: "What if I can only take 3 leave days?" },
-    {
-      role: "claude",
-      text: "Then No.1 drops out (it needs 4). Fri 12 – Tue 16 Nov (2 leave) moves up to first, and Sat 20 – Wed 24 Nov (3 leave, 5 days off) joins the top 3. Set a 3-day leave cap on this trip?",
-      quickReplies: ["Set cap", "Just show me"],
-    },
-  ],
 };
