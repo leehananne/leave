@@ -261,13 +261,40 @@ body { min-height: 100dvh; }
 .lv-setrow:first-child { border-top: 0; }
 
 /* ---------- Onboarding ---------- */
+/* The ring is drawn inside the tile and the text never changes width, so switching one moves nothing. */
 .lv-airline-pick {
-  height: 56px; border: 0; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 12px;
-  font: 500 14px/18px var(--font-sans); text-align: left; background: var(--surface-sunken); color: var(--ink-muted);
+  appearance: none; border: 0; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 8px 10px;
+  text-align: left; font-family: var(--font-sans); background: var(--surface-sunken); color: var(--ink-muted);
 }
+.lv-airline-pick__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lv-airline-pick__name { font-size: 13px; line-height: 16px; font-weight: 500; }
+.lv-airline-pick__note { font-size: 11px; line-height: 14px; color: var(--ink-muted); }
+.lv-airline-pick .lv-logo { opacity: .65; }
 .lv-airline-pick[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
-.lv-airline-pick .sdw-airline__mono { width: 32px; height: 32px; background: var(--surface); color: var(--ink-muted); }
-.lv-airline-pick[aria-pressed="true"] .sdw-airline__mono { background: var(--surface-inverse); color: var(--on-inverse); }
+.lv-airline-pick[aria-pressed="true"] .lv-logo { opacity: 1; }
+.lv-logo {
+  flex: none; display: block; border-radius: 9px; background: #fff center / 76% no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(22, 22, 21, .1);
+}
+.lv-airlines { display: flex; flex-direction: column; gap: 16px; }
+.lv-airlines__intro { margin: 0; font: 400 14px/20px var(--font-sans); }
+/* Stays at the top while the tiles scroll under it. */
+.lv-airlines__bar { position: sticky; top: 0; z-index: 1; background: var(--canvas); padding: 2px 0 8px; margin: -6px 0 -8px; }
+.lv-airlines__filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.lv-airlines__filters button {
+  appearance: none; flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--surface); color: var(--ink); font: 500 13px/18px var(--font-sans);
+}
+.lv-airlines__filters button[aria-pressed="true"] { background: var(--surface-inverse); color: var(--on-inverse); }
+.lv-airlines__filters button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.lv-airlines__count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.lv-airlines__count button { appearance: none; border: 0; background: none; padding: 9px 0; cursor: pointer; font: 600 13px/18px var(--font-sans); color: var(--accent-ink); }
+.lv-airlines h2 { margin: 0 0 8px; font: 600 13px/18px var(--font-sans); }
+.lv-airlines__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .lv-shell:not(.lv-shell--bare) .lv-airlines__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* No padding above: the filters stick to the very top. */
+.lv-airlines-body { padding: 0 20px 24px; margin: 0 -20px; }
+.lv-onb .lv-airlines-body { padding: 0 24px 16px; margin: 8px 0 0; }
 .lv-dots { display: flex; gap: 6px; }
 .lv-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong); }
 .lv-dots span[data-on="true"] { width: 20px; background: var(--ink); }
@@ -370,7 +397,6 @@ body { min-height: 100dvh; }
   display: flex; flex-direction: column; align-items: center;
   gap: clamp(10px, 1.6dvh, 14px); padding: clamp(10px, 2dvh, 16px) 24px calc(env(safe-area-inset-bottom) + 24px);
 }
-.lv-onb .lv-airline-pick { height: clamp(46px, 7.4dvh, 56px); }
 
 /* Welcome / sign-in: the hero takes what the text and form leave, down to a minimum. */
 .lv-welcome__hero {

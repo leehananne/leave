@@ -57,12 +57,13 @@ export default function SettingsPage() {
       <PeopleLink />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
-        <Link className="lv-setrow" href="/welcome?step=3">
-          <span>Airlines &amp; cabin</span>
+        <Link className="lv-setrow" href="/settings/airlines">
+          <span>Airlines</span>
           <span className="sdw-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            {s.allowlist.length} · Economy · ≤{s.maxStops} stop<Icon name="chevron-right" />
+            {s.allowlist.length} on<Icon name="chevron-right" />
           </span>
         </Link>
+        <div className="lv-setrow"><span>New trips</span><span className="sdw-muted">Economy, {s.maxStops === 0 ? "direct only" : `up to ${s.maxStops} stop${s.maxStops > 1 ? "s" : ""}`}</span></div>
         <div className="lv-setrow"><span>Home airport</span><span className="sdw-muted">{s.homeAirport}</span></div>
       </section>
 

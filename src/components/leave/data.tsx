@@ -5,6 +5,7 @@ import {
   type Weather, type WeatherFeel,
 } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { AirlineLogo } from "./airlines";
 
 /* ---------- KeyStats: Price · Days off · Leave, always as three tiles ---------- */
 export function Key({ label, icon, pre, value, unit, sub, indicative, compact = true, size, subStyle }: {
@@ -88,13 +89,13 @@ export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archety
   );
 }
 
-/* ---------- Airline chip: IATA monogram, never a logo ---------- */
+/* ---------- Airline chip ---------- */
 export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatingCarrier" | "stops" | "via" | "flightMinutes"> }) {
   const route = `${w.stops === 0 ? "Direct" : `${w.stops} stop${w.stops > 1 ? "s" : ""}${w.via ? ` · ${w.via}` : ""}`} · ${flightTime(w.flightMinutes)} flight`;
   const codeshare = w.operatingCarrier && w.operatingCarrier !== w.carrier;
   return (
     <div className="sdw-airline">
-      <span className="sdw-airline__mono" aria-hidden="true">{w.carrier}</span>
+      <AirlineLogo code={w.carrier} />
       <span>
         <span className="sdw-airline__name">{airlineName(w.carrier)}</span>
         <br />
