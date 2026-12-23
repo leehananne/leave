@@ -9,8 +9,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   return (
     <AddTripPage
       editId={sp.edit}
+      dest={sp.dest ?? ""}
       preset={{
-        dest: sp.dest ?? "",
         goal: GOALS.includes(sp.goal as Activity) ? (sp.goal as Activity) : "foliage",
         min: len >= 2 && len <= 21 ? len : 5,
         max: len >= 2 && len <= 21 ? len : 8,

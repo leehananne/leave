@@ -1,9 +1,9 @@
 import type { Activity, Trip } from "./types";
 
 /**
- * Where a trip can go: countries a short or medium hop from Singapore, with the airports each city resolves to.
- * Typing a country preselects its first two cities; typing a city (or an alias such as Bali) preselects that one.
- * Hand-kept. The chat intake (src/lib/intake) covers anywhere else.
+ * Countries a short or medium hop from Singapore, with the airports each city resolves to. Hand-kept: these are what
+ * the destination search lists before anything is typed, and first within a country. The rest come from
+ * place-search.ts.
  */
 export interface City {
   label: string;
@@ -63,7 +63,7 @@ export const PLACES: Place[] = [
   ] },
 ];
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
 
 /** What the person typed, resolved: the place, the name to give the trip, and the cities to preselect. */
 export interface PlaceMatch {
@@ -88,19 +88,9 @@ export function findPlace(query: string): PlaceMatch | undefined {
   return undefined;
 }
 
-/** A saved trip's place when it isn't in the list (added in the chat): its airports stand in for the cities. */
-export function placeOf(t: Pick<Trip, "name" | "countryCode" | "localName" | "airports">): Place {
-  return { name: t.name, countryCode: t.countryCode, localName: t.localName, cities: t.airports.map((code) => ({ label: code, codes: [code] })) };
-}
-
 /** Airport codes for the picked cities, in catalogue order. */
 export function airportsFor(place: Place, picked: string[]): string[] {
   return place.cities.filter((c) => picked.includes(c.label)).flatMap((c) => c.codes);
-}
-
-/** Cities whose airports are all in `airports` (to rebuild the picks when editing a saved trip). */
-export function citiesFor(place: Place, airports: string[]): string[] {
-  return place.cities.filter((c) => c.codes.every((code) => airports.includes(code))).map((c) => c.label);
 }
 
 /**

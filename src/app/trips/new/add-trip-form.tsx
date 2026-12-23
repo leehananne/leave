@@ -2,15 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { hueFor, toISO } from "@/lib/domain";
 import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
-import { bestSeason, citiesFor, findPlace, placeOf, type Place } from "@/lib/data/places";
+import { loadPlaces, pick, picksOf, placeFor, searchPlaces, type Destination, type PlaceIndex } from "@/lib/data/place-search";
+import { airportsFor, bestSeason, findPlace, PLACES } from "@/lib/data/places";
+import { searchPoints } from "@/lib/data/metros";
 import { draftTrip, MAX_LENGTH, MIN_LENGTH, monthsHint, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
+import { MAX_AIRPORTS } from "@/lib/intake/check";
 import { usePeople } from "@/lib/people-store";
+import { useSettings } from "@/lib/settings-store";
 import { useTripStore } from "@/lib/trips-store";
 import { headLabel, WhoPicker } from "@/components/leave/people";
+import { PlaceResultList } from "@/components/leave/place-results";
 import { TripGate } from "@/components/leave/trip-gate";
 import { Banner, Doodle, Icon, Segmented, Stepper, TopBar } from "@/components/ui";
 
@@ -25,10 +30,9 @@ const GOALS: { id: Activity; label: string; doodle: string }[] = [
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 interface Initial {
-  dest: string;
-  /** The saved trip's place, when it isn't in the built-in list (added in the chat). */
-  place?: Place;
-  picked?: string[];
+  dest?: Destination;
+  /** Typed into the search to start with. */
+  query?: string;
   /** Who else is going, by id. */
   people?: string[];
   goal: Activity;
@@ -38,25 +42,25 @@ interface Initial {
   max: number;
 }
 
-/** New trip, or ?edit=<id> to change a saved one (waits for it to load). */
-export function AddTripPage({ editId, preset }: { editId?: string; preset: Initial }) {
-  if (!editId) return <AddTripForm initial={preset} />;
-  return <TripGate id={editId}>{(trip) => <AddTripForm key={trip.id} initial={fromTrip(trip)} editId={trip.id} />}</TripGate>;
+/** New trip, or ?edit=<id> to change a saved one (waits for it to load). `dest` is a country or city by name. */
+export function AddTripPage({ editId, dest, preset }: { editId?: string; dest: string; preset: Omit<Initial, "dest" | "query"> }) {
+  if (editId) return <TripGate id={editId}>{(trip) => <AddTripForm key={trip.id} initial={fromTrip(trip)} editId={trip.id} />}</TripGate>;
+  const known = findPlace(dest);
+  return (
+    <AddTripForm initial={{
+      ...preset,
+      query: known ? undefined : dest,
+      dest: known && { countryCode: known.place.countryCode, codes: airportsFor(known.place, known.preselect), via: known.name === known.place.name ? known.name : undefined },
+    }} />
+  );
 }
 
 /** The form as it was filled in, rebuilt from a saved trip. */
 function fromTrip(t: Trip): Initial {
-  const known = findPlace(t.name);
-  // In the list by name, but the chat may have picked airports the list doesn't have.
-  const listed = known && known.place.countryCode === t.countryCode ? citiesFor(known.place, t.airports) : [];
-  const covered = known ? known.place.cities.filter((c) => listed.includes(c.label)).flatMap((c) => c.codes) : [];
-  const place = t.airports.every((a) => covered.includes(a)) ? undefined : placeOf(t);
   const best = bestSeason(t.activity, t.countryCode)?.months;
   const sameMonths = !!t.months && !!best && t.months.length === best.length && t.months.every((m) => best.includes(m));
   return {
-    dest: t.name,
-    place,
-    picked: place ? place.cities.map((c) => c.label) : listed,
+    dest: { countryCode: t.countryCode, codes: t.airports, name: t.name, localName: t.localName },
     people: t.people,
     goal: t.activity,
     when: t.months && !sameMonths ? "months" : "best",
@@ -71,10 +75,12 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const router = useRouter();
   const { save } = useTripStore();
   const [dest, setDest] = useState(initial.dest);
-  // Until the destination is retyped, a trip from outside the list keeps its own place.
-  const own = initial.place && dest === initial.dest ? initial.place : undefined;
-  const match = own ? { place: own, name: dest, preselect: own.cities.map((c) => c.label) } : findPlace(dest);
-  const [picked, setPicked] = useState<string[]>(initial.picked ?? match?.preselect ?? []);
+  const [query, setQuery] = useState(initial.query ?? "");
+  const [searching, setSearching] = useState(!!initial.query);
+  const [index, setIndex] = useState<PlaceIndex>();
+  const search = useRef<HTMLInputElement>(null);
+  const { settings } = useSettings();
+  const place = dest && placeFor(dest, index);
   const { others, status: peopleStatus } = usePeople();
   const [going, setGoing] = useState<string[]>(initial.people ?? []);
   const people = others.filter((p) => going.includes(p.id));
@@ -86,20 +92,35 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const [saving, setSaving] = useState(false);
   const today = useMemo(() => toISO(new Date()), []);
 
-  const hue = match ? hueFor(match.place.countryCode) : "stone";
-  const hint = match ? seasonHint(match.place, goal, len.max, today, people, len.min) : undefined;
+  // The place names, also for the chips of a saved trip. If they can't load, opening the search tries again.
+  useEffect(() => {
+    if (!index) loadPlaces().then(setIndex, () => setProblem(searching ? { ok: false, field: "dest", error: "Couldn't load the list of places. Check your connection." } : undefined));
+  }, [index, searching]);
+  const results = useMemo(() => index && searchPlaces(index, query, settings.homeAirport), [index, query, settings.homeAirport]);
+
+  const hue = dest ? hueFor(dest.countryCode) : "stone";
+  const hint = place ? seasonHint(place.place, goal, len.max, today, people, len.min) : undefined;
   const pickedHint = monthsHint(months, len.max, today, people, len.min);
 
-  const onDest = (v: string) => {
-    setDest(v);
-    setPicked((initial.place && v === initial.dest ? initial.picked : findPlace(v)?.preselect) ?? []);
+  const onDest = (next: Destination | undefined) => {
+    if (next && searchPoints(next.codes).length > MAX_AIRPORTS && next.codes.length > (dest?.codes.length ?? 0)) {
+      setProblem({ ok: false, field: "dest", error: `I can compare up to ${MAX_AIRPORTS} places in one trip.` });
+      return;
+    }
+    setDest(next);
     setProblem(undefined);
+  };
+  const stopSearching = () => {
+    setSearching(false);
+    setQuery("");
+    setProblem(undefined);
+    search.current?.blur();
   };
   const onWhen = (w: "best" | "months") => {
     setWhen(w);
     setProblem(undefined);
     // Start from the best-season months when there are some, so picking is a tweak rather than a blank.
-    if (w === "months" && months.length === 0 && match) setMonths(bestSeason(goal, match.place.countryCode)?.months ?? []);
+    if (w === "months" && months.length === 0 && dest) setMonths(bestSeason(goal, dest.countryCode)?.months ?? []);
   };
   const toggleMonth = (m: number) => {
     setMonths((ms) => (ms.includes(m) ? ms.filter((x) => x !== m) : [...ms, m]));
@@ -107,17 +128,21 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   };
 
   const submit = async () => {
+    if (!place) {
+      setProblem({ ok: false, field: "dest", error: "Where to? Pick a country, city or airport." });
+      search.current?.focus();
+      return;
+    }
     // Saving now would quietly take them off the trip.
     if (going.length > 0 && peopleStatus !== "ready") {
       setProblem({ ok: false, field: "people", error: "Couldn't load the people you travel with. Try again in a moment." });
       return;
     }
-    const r = draftTrip({ dest, place: own, picked, people, activity: goal, when, months, min: len.min, max: len.max }, today);
+    const r = draftTrip({ dest: place.name, place: place.place, picked: place.place.cities.map((c) => c.label), people, activity: goal, when, months, min: len.min, max: len.max }, today);
     if (!r.ok) {
       setProblem(r);
       // No season data: open the month picker, keeping the message that says why.
       if (r.field === "months" && when === "best") setWhen("months");
-      if (r.field === "dest") document.getElementById("dest")?.focus();
       return;
     }
     setSaving(true);
@@ -130,46 +155,58 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
     router.push(editId ? `/trips/${res.id}` : `/trips/${res.id}/finding`);
   };
 
+  // Something typed but not found goes along to the chat.
+  const chat = query.trim() && !results?.cities.length ? `/trips/new/chat?q=${encodeURIComponent(query.trim())}` : "/trips/new/chat";
+
   return (
     // One screen: top bar and actions stay put; the form between them is sized to fit and scrolls only if it can't.
     <div className="lv-page lv-fit lv-add">
       <TopBar
         back={{ href: editId ? `/trips/${editId}` : "/", label: "Cancel", chevron: false }}
         title={editId ? "Edit trip" : "New trip"}
-        right={editId ? undefined : <Link className="sdw-topbar__link" href="/trips/new/chat">Use chat</Link>}
+        right={editId ? undefined : <Link className="sdw-topbar__link" href={chat}>Use chat</Link>}
       />
 
-      <div className="lv-fit__body lv-add__body">
+      <div className="lv-fit__body lv-add__body" data-searching={searching || undefined}>
       <section className="lv-add__sec">
         <h1 className="display-l lv-add__title" style={{ margin: 0 }}>Where to?</h1>
         <div className="sdw-search">
           <Icon name="search" />
           <label htmlFor="dest" className="sdw-sr">Destination</label>
-          <input id="dest" className="sdw-input" value={dest} onChange={(e) => onDest(e.target.value)} autoComplete="off"
-            aria-invalid={problem?.field === "dest" || undefined} aria-describedby="dest-note"
-            placeholder="Country or city, e.g. Japan or Seoul" style={{ background: "var(--surface)", borderColor: "var(--line-strong)" }} />
+          <input ref={search} id="dest" className="sdw-input" value={query} autoComplete="off" autoCorrect="off" enterKeyHint="search"
+            onFocus={() => setSearching(true)} onChange={(e) => { setQuery(e.target.value); setProblem(undefined); }}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") stopSearching(); }}
+            aria-invalid={problem?.field === "dest" || undefined} placeholder={dest ? "Add or change places" : "Country, city or airport"}
+            style={{ background: "var(--surface)", borderColor: "var(--line-strong)" }} />
         </div>
-        {match ? (
-          <div className="sdw-row lv-chiprow" role="group" aria-label={`Airports in ${match.place.name}`}>
-            {match.place.cities.map((o) => picked.includes(o.label) ? (
-              <span key={o.label} className="sdw-chip sdw-chip--remove" style={{ height: 32, background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
-                {o.label === o.codes[0] ? o.label : `${o.label} · ${o.codes.join(" ")}`}
-                <button type="button" aria-label={`Remove ${o.label}`} onClick={() => setPicked(picked.filter((p) => p !== o.label))}>
+        {dest && (
+          <div className="sdw-row lv-chiprow" role="group" aria-label="Flying to">
+            {picksOf(dest.codes, index).map((p) => (
+              <span key={p.label} className="sdw-chip sdw-chip--remove" style={{ height: 32, background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
+                {p.label}
+                <button type="button" aria-label={`Remove ${p.label}`} onClick={() => {
+                  const codes = dest.codes.filter((c) => !p.codes.includes(c));
+                  onDest(codes.length ? { ...dest, codes, name: undefined } : undefined);
+                }}>
                   <Icon name="x" size="sm" />
                 </button>
               </span>
-            ) : (
-              <button key={o.label} type="button" className="sdw-chip sdw-chip--outline" style={{ height: 32 }}
-                onClick={() => { setPicked([...picked, o.label]); setProblem(undefined); }}>
-                <Icon name="plus" size="sm" />{o.label}
-              </button>
             ))}
           </div>
-        ) : dest.trim() ? (
-          <p id="dest-note" className="caption sdw-muted" style={{ margin: 0 }}>Not in my list yet. Try a country or city, or use chat.</p>
-        ) : null}
+        )}
+        {searching && (!query.trim() ? (
+          <PlaceResultList key="countries" results={{ countries: PLACES.map((p) => p.name), cities: [], more: 0 }} query="" picked={[]} onCountry={setQuery} onPick={() => {}} />
+        ) : results && (results.countries.length || results.cities.length ? (
+          <PlaceResultList key={query} results={results} query={query} picked={dest?.codes ?? []} onCountry={setQuery}
+            onPick={(city, code) => onDest(pick(dest, city, code, results.heading))} />
+        ) : (
+          <p className="caption sdw-muted" style={{ margin: 0 }} role="status">
+            No airport matches that. For a region or an idea, like &ldquo;somewhere warm&rdquo;, <Link href={chat} style={{ color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>ask in the chat</Link>.
+          </p>
+        )))}
       </section>
 
+      {!searching && <>
       <section className="lv-add__sec">
         <div className="lv-add__row">
           <h2 className="title" style={{ margin: 0 }}>Who&apos;s going?</h2>
@@ -200,8 +237,8 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         </div>
         {when === "best" ? (
           <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
-            {hint ?? (match
-              ? `I don't have season data for this in ${match.place.name} yet, so pick the months you'd go.`
+            {hint ?? (place
+              ? `I don't have season data for this in ${place.place.name} yet, so pick the months you'd go.`
               : "Pick a destination and I'll suggest the months that suit this best.")}
           </Banner>
         ) : (
@@ -230,14 +267,17 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
           onMore={() => setLen({ min: Math.min(MAX_LENGTH - 1, len.min + 1), max: Math.min(MAX_LENGTH, len.max + 1) })}
         />
       </section>
+      </>}
       </div>
 
       <div className="lv-actionbar lv-actionbar--stack">
         {problem && <p className="lv-add__error" role="alert">{problem.error}</p>}
-        <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit} disabled={saving} aria-busy={saving}>
+        {searching ? (
+          <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={stopSearching}>{dest ? "Done" : "Pick a place"}</button>
+        ) : <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit} disabled={saving} aria-busy={saving}>
           {saving ? "Saving…" : editId ? "Save and re-rank" : "Find my best windows"}
-        </button>
-        {!editId && <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
+        </button>}
+        {!editId && !dest && !searching && <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
           <Icon name="message-circle" />
           <span style={{ flex: 1 }}>Or just tell me, e.g. &ldquo;a week of skiing in Feb&rdquo;</span>
         </Link>}

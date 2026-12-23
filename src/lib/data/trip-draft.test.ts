@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_PEOPLE } from "./fixtures";
 import { addDays, enumerateWindows } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
-import { airportsFor, citiesFor, findPlace, placeOf, PLACES } from "./places";
+import { placeFor } from "./place-search";
+import { airportsFor, findPlace, PLACES } from "./places";
 import { draftTrip, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
 import { fromRow, toRow, type TripRow } from "@/lib/supabase/trips-db";
 
@@ -21,10 +22,9 @@ describe("places", () => {
     expect(findPlace("  ")).toBeUndefined();
   });
 
-  it("maps picked cities to airports and back", () => {
+  it("maps picked cities to airports", () => {
     const jp = findPlace("Japan")!.place;
     expect(airportsFor(jp, ["Osaka", "Tokyo"])).toEqual(["HND", "NRT", "KIX"]);
-    expect(citiesFor(jp, ["HND", "NRT", "KIX"])).toEqual(["Tokyo", "Osaka"]);
   });
 
   it("has unique, well-formed airport codes", () => {
@@ -169,11 +169,9 @@ describe("who's going", () => {
 });
 
 describe("trips from the chat", () => {
-  const lisbon = { name: "Lisbon", countryCode: "PT", localName: undefined, airports: ["LIS"] };
-
   it("can be edited in the form even when the place isn't in the list", () => {
-    const place = placeOf(lisbon);
-    const r = draftTrip({ ...base, dest: "Lisbon", place, picked: ["LIS"], when: "months", months: [4] }, TODAY);
+    const { place, name } = placeFor({ countryCode: "PT", codes: ["LIS"], name: "Lisbon" });
+    const r = draftTrip({ ...base, dest: name, place, picked: place.cities.map((c) => c.label), when: "months", months: [4] }, TODAY);
     expect(r).toMatchObject({ ok: true, draft: { name: "Lisbon", countryCode: "PT", airports: ["LIS"], months: [4] } });
     // Without the saved place, the form still can't look it up.
     expect(draftTrip({ ...base, dest: "Lisbon" }, TODAY)).toMatchObject({ ok: false, field: "dest" });

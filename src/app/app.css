@@ -146,6 +146,29 @@ body { min-height: 100dvh; }
 .lv-add .lv-goal__art { width: clamp(26px, 3.6dvh, 42px) !important; height: clamp(26px, 3.6dvh, 42px) !important; }
 /* The tick sits on the arch's top edge so it never covers a shrunken doodle. */
 .lv-add .lv-goal__check { top: -7px; box-shadow: 0 0 0 3px var(--canvas); }
+/* Searching for a place: the list gets the rest of the screen and scrolls inside itself. */
+.lv-add__body[data-searching] { overflow: hidden; }
+.lv-add__body[data-searching] .lv-add__sec { flex: 1 1 auto; min-height: 0; }
+.lv-add__body[data-searching] .lv-add__sec > * { flex: none; }
+.lv-add__body[data-searching] .lv-add__sec > .lv-places { flex: 0 1 auto; }
+.lv-places { min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 20px; }
+.lv-places__head { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 14px 10px; font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.lv-places__head b { font-weight: 600; color: var(--ink); }
+.lv-places__more { margin: 0; padding: 12px 14px 14px; border-top: 1px solid var(--line); font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
+.lv-place {
+  appearance: none; width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 12px;
+  border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; cursor: pointer; font-family: var(--font-sans);
+}
+.lv-places > .lv-place:first-child, .lv-places > :first-child > .lv-place:first-child, .lv-places__head + .lv-place, .lv-places__head + .lv-places__city > .lv-place:first-child, .lv-place[data-depth] { border-top-color: transparent; }
+.lv-place[data-depth] { padding-left: 38px; }
+.lv-place:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; border-radius: 12px; }
+.lv-place__icon { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunken); }
+.lv-place[aria-pressed="true"] .lv-place__icon { background: var(--sticker-sky-fill); color: var(--sticker-sky-ink); }
+.lv-place__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lv-place__name { font-size: 15px; line-height: 20px; font-weight: 500; }
+.lv-place__note { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.lv-place__code { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; color: var(--ink-muted); }
+.lv-place__on { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); }
 .lv-add__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lv-add .lv-goals { row-gap: 12px; padding-top: 4px; }
 .lv-add .lv-months .sdw-seg__item { height: clamp(34px, 5.4dvh, 40px); }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { toISO } from "@/lib/domain";
 import { PLACES } from "@/lib/data/places";
 import { getIntakeChat, getIntakeTrip } from "@/lib/data/repo";
@@ -30,9 +30,10 @@ const LISTED = new Map(PLACES.flatMap((p) => p.cities.flatMap((c) => c.codes.map
 /**
  * Screen 2b · Add trip — in chat (requirements.md R1, D-018). Each message goes to POST /api/chat, which returns
  * Claude's reply and the trip so far. Once there's a place, the trip shows as a card whose lines can be changed in
- * place, and nothing is saved until the person confirms it. The conversation lives on this page only.
+ * place, and nothing is saved until the person confirms it. The conversation lives on this page only. ?q= starts the message.
  */
-export default function AddChatPage() {
+export default function AddChatPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = use(searchParams);
   const router = useRouter();
   const { save, sample } = useTripStore();
   const { settings } = useSettings();
@@ -40,7 +41,7 @@ export default function AddChatPage() {
   const { others, status: peopleStatus, save: savePerson } = usePeople();
   const [trip, setTrip] = useState<TripSoFar | null>(() => (sample ? getIntakeTrip() : null));
   const [countries, setCountries] = useState<Record<string, string>>({});
-  const [text, setText] = useState("");
+  const [text, setText] = useState(q ?? "");
   const [busy, setBusy] = useState<"reply" | "save">();
   const [error, setError] = useState<string>();
   const body = useRef<HTMLDivElement>(null);
