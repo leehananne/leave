@@ -46,7 +46,7 @@ export interface Spend {
 }
 
 /**
- * Days added to a leave year outside the HR balance: floating extra days (birthday leave) and Saturday holidays
+ * Days added to a leave year outside the HR balance: floating extra days (a day in lieu) and Saturday holidays
  * whose day off the person picks. They are not part of "days left now".
  */
 export interface Credit {
@@ -285,4 +285,57 @@ export function balanceOn(year: number, date: ISODate, rules: LeaveRules, entry:
   const opening: Ledger = { carried: carriedIn, annual: entitlement + entry.adjustment, lapsed: 0 };
   const l = run(opening, [{ date: start, days: entry.taken }], expiry, date);
   return half(l.carried + l.annual);
+}
+
+/** "2027", or "2026/27" for a leave year that doesn't start in January. */
+export const leaveYearName = (year: number, startMonth: number) => (startMonth === 1 ? String(year) : `${year}/${pad((year + 1) % 100)}`);
+
+/** One line of "How it adds up". */
+export interface BalanceLine {
+  label: string;
+  days: number;
+  /** `total` is the sum of the parts before it; `after` lines say what then happens to it. */
+  kind: "part" | "total" | "after";
+}
+
+/** "31 March", for sentences. */
+const longDate = (iso: ISODate) => toDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/**
+ * A year's balance as lines a person can add up. This year starts from today's HR figure (`leftToday`), so days already
+ * taken aren't listed; a year ahead starts from the entitlement.
+ */
+export function balanceLines(
+  y: YearBalance,
+  { leftToday, today, booked, credits, next }: { leftToday?: number; today: ISODate; booked: Spend[]; credits: Credit[]; next?: YearBalance },
+): BalanceLine[] {
+  const now = leftToday !== undefined;
+  const startMonth = toDate(y.start).getUTCMonth() + 1;
+  const parts: BalanceLine[] = [];
+  const add = (label: string, days: number) => {
+    const same = parts.find((p) => p.label === label);
+    if (same) same.days += days;
+    else parts.push({ label, days, kind: "part" });
+  };
+
+  if (now) add("Left today", leftToday);
+  else {
+    add("For the year", y.entitlement);
+    add("Carried over", y.carriedIn);
+    if (y.adjustment) add("Other changes", y.adjustment);
+    if (y.taken) add("Already taken", -y.taken);
+  }
+  for (const c of credits) if (c.year === y.year) add(c.label ?? "Extra days off", c.days);
+  if (now) for (const s of booked) { if (s.date >= today && s.date <= y.end) add(`${s.label ?? "Trip"}, booked`, -s.days); }
+  else add("Booked trips", -y.booked);
+  if (y.lapsing > 0 && y.lapsesOn && (!now || y.lapsesOn >= today)) add(`Not used by ${longDate(y.lapsesOn)}`, -y.lapsing);
+
+  const total: BalanceLine = { label: "Left to use", days: y.left, kind: "total" };
+  if (!next) return [...parts, total];
+  return [
+    ...parts,
+    total,
+    { label: `Carries into ${leaveYearName(next.year, startMonth)}`, days: next.carriedIn, kind: "after" },
+    { label: `Expires on ${longDate(y.end)}`, days: Math.max(0, y.left - next.carriedIn), kind: "after" },
+  ];
 }

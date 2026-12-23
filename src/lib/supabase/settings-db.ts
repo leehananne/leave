@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cleanAllowlist, DEFAULT_SETTINGS, type ExtraDayOff, type LeaveYearEntry, type Settings, type UserHoliday } from "@/lib/domain";
+import { cleanAllowlist, DEFAULT_SETTINGS, type ExtraDayOff, type LeaveYearEntry, type Settings, type SpecialRule, type UserHoliday } from "@/lib/domain";
 
 /**
  * Settings ↔ the `settings`, `leave_years`, `extra_days_off` and `user_holidays` tables
- * (supabase/migrations 0001–0004). Mapping plus the read (fetchSettings); the save_settings() call lives in settings-store.
+ * (supabase/migrations 0001–0004 + 0010). Mapping plus the read (fetchSettings); the save_settings() call lives in settings-store.
  */
 
 export interface SettingsRow {
@@ -46,6 +46,11 @@ export interface ExtraDayOffRow {
   portion: number | null;
   year: number | null;
   days: number | null;
+  /** Special leave only (migration 0010). */
+  rule: SpecialRule | null;
+  use_from: string | null;
+  use_to: string | null;
+  yearly: boolean | null;
 }
 
 export type UserHolidayRow = UserHoliday;
@@ -90,16 +95,19 @@ export function toPayload(s: Settings, onboardedAt: string | null): SettingsPayl
       taken_as_of: e.asOf ?? null,
       adjustment: e.adjustment,
     })),
-    extra_days_off: s.extraDaysOff.map((e) =>
-      e.kind === "fixed"
-        ? { id: e.id, name: e.name, kind: e.kind, date: e.date, portion: e.portion, year: null, days: null }
-        : { id: e.id, name: e.name, kind: e.kind, date: null, portion: null, year: e.year, days: e.days },
-    ),
+    extra_days_off: s.extraDaysOff.map((e): ExtraDayOffRow => {
+      const row = { id: e.id, name: e.name, kind: e.kind, date: null, portion: null, year: null, days: null, rule: null, use_from: null, use_to: null, yearly: null };
+      if (e.kind === "fixed") return { ...row, date: e.date, portion: e.portion };
+      if (e.kind === "floating") return { ...row, year: e.year, days: e.days };
+      return { ...row, date: e.date, days: e.days, rule: e.rule, use_from: e.from ?? null, use_to: e.to ?? null, yearly: e.yearly };
+    }),
     user_holidays: s.userHolidays.map((h) => ({ date: h.date, name: h.name })),
   };
 }
 
 const n = (v: unknown, fallback: number) => (v == null || v === "" || Number.isNaN(Number(v)) ? fallback : Number(v));
+
+const sortKey = (e: ExtraDayOff) => (e.kind === "floating" ? `${e.year}-99` : e.date);
 
 /** Rows as PostgREST returns them → Settings. Numeric columns can arrive as strings, so everything is coerced. */
 export function fromRows(
@@ -120,12 +128,15 @@ export function fromRows(
     };
   }
   const extraDaysOff: ExtraDayOff[] = extras
-    .map((e): ExtraDayOff =>
-      e.kind === "fixed"
-        ? { id: e.id, name: e.name, kind: "fixed", date: e.date ?? "", portion: n(e.portion, 1) === 0.5 ? 0.5 : 1 }
-        : { id: e.id, name: e.name, kind: "floating", year: n(e.year, 0), days: n(e.days, 1) },
-    )
-    .sort((a, b) => (a.kind === "fixed" ? a.date : `${a.year}-99`).localeCompare(b.kind === "fixed" ? b.date : `${b.year}-99`));
+    .map((e): ExtraDayOff => {
+      if (e.kind === "fixed") return { id: e.id, name: e.name, kind: "fixed", date: e.date ?? "", portion: n(e.portion, 1) === 0.5 ? 0.5 : 1 };
+      if (e.kind === "floating") return { id: e.id, name: e.name, kind: "floating", year: n(e.year, 0), days: n(e.days, 1) };
+      return {
+        id: e.id, name: e.name, kind: "special", date: e.date ?? "", days: n(e.days, 1), rule: e.rule ?? "day",
+        ...(e.use_from && e.use_to && { from: e.use_from, to: e.use_to }), yearly: e.yearly ?? false,
+      };
+    })
+    .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
 
   return {
     onboardedAt: row.onboarded_at,
@@ -170,7 +181,7 @@ export async function fetchSettings(sb: SupabaseClient, owner?: string): Promise
   const [s, y, e, h] = await Promise.all([
     rows("settings", "*").maybeSingle<SettingsRow>(),
     rows("leave_years", "year, entitlement, carried_in, taken, taken_as_of, adjustment").returns<LeaveYearRow[]>(),
-    rows("extra_days_off", "id, name, kind, date, portion, year, days").returns<ExtraDayOffRow[]>(),
+    rows("extra_days_off", "id, name, kind, date, portion, year, days, rule, use_from, use_to, yearly").returns<ExtraDayOffRow[]>(),
     rows("user_holidays", "date, name").returns<UserHolidayRow[]>(),
   ]);
   const error = s.error ?? y.error ?? e.error ?? h.error;

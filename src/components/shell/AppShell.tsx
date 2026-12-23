@@ -117,7 +117,7 @@ function Sidebar({ path }: { path: string }) {
         <p className="overline sdw-muted" style={{ margin: "14px 12px 6px" }}>More</p>
         <Link className="sdw-sidenav__item" href="/updates" aria-current={path === "/updates" ? "page" : undefined}><Icon name="bell" />Updates{unread > 0 && <span className="lv-count" aria-label={`${unread} new`}>{unread}</span>}</Link>
         <Link className="sdw-sidenav__item" href="/trips?tab=past" aria-current={path === "/trips" || (onTrip && isPast(onTrip, today)) ? "page" : undefined}><Icon name="calendar-days" />Booked &amp; past</Link>
-        <Link className="sdw-sidenav__item" href="/settings" aria-current={path === "/settings" ? "page" : undefined}><Icon name="settings" />Settings</Link>
+        <Link className="sdw-sidenav__item" href="/settings" aria-current={path.startsWith("/settings") ? "page" : undefined}><Icon name="settings" />Settings</Link>
       </nav>
       <LinkButton href="/trips/new" variant="accent" icon="plus" style={{ alignSelf: "flex-start" }}>Add trip</LinkButton>
     </aside>

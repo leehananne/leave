@@ -28,7 +28,7 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 2. **Trip detail** — top-3 comparison table; calendar heat-strip; price trend; "why this ranking".
 3. **All windows** — sortable list or heat-strip of every window (Pareto survivors highlighted).
 4. **Chat** — intake and edits; ends in a trip summary card whose lines can be edited before saving.
-5. **Settings** — airlines on their own screen (logos, filter by alliance), λ / season weight sliders with live re-rank preview, holiday policies.
+5. **Settings** — one short list with each current value; every item opens its own screen (D-025): annual leave, extra days off, what matters to you (λ / season weight sliders with an example that re-ranks), airlines (logos, filter by alliance), people. From 1024px the list stays beside the open screen. Rows that don't apply are greyed in place, so nothing moves.
 6. **People you travel with** (from Settings) — a list of people; a sheet each for their name, age group and preferences, and for their picture.
 
 ## Core components

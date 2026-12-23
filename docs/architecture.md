@@ -70,7 +70,8 @@ settings(id, home_airport, allowlist text[], lambda, mu, rho, tau,
 
 leave_years(owner, year, entitlement null, carried_in null, taken, taken_as_of null, adjustment)
 
-extra_days_off(id, owner, name, kind /*fixed|floating*/, date null, portion null, year null, days null)
+extra_days_off(id, owner, name, kind /*fixed|floating|special*/, date null, portion null, year null, days null,
+               rule null /*day|month|week|fortnight|monthEither|dates*/, use_from null, use_to null, yearly null)
 
 user_holidays(owner, date, name)
 

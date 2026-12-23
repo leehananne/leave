@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { leaveFor, partyOf, type ISODate, type Person, type Settings } from "@/lib/domain";
+import { afterBookings } from "@/lib/data/bookings";
 import type { Trip } from "@/lib/data/types";
 import { fromRow, searchKey, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
 
@@ -54,6 +55,14 @@ export async function loadTrip(sb: SupabaseClient, id: string): Promise<{ trip: 
   const { data, error } = await sb.from("trips").select(`${TRIP_COLUMNS}, owner`).eq("id", id).maybeSingle<TripRow & { owner: string }>();
   if (error) throw error;
   return data ? { trip: fromRow(data), owner: data.owner } : null;
+}
+
+/** The settings to rank a trip with: special leave the owner's booked trips have used is no longer there for it (D-025). */
+export async function settingsFor(sb: SupabaseClient, owner: string, settings: Settings): Promise<Settings> {
+  if (!settings.extraDaysOff.some((e) => e.kind === "special")) return settings;
+  const { data, error } = await sb.from("trips").select(TRIP_COLUMNS).eq("owner", owner).eq("status", "booked").returns<TripRow[]>();
+  if (error) throw error;
+  return afterBookings(settings, data.map(fromRow));
 }
 
 /** Starts a run for the trip, or returns the one already running (a second tap, or the cron overlapping a save). */

@@ -1,4 +1,4 @@
-import { countLeave, diffDays, leaveOptions, monthShort, toDate, totalPrice, type ISODate, type RankedWindow, type Settings } from "@/lib/domain";
+import { countLeave, diffDays, leaveOptions, monthShort, toDate, totalPrice, type ISODate, type LeaveResult, type RankedWindow, type Settings } from "@/lib/domain";
 import { tripHue } from "./repo";
 import type { Booking, PastTrip, Trip } from "./types";
 
@@ -45,14 +45,37 @@ export function bookingProblem(b: Pick<Booking, "depart" | "ret">): string | nul
   return null;
 }
 
+/**
+ * What each booked trip costs, by trip id. In order of departure, so special leave goes to the first trip that can use
+ * it and the next one pays annual leave (D-025). `used` is what they took between them.
+ */
+export function bookedLeave(trips: Trip[], s: Settings): { leave: Map<string, LeaveResult>; used: Record<string, number> } {
+  const leave = new Map<string, LeaveResult>();
+  const used: Record<string, number> = {};
+  const booked = trips.filter((t) => t.booking && !isWatched(t)).sort((a, b) => a.booking!.depart.localeCompare(b.booking!.depart));
+  for (const t of booked) {
+    const b = t.booking!;
+    const r = countLeave(b.depart, b.ret, leaveOptions({ ...s, specialUsed: used }, b.outTime));
+    for (const u of r.special) used[u.key] = (used[u.key] ?? 0) + u.days;
+    leave.set(t.id, r);
+  }
+  return { leave, used };
+}
+
+/** The settings to rank with: special leave that booked trips have used is no longer there for the others. */
+export function afterBookings(s: Settings, trips: Trip[]): Settings {
+  return s.extraDaysOff.some((e) => e.kind === "special") ? { ...s, specialUsed: bookedLeave(trips, s).used } : s;
+}
+
 /** Trips that are over, for the passport: latest first. */
 export function pastTrips(trips: Trip[], s: Settings, today: ISODate): PastTrip[] {
+  const counted = bookedLeave(trips, s).leave;
   return trips
     .filter((t) => t.booking && isPast(t, today))
     .sort((a, b) => b.booking!.depart.localeCompare(a.booking!.depart))
     .map((t) => {
       const b = t.booking!;
-      const leave = countLeave(b.depart, b.ret, leaveOptions(s, b.outTime));
+      const leave = counted.get(t.id)!;
       const d = toDate(b.depart);
       return {
         id: t.id, name: t.name, hue: tripHue(t), activity: t.activity, year: d.getUTCFullYear(), month: monthShort(d.getUTCMonth()),

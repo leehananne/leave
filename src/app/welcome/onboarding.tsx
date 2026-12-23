@@ -7,7 +7,7 @@ import { useSettings } from "@/lib/settings-store";
 import { Banner, Button, Doodle, Icon, Switch } from "@/components/ui";
 import { AirlinePicker } from "@/components/leave/airlines";
 import { OnboardingLeave } from "@/components/leave/balance";
-import { SaturdayPolicyField } from "@/components/leave/days-off";
+import { SaturdayRow } from "@/components/leave/days-off";
 import { DestinationStamp } from "@/components/leave/identity";
 import { SignIn, type LinkProblem } from "@/components/leave/sign-in";
 import { LAST } from "./steps";
@@ -94,7 +94,7 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
               <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })}>
                 Weekday flights from 19:00 cost no leave
               </Switch>
-              <SaturdayPolicyField id="ob-sat" />
+              <SaturdayRow />
             </div>
             <p className="caption sdw-muted" style={{ margin: 0 }}>Extra days off, like a Christmas Eve half day, go in Settings. You can change all of this later.</p>
           </div>

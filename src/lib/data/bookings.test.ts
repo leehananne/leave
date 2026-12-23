@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countLeave, DEFAULT_SETTINGS, leaveOptions, rank } from "@/lib/domain";
-import { bookingFrom, bookingProblem, isBooked, isPast, isWatched, pastTrips, plannedTrips } from "./bookings";
+import { afterBookings, bookedLeave, bookingFrom, bookingProblem, isBooked, isPast, isWatched, pastTrips, plannedTrips } from "./bookings";
 import { leavePicture } from "@/lib/use-leave";
 import { buildTrips } from "./fixtures";
 
@@ -57,6 +57,27 @@ describe("the leave card", () => {
     const japan = trip("japan"), best = rank(japan.priced, DEFAULT_SETTINGS).top[0];
     const planned = (status: "watching" | "paused") => leavePicture([{ trip: { ...japan, status }, best } as never], DEFAULT_SETTINGS, "2026-12-16").tripsPlanned;
     expect([planned("watching"), planned("paused")]).toEqual([1, 0]);
+  });
+});
+
+describe("special leave and booked trips", () => {
+  const birthday = { id: "b", name: "Birthday leave", kind: "special" as const, date: "2027-03-14", days: 1, rule: "fortnight" as const, yearly: true };
+  const s = { ...DEFAULT_SETTINGS, extraDaysOff: [birthday] };
+  const book = (id: string, depart: string, ret: string) => ({ ...trip("hong-kong"), id, booking: { depart, ret, destinationCode: "HKG" } });
+  const later = book("later", "2027-03-22", "2027-03-23"), first = book("first", "2027-03-15", "2027-03-16");
+
+  it("goes to the first trip to leave, and no other", () => {
+    const { leave, used } = bookedLeave([later, first], s);
+    expect([leave.get("first")!.leaveDays, leave.get("later")!.leaveDays]).toEqual([1, 2]);
+    expect(used).toEqual({ "b@2027": 1 });
+    expect(leavePicture([{ trip: later }, { trip: first }] as never, s, "2026-12-16").balance.left).toBe(18 - 3);
+  });
+
+  it("is there for every trip being planned until one is booked", () => {
+    const planned = { ...first, status: "watching" as const };
+    expect(afterBookings(s, [planned]).specialUsed).toEqual({});
+    expect(afterBookings(s, [planned, later]).specialUsed).toEqual({ "b@2027": 1 });
+    expect(afterBookings(DEFAULT_SETTINGS, [later])).toBe(DEFAULT_SETTINGS);
   });
 });
 

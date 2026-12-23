@@ -45,7 +45,7 @@ For an employee whose Saturday is a non-working day, the Employment Act gives **
 
 On top of public holidays, per person (`extra_days_off`):
 - **Fixed date**, full or half day (Christmas Eve afternoon, a company holiday). A full day costs no leave and shows as a free pip; a half day costs 0.5. A departure or return day that is a half day never costs more than 0.5 under any policy. On a weekend it changes nothing. It is not a public holiday, so it's not in `holidays_covered`.
-- **Floating**, N days in a given leave year (birthday leave, a day in lieu you pick). Adds to that year's balance as a credit. Credits are outside "days left now", which is the HR system's annual-leave figure.
+- **Floating**, N days in a given leave year (a day in lieu you pick). Adds to that year's balance as a credit. Credits are outside "days left now", which is the HR system's annual-leave figure.
 - Settings suggests the common half days ahead (weekday Christmas Eve and Chinese New Year eve).
 
 ### 1.4 Holidays the person adds
@@ -55,6 +55,26 @@ For a holiday announced before MOM's dataset has it (Polling Day). It counts as 
 ### 1.5 Years not published yet
 
 A year counts as published only when MOM's data has it; holidays the person added don't count. Any window with a day in an unpublished year is marked "Holidays not out yet" (`holidaysPending`): its leave may be overstated.
+
+### 1.6 Special leave (D-025)
+
+Leave an employer gives around a date, such as birthday leave: a name, a date, a number of days, a rule for when it can be used, and whether it comes back every year. Implemented in `src/lib/domain/special.ts`.
+
+| Rule | Usable |
+|---|---|
+| `day` | On the date only |
+| `month` | Any day in the same calendar month |
+| `week` · `fortnight` | Up to 7 · 14 days either side |
+| `monthEither` | Up to a month either side; the last day of a shorter month |
+| `dates` | From and until dates the person sets |
+
+- It covers a trip's leave days inside that range **before** annual leave does. Days that cost nothing already (weekends, holidays, evening departures) never use it.
+- Whole days are covered before half days. If two special leaves fit, the one that ends sooner is used first.
+- It's **never part of the annual balance**. The balance shows it as "on top"; the ranking sees fewer leave days.
+- Each year has its own days, and a range can cross into the year either side. A 29 February date is 28 February in other years.
+- **Booked trips use it up**, in order of departure. Until then every watched trip can count it, because only one of them may be booked.
+
+**Test cases:** `special.test.ts`, and "special leave" in `bookings.test.ts`.
 
 ## 2. Leave counting
 

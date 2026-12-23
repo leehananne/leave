@@ -13,7 +13,26 @@ export type SaturdayPolicy = "pay" | "company" | "choose";
 /** A day off the employer gives on top of public holidays (domain-rules.md §1.3). */
 export type ExtraDayOff =
   | { id: string; name: string; kind: "fixed"; date: string; /** 1 = full day, 0.5 = half day. */ portion: 1 | 0.5 }
-  | { id: string; name: string; kind: "floating"; /** Leave year it belongs to. */ year: number; days: number };
+  | { id: string; name: string; kind: "floating"; /** Leave year it belongs to. */ year: number; days: number }
+  | SpecialLeave;
+
+/** When a special leave can be used, around its date. `dates` is a range the person picked. */
+export type SpecialRule = "day" | "month" | "week" | "fortnight" | "monthEither" | "dates";
+
+/** Leave given around a date, like birthday leave: used before annual leave, and only near that date (D-025). */
+export interface SpecialLeave {
+  id: string;
+  name: string;
+  kind: "special";
+  date: string;
+  days: number;
+  rule: SpecialRule;
+  /** With `dates` only: the first and last day it can be used. */
+  from?: string;
+  to?: string;
+  /** Comes round again on the same date every year. */
+  yearly: boolean;
+}
 
 /** A public holiday the person added before MOM's dataset has it (e.g. Polling Day). */
 export interface UserHoliday {
@@ -42,6 +61,8 @@ export interface Settings {
   /** With `company`: Saturday holiday date → the weekday the employer gives off instead. */
   inLieu: Record<string, string>;
   extraDaysOff: ExtraDayOff[];
+  /** Special leave booked trips have already used, by `SpecialYear.key`. Worked out by `afterBookings`; never saved. */
+  specialUsed?: Record<string, number>;
   userHolidays: UserHoliday[];
   /** Δ — minimum days between top-3 departures. */
   diversityDays: number;

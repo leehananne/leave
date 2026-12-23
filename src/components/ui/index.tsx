@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./Icon";
 export { Icon } from "./Icon";
 export type { IconName } from "./Icon";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 /* ---------- Button ---------- */
 type Variant = "primary" | "secondary" | "accent" | "ghost" | "glass";
@@ -45,12 +45,12 @@ export function LinkButton({ href, variant, size, block, icon, iconEnd, classNam
 }
 
 /** `mark` puts a dot on it: something new is behind it. Say so in the label too. */
-export function IconButton({ icon, label, variant, small, href, mark, onClick }: {
-  icon: IconName; label: string; variant?: "primary" | "ghost"; small?: boolean; href?: string; mark?: boolean; onClick?: () => void;
+export function IconButton({ icon, label, variant, small, href, mark, disabled, onClick }: {
+  icon: IconName; label: string; variant?: "primary" | "ghost"; small?: boolean; href?: string; mark?: boolean; disabled?: boolean; onClick?: () => void;
 }) {
   const cls = cx("sdw-iconbtn", variant && `sdw-iconbtn--${variant}`, small && "sdw-iconbtn--sm", mark && "lv-marked");
   if (href) return <Link className={cls} href={href} aria-label={label}><Icon name={icon} /></Link>;
-  return <button type="button" className={cls} aria-label={label} onClick={onClick}><Icon name={icon} /></button>;
+  return <button type="button" className={cls} aria-label={label} disabled={disabled} onClick={onClick}><Icon name={icon} /></button>;
 }
 
 /** The accent orb: Add trip only. */
@@ -139,14 +139,14 @@ export function Slider({ id, label, value, min, max, step, format, onChange }: {
   );
 }
 
-export function Stepper({ value, label, less, more, onLess, onMore, width = 76 }: {
-  value: ReactNode; label: string; less: string; more: string; onLess: () => void; onMore: () => void; width?: number;
+export function Stepper({ value, label, less, more, onLess, onMore, width = 76, disabled }: {
+  value: ReactNode; label: string; less: string; more: string; onLess: () => void; onMore: () => void; width?: number; disabled?: boolean;
 }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }} role="group" aria-label={label}>
-      <IconButton icon="minus" label={less} small onClick={onLess} />
+      <IconButton icon="minus" label={less} small disabled={disabled} onClick={onLess} />
       <output aria-live="polite" style={{ minWidth: width, textAlign: "center", font: "600 20px/24px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{value}</output>
-      <IconButton icon="plus" label={more} small onClick={onMore} />
+      <IconButton icon="plus" label={more} small disabled={disabled} onClick={onMore} />
     </div>
   );
 }
@@ -229,6 +229,8 @@ interface SheetLook {
   right?: ReactNode;
   /** Stays put under the scrolling body. */
   footer?: ReactNode;
+  /** The title as a large heading, with no Close beside it: give it a button that closes it in `footer`. */
+  big?: boolean;
 }
 
 /** A sheet with its own URL closes with a link (`closeHref`); one opened from a form closes with `onClose` and keeps what's typed. */
@@ -265,14 +267,14 @@ function DialogSheet({ onClose, ...look }: SheetLook & { onClose: () => void }) 
   );
 }
 
-function SheetContent({ title, labelId, children, right, footer, close }: SheetLook & { close: ReactNode }) {
+function SheetContent({ title, labelId, children, right, footer, big, close }: SheetLook & { close: ReactNode }) {
   return (
     <>
-      <header className="sdw-sheet__head" style={{ paddingTop: 28, paddingBottom: 14 }}>
+      <header className="sdw-sheet__head" style={{ paddingTop: 28, paddingBottom: big ? 6 : 14 }}>
         <span className="sdw-sheet__grab" aria-hidden="true" style={{ top: 10 }} />
-        {close}
-        <h2 className="title" id={labelId} style={{ margin: 0 }}>{title}</h2>
-        {right ?? <span style={{ width: 40 }} />}
+        {!big && close}
+        <h2 className={big ? "display-m" : "title"} id={labelId} style={{ margin: 0 }}>{title}</h2>
+        {!big && (right ?? <span style={{ width: 40 }} />)}
       </header>
       <div className="sdw-sheet__body lv-sheet__body">{children}</div>
       {footer && <div className="lv-sheet__foot">{footer}</div>}

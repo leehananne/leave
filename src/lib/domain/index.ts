@@ -1,6 +1,7 @@
 export * from "./dates";
 export * from "./holidays";
 export * from "./settings";
+export * from "./special";
 export * from "./leave";
 export * from "./balance";
 export * from "./days-off";

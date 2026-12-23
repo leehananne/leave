@@ -1,6 +1,6 @@
 import {
   ArrowDownRight, ArrowUp, ArrowUpRight, BadgeCheck, Bell, Building2, CalendarDays, CalendarMinus, Check, ChevronDown,
-  ChevronLeft, ChevronRight, ChevronUp, CirclePause, Clock, CloudOff, LogOut, Mail, MapPin, Footprints, Globe, House, Info, Leaf, Luggage, MessageCircle, Minus, MountainSnow,
+  ChevronLeft, ChevronRight, ChevronUp, CirclePause, Clock, CloudOff, Flag, Gift, LogOut, Mail, MapPin, Footprints, Globe, House, Info, Leaf, Luggage, MessageCircle, Minus, MountainSnow,
   Pencil, PiggyBank, Plane, Plus, RefreshCw, Repeat, Route, Scale, Search, Settings, Snowflake, Sparkles, Sun, TrendingDown, TrendingUp,
   Utensils, Waves, X, type LucideIcon,
 } from "lucide-react";
@@ -13,7 +13,7 @@ const ICONS = {
   "arrow-down-right": ArrowDownRight, "arrow-up": ArrowUp, "arrow-up-right": ArrowUpRight, "badge-check": BadgeCheck, bell: Bell,
   "building-2": Building2, "calendar-days": CalendarDays, "calendar-minus": CalendarMinus, check: Check,
   "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight, "chevron-up": ChevronUp, "circle-pause": CirclePause, clock: Clock, "cloud-off": CloudOff,
-  footprints: Footprints, globe: Globe, house: House, info: Info, leaf: Leaf, "log-out": LogOut, luggage: Luggage, mail: Mail, "map-pin": MapPin, "message-circle": MessageCircle,
+  flag: Flag, footprints: Footprints, gift: Gift, globe: Globe, house: House, info: Info, leaf: Leaf, "log-out": LogOut, luggage: Luggage, mail: Mail, "map-pin": MapPin, "message-circle": MessageCircle,
   minus: Minus, "mountain-snow": MountainSnow, pencil: Pencil, "piggy-bank": PiggyBank, plane: Plane, plus: Plus,
   "refresh-cw": RefreshCw, repeat: Repeat, route: Route, scale: Scale, search: Search, settings: Settings, snowflake: Snowflake, sparkles: Sparkles,
   sun: Sun, "trending-down": TrendingDown, "trending-up": TrendingUp, utensils: Utensils, waves: Waves, x: X,
