@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export { Icon } from "./Icon";
@@ -182,7 +182,7 @@ export function Banner({ kind, icon, title, children, action }: {
   );
 }
 
-/** Expressive doodle (CSS mask over ink). Decorative only; never in data, buttons or navigation. */
+/** Expressive doodle (CSS mask over ink). Decorative, never the only label: buttons that use one also have words (D-020). */
 export function Doodle({ name, size = 120, width, height, className, style }: {
   name: string; size?: number; width?: number; height?: number; className?: string; style?: CSSProperties;
 }) {
@@ -220,21 +220,63 @@ export function useToast(ms = 3200) {
 export const NOT_CONNECTED = "Saving changes needs the database, which isn't connected yet.";
 
 /* ---------- Sheet ---------- */
-export function Sheet({ title, closeHref, labelId, children, height }: {
-  title: string; closeHref: string; labelId: string; children: ReactNode; height?: string;
-}) {
+interface SheetLook {
+  title: string;
+  labelId: string;
+  children: ReactNode;
+  height?: string;
+  closeLabel?: string;
+  /** Top right, opposite Close. */
+  right?: ReactNode;
+  /** Stays put under the scrolling body. */
+  footer?: ReactNode;
+}
+
+/** A sheet with its own URL closes with a link (`closeHref`); one opened from a form closes with `onClose` and keeps what's typed. */
+export function Sheet(props: SheetLook & ({ closeHref: string } | { onClose: () => void })) {
+  if ("onClose" in props) return <DialogSheet {...props} />;
   return (
     <div className="lv-sheet-layer">
-      <Link href={closeHref} className="sdw-scrim lv-scrim" aria-label="Close" tabIndex={-1} scroll={false} />
-      <section className="sdw-sheet lv-sheet" role="dialog" aria-modal="true" aria-labelledby={labelId} style={{ maxHeight: height }}>
-        <header className="sdw-sheet__head" style={{ paddingTop: 28, paddingBottom: 14 }}>
-          <span className="sdw-sheet__grab" aria-hidden="true" style={{ top: 10 }} />
-          <Link className="sdw-topbar__link" href={closeHref} scroll={false}>Close</Link>
-          <h2 className="title" id={labelId} style={{ margin: 0 }}>{title}</h2>
-          <span style={{ width: 40 }} />
-        </header>
-        <div className="sdw-sheet__body lv-sheet__body">{children}</div>
+      <Link href={props.closeHref} className="sdw-scrim lv-scrim" aria-label="Close" tabIndex={-1} scroll={false} />
+      <section className="sdw-sheet lv-sheet" role="dialog" aria-modal="true" aria-labelledby={props.labelId} style={{ maxHeight: props.height }}>
+        <SheetContent {...props} close={<Link className="sdw-topbar__link" href={props.closeHref} scroll={false}>{props.closeLabel ?? "Close"}</Link>} />
       </section>
     </div>
+  );
+}
+
+/** A native modal dialog: the browser keeps focus inside and closes it on Escape. */
+function DialogSheet({ onClose, ...look }: SheetLook & { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current, before = document.activeElement;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => {
+      dialog?.close();
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+  return (
+    <dialog ref={ref} className="lv-sheet-layer lv-dialog" aria-labelledby={look.labelId} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="sdw-scrim lv-scrim" onClick={onClose} />
+      <section className="sdw-sheet lv-sheet" style={{ maxHeight: look.height }}>
+        <SheetContent {...look} close={<button type="button" className="sdw-topbar__link" onClick={onClose}>{look.closeLabel ?? "Close"}</button>} />
+      </section>
+    </dialog>
+  );
+}
+
+function SheetContent({ title, labelId, children, right, footer, close }: SheetLook & { close: ReactNode }) {
+  return (
+    <>
+      <header className="sdw-sheet__head" style={{ paddingTop: 28, paddingBottom: 14 }}>
+        <span className="sdw-sheet__grab" aria-hidden="true" style={{ top: 10 }} />
+        {close}
+        <h2 className="title" id={labelId} style={{ margin: 0 }}>{title}</h2>
+        {right ?? <span style={{ width: 40 }} />}
+      </header>
+      <div className="sdw-sheet__body lv-sheet__body">{children}</div>
+      {footer && <div className="lv-sheet__foot">{footer}</div>}
+    </>
   );
 }

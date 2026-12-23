@@ -1,4 +1,5 @@
-import { eachDay, type ISODate } from "@/lib/domain";
+import { eachDay, type ISODate, type Weather } from "@/lib/domain";
+import { weatherFor } from "./climate";
 import { bestSeason } from "./places";
 import type { Trip } from "./types";
 
@@ -19,4 +20,9 @@ export function seasonFit(trip: Pick<Trip, "activity" | "countryCode" | "months"
     ? season >= 1 ? "In season" : season > 0 ? "Edge of season" : "Out of season"
     : season >= 1 ? "In your months" : "Partly in your months";
   return { season, seasonNote };
+}
+
+/** Everything about a window that doesn't depend on its fare: season fit, and what the weather is usually like. */
+export function windowFacts(trip: Pick<Trip, "activity" | "countryCode" | "months" | "airports">, depart: ISODate, ret: ISODate): { season: number; seasonNote: string; weather?: Weather } {
+  return { ...seasonFit(trip, depart, ret), weather: weatherFor(trip.airports, depart, ret) };
 }

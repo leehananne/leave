@@ -1,4 +1,7 @@
-import { addDays, eachDay, type ISODate, type PricedWindow, type PricePoint } from "@/lib/domain";
+import { addDays, defaultPreferences, eachDay, letterPicture, seatsFor, type ISODate, type Person, type PricedWindow, type PricePoint } from "@/lib/domain";
+import { mentionOf } from "@/lib/intake/check";
+import type { TripSoFar } from "@/lib/intake/intake";
+import { weatherFor } from "./climate";
 import type { ChatMessage, PastTrip, Trip, Update } from "./types";
 
 /**
@@ -31,6 +34,13 @@ function levelsFor(start: ISODate, end: ISODate, seed: number): number[] {
 }
 
 const NOV_LEVELS = [3, 3, 2, 2, 2, 3, 4, 3, 2, 2, 1, 1, 2, 3, 3, 2, 2, 1, 1, 1, 2, 3, 3, 2, 2, 2, 3, 4, 4, 3];
+
+/** The people in sample-data mode. Mum and Dad are on the Taiwan trip. */
+export const SAMPLE_PEOPLE: Person[] = [
+  { id: "mum", isMe: false, name: "Mum", ageGroup: "senior", ...defaultPreferences("senior"), picture: { style: "doodle", hue: "tomato", hair: "bob", extras: [] } },
+  { id: "dad", isMe: false, name: "Dad", ageGroup: "senior", ...defaultPreferences("senior"), picture: { style: "doodle", hue: "sky", hair: "short", extras: ["glasses"] } },
+  { id: "kai", isMe: false, name: "Kai", ageGroup: "child", ...defaultPreferences("child"), picture: letterPicture("olive") },
+];
 
 export function buildTrips(now: Date): Trip[] {
   const w = (p: Omit<PricedWindow, "fetchedAt"> & { fetchedAt?: string }, fetchedAt: string): PricedWindow => ({ ...p, fetchedAt: p.fetchedAt ?? fetchedAt });
@@ -107,7 +117,9 @@ export function buildTrips(now: Date): Trip[] {
     ],
   };
 
+  // A trip for three: prices are for the group, and the cheapest dates are hot ones that Mum and Dad would rather avoid.
   const taiwanAt = hoursAgo(now, 74);
+  const inTaipei = (p: Parameters<typeof w>[0]) => w({ ...p, weather: weatherFor(["TPE"], p.depart, p.ret) }, taiwanAt);
   const taiwan: Trip = {
     id: "taiwan",
     name: "Taiwan",
@@ -118,19 +130,23 @@ export function buildTrips(now: Date): Trip[] {
     hue: "mustard",
     lengths: [4],
     earliest: "2027-03-01",
-    latest: "2027-03-31",
+    latest: "2027-05-31",
+    people: ["mum", "dad"],
+    seats: seatsFor(SAMPLE_PEOPLE.filter((p) => p.ageGroup === "senior")),
     cabin: "economy",
     maxStops: 1,
     status: "watching",
     fetchedAt: taiwanAt,
     refreshError: "The last 3 refreshes failed.",
     priced: [
-      w({ depart: "2027-03-05", ret: "2027-03-08", price: 410, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
-        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }, taiwanAt),
-      w({ depart: "2027-03-12", ret: "2027-03-15", price: 450, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
-        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }, taiwanAt),
-      w({ depart: "2027-03-26", ret: "2027-03-29", price: 520, confidence: "detailed", departTime: "08:30", returnTime: "18:00",
-        carrier: "CI", stops: 0, flightMinutes: 295, season: 0.8, seasonNote: "Spring showers", priceLevel: "high" }, taiwanAt),
+      inTaipei({ depart: "2027-03-05", ret: "2027-03-08", price: 1230, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
+        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }),
+      inTaipei({ depart: "2027-03-12", ret: "2027-03-15", price: 1350, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
+        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }),
+      inTaipei({ depart: "2027-03-26", ret: "2027-03-29", price: 1560, confidence: "detailed", departTime: "08:30", returnTime: "18:00",
+        carrier: "CI", stops: 0, flightMinutes: 295, season: 0.8, seasonNote: "Spring showers", priceLevel: "high" }),
+      inTaipei({ depart: "2027-05-28", ret: "2027-05-31", price: 1080, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
+        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mango season", priceLevel: "low" }),
     ],
   };
 
@@ -194,10 +210,16 @@ export function buildUpdates(now: Date): Update[] {
 
 /** Example intake transcript (requirements.md "Chat flow"). Shown in sample-data mode only. */
 export const INTAKE_CHAT: ChatMessage[] = [
-  { role: "me", text: "Somewhere in Japan for the autumn leaves, about a week" },
-  { role: "claude", text: "Foliage in Japan, 5–8 days. Peak is usually mid-Nov to early Dec. Which airports?", quickReplies: ["Tokyo", "Osaka", "Both"] },
-  { role: "me", text: "Both. Evening flights are fine" },
+  { role: "me", text: "A week in Tokyo with my parents, May, June or autumn. Just wandering" },
+  { role: "claude", text: "I've added Mum and Dad, so milder dates rank higher. Is this right?" },
 ];
+
+/** The trip that chat works out. */
+export const INTAKE_TRIP: TripSoFar = {
+  name: "Tokyo", countryCode: "JP", airports: [{ city: "Tokyo", code: "HND" }, { city: "Tokyo", code: "NRT" }], activity: "city",
+  minDays: 7, maxDays: 9, months: [5, 6, 9, 10], dates: null, cabin: null, maxStops: null, maxLeave: null,
+  people: SAMPLE_PEOPLE.filter((p) => p.ageGroup === "senior").map(mentionOf),
+};
 
 export const TRIP_CHAT: Record<string, ChatMessage[]> = {
   japan: [

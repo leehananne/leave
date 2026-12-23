@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { buildTrips } from "@/lib/data/fixtures";
+import { companionsOf, seatsFor, wants, type Person } from "@/lib/domain";
 import type { TripDraft } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
+import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { FARE_COLUMNS, fromRow, searchKey, toRow, TRIP_COLUMNS, withFares, type FareRow, type TripRow } from "@/lib/supabase/trips-db";
@@ -32,6 +34,8 @@ interface Ctx {
   sample: boolean;
   save: (draft: TripDraft, id?: string) => Promise<SaveResult>;
   remove: (id: string) => Promise<boolean>;
+  /** Whether this trip weighs the weather for whoever favours milder months. Re-ranks; prices stay. */
+  setMildMonths: (id: string, on: boolean) => Promise<boolean>;
   retry: () => void;
   /** The latest refresh asked for in this session, per trip. */
   kicks: Record<string, FareKick>;
@@ -46,6 +50,7 @@ const TripsContext = createContext<Ctx>({
   sample: true,
   save: async () => ({ ok: false, error: "Not ready" }),
   remove: async () => false,
+  setMildMonths: async () => false,
   retry: () => {},
   kicks: {},
   checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
@@ -66,24 +71,43 @@ async function loadFares(trips: Trip[]): Promise<Trip[]> {
 
 const SAVE_FAILED = "Couldn't save the trip. Check your connection and try again.";
 
+/** The form checks the party first, so this is only reached when someone was changed on another device. */
+const saveError = (message: string) =>
+  message.includes("trips_party_size") ? "One search covers up to 9 people. Leave someone out, or make a second trip."
+  : message.includes("trips_lap_infants") ? "Each baby on a lap needs their own adult. Give one a seat, or bring another adult."
+  : SAVE_FAILED;
+
 /** A draft as a trip, for sample-data mode (no database). `before` is the trip being edited, if any. */
 function sampleTrip(d: TripDraft, id: string, maxStops: number, before?: Trip): Trip {
   return {
     id, name: d.name, countryCode: d.countryCode, localName: d.localName, airports: d.airports, activity: d.activity,
     lengths: d.lengths, earliest: d.earliest, latest: d.latest, months: d.months,
     cabin: d.cabin ?? before?.cabin ?? "economy", maxStops: d.maxStops ?? maxStops, maxLeave: d.maxLeave ?? before?.maxLeave,
-    status: "watching", priced: [],
+    people: d.people ?? before?.people, mildMonths: before?.mildMonths, status: "watching", priced: [],
   };
+}
+
+/** Prices go when what they were searched for changes. */
+const keepPrices = (next: Trip, before: Trip): Trip =>
+  searchKey(next) === searchKey(before) ? next : { ...next, priced: [], screen: undefined, fetchedAt: undefined, refreshError: undefined, noFaresReason: undefined };
+
+/** What the database works out from a trip's people (migration 0007), for sample-data mode. */
+function withParty(t: Trip, people: Person[]): Trip {
+  if (t.status !== "watching") return t;
+  const going = companionsOf(t, people);
+  return keepPrices({ ...t, people: going.map((p) => p.id), seats: seatsFor(going), schoolHolidays: going.some((p) => wants(p, "schoolHolidays")) }, t);
 }
 
 export function TripsProvider({ children }: { children: ReactNode }) {
   const { auth } = useAuth();
   const { settings } = useSettings();
+  const { others, version } = usePeople();
   const sample = auth.status === "off";
   const userId = auth.status === "in" ? auth.userId : null;
   // Seed trips are built once per load; their "updated 2 h ago" times are relative to then.
   const [seed] = useState(() => (sample ? buildTrips(new Date()) : []));
-  const [trips, setTrips] = useState<Trip[]>(seed);
+  const [stored, setTrips] = useState<Trip[]>(seed);
+  const trips = useMemo(() => (sample ? stored.map((t) => withParty(t, others)) : stored), [sample, stored, others]);
   const [status, setStatus] = useState<TripsStatus>(sample ? "ready" : "loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -110,6 +134,19 @@ export function TripsProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [auth.status, userId, attempt]);
+
+  // Someone changed or was removed: the database has updated their trips, and cleared prices that no longer fit. Read
+  // them again, but don't start fare checks: one edit could touch every trip, and each check spends searches.
+  const seen = useRef(version);
+  useEffect(() => {
+    if (seen.current === version) return;
+    seen.current = version;
+    if (sample) return;
+    supabaseBrowser().from("trips").select(TRIP_COLUMNS).order("created_at").returns<TripRow[]>()
+      .then(async ({ data, error }) => {
+        if (!error) setTrips(await loadFares(data.map(fromRow)));
+      });
+  }, [sample, version]);
 
   const [kicks, setKicks] = useState<Record<string, FareKick>>({});
   const checkPrices = useCallback(async (id: string, reason: "saved" | "manual" = "manual"): Promise<FareKick> => {
@@ -145,7 +182,9 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     if (sample) {
       const tripId = id ?? `local-${Date.now().toString(36)}`;
       const next = sampleTrip(draft, tripId, maxStops, before);
-      setTrips((ts) => (id ? ts.map((t) => (t.id === id ? { ...t, ...next, priced: t.priced, screen: t.screen, fetchedAt: t.fetchedAt } : t)) : [...ts, next]));
+      setTrips((ts) => (id
+        ? ts.map((t) => (t.id === id ? keepPrices({ ...t, ...next, priced: t.priced }, t) : t))
+        : [...ts, next]));
       return { ok: true, id: tripId };
     }
     const sb = supabaseBrowser();
@@ -154,7 +193,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     const res = id
       ? await sb.from("trips").update(row).eq("id", id).select(TRIP_COLUMNS).single<TripRow>()
       : await sb.from("trips").insert(row).select(TRIP_COLUMNS).single<TripRow>();
-    if (res.error || !res.data) return { ok: false, error: SAVE_FAILED };
+    if (res.error || !res.data) return { ok: false, error: saveError(res.error?.message ?? "") };
     const row2 = fromRow(res.data);
     const same = before && searchKey(before) === searchKey(row2);
     const saved = same ? { ...row2, priced: before.priced, screen: before.screen } : row2;
@@ -172,11 +211,20 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return true;
   }, [sample]);
 
+  const setMildMonths = useCallback(async (id: string, on: boolean) => {
+    const show = (v: boolean) => setTrips((ts) => ts.map((t) => (t.id === id ? { ...t, mildMonths: v } : t)));
+    show(on);
+    if (sample) return true;
+    const { error } = await supabaseBrowser().from("trips").update({ mild_months: on }).eq("id", id);
+    if (error) show(!on);
+    return !error;
+  }, [sample]);
+
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   const value = useMemo(
-    () => ({ trips, status, sample, save, remove, retry, kicks, checkPrices, reload }),
-    [trips, status, sample, save, remove, retry, kicks, checkPrices, reload],
+    () => ({ trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload }),
+    [trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload],
   );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

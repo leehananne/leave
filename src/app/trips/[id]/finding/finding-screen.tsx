@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SG_HOLIDAYS, amount, enumerateWindows, num, totalPrice } from "@/lib/domain";
+import { SG_HOLIDAYS, amount, num, partyOf, totalPrice, windowsFor } from "@/lib/domain";
 import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
+import { usePeople } from "@/lib/people-store";
 import { useRanking } from "@/lib/settings-store";
 import { Button, Doodle, Icon, LinkButton } from "@/components/ui";
 import { useFareRun } from "@/lib/fare-run";
@@ -27,6 +28,8 @@ const STAGE_STEP = { screening: 2, pricing: 3, ranking: 4, done: 5 } as const;
 
 function Finding({ trip }: { trip: Trip }) {
   const { all } = useRanking(trip);
+  const { others } = usePeople();
+  const party = partyOf(trip, others);
   const { sample, checkPrices } = useTripStore();
   const run = useFareRun(trip);
   const simulate = sample && !!trip.fetchedAt;
@@ -50,18 +53,18 @@ function Finding({ trip }: { trip: Trip }) {
     : 2;
   const stuck = mode === "waiting" || mode === "unpriced" || mode === "failed";
 
-  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
+  const windows = windowsFor(trip).length;
   const holidays = SG_HOLIDAYS.filter((h) => h.observed >= trip.earliest && h.observed <= trip.latest).length;
   const screenedNote = run.screened != null && stage > 2 ? `${num(run.screened)} departure dates priced (indicative)` : `Calendar prices into ${trip.airports.join(", ")} for every departure date (indicative)`;
   const pricedNote = run.priced != null && stage > 3 ? `${run.priced} window${run.priced === 1 ? "" : "s"} priced on allowlisted airlines` : "Real itineraries, allowlisted airlines only";
   const steps: [string, string][] = [
-    ["Counting leave on the SG calendar", `${windows} windows · ${holidays} public holiday${holidays === 1 ? "" : "s"} · evening departures free`],
+    ["Counting leave on the SG calendar", `${windows} windows${trip.schoolHolidays ? " in the school holidays" : ""} · ${holidays} public holiday${holidays === 1 ? "" : "s"} · evening departures free`],
     ["Screening prices",
       mode === "waiting" ? "Waiting: fare checks aren't connected"
       : mode === "unpriced" ? "Not checked yet"
       : mode === "failed" && stage === 2 ? "Stopped: see above" : screenedNote],
     ["Pricing the shortlist", mode === "failed" && stage === 3 ? "Stopped: see above" : pricedNote],
-    ["Ranking your top 3", "Fare + leave + season, then spread the dates"],
+    ["Ranking your top 3", `Fare${party.size > 1 ? " per person" : ""} + ${party.size > 1 ? "your " : ""}leave + season${party.mild.length ? " + weather" : ""}, then spread the dates`],
   ];
   const from = all.length ? Math.min(...all.map(totalPrice)) : undefined;
   const minLeave = all.length ? Math.min(...all.map((w) => w.leave.leaveDays)) : undefined;
@@ -79,7 +82,7 @@ function Finding({ trip }: { trip: Trip }) {
   const subtitle = {
     sim: stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen.",
     progress: stage >= 4 ? "Ranking now. This takes a few seconds." : "This takes about a minute. You can leave this screen; prices show on the trip when they're in.",
-    done: all.length ? "Ranked on fare, leave days and season, with the dates spread apart." : trip.noFaresReason ?? "No window has a valid itinerary.",
+    done: all.length ? `Ranked on fare, leave days${party.mild.length ? ", season and weather" : " and season"}, with the dates spread apart.` : trip.noFaresReason ?? "No window has a valid itinerary.",
     failed: run.message ?? "Something went wrong.",
     waiting: run.message ? `Its date windows are counted. ${run.message}` : "Its date windows are counted. Prices come in once fare checks are connected.",
     unpriced: "Its date windows are counted. Prices haven't been checked yet.",
@@ -125,7 +128,7 @@ function Finding({ trip }: { trip: Trip }) {
 
         {showKeys && (
           <div className="sdw-keys" aria-label="Early look, indicative">
-            <Key label="From" pre={mode === "sim" ? "~S$" : "S$"} value={amount(from!)} indicative={mode === "sim"} size={20} />
+            <Key label={party.size > 1 ? `From, for ${party.size}` : "From"} pre={mode === "sim" ? "~S$" : "S$"} value={amount(from!)} indicative={mode === "sim"} size={20} />
             <Key label="Days off" value={lo === hi ? lo : `${lo}–${hi}`} size={20} />
             <Key label="Leave from" value={num(minLeave!)} unit="days" size={20} />
           </div>

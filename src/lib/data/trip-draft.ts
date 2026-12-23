@@ -1,4 +1,7 @@
-import { addDays, diffDays, monthShort, toDate, type ISODate } from "@/lib/domain";
+import {
+  addDays, diffDays, monthShort, nameList, partyProblem, SCHOOL_CALENDAR_UNTIL, seatsFor, toDate, vacationsOf, wants, windowsFor,
+  type ISODate, type Person,
+} from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
 import { airportsFor, bestSeason, findPlace, type Place } from "./places";
 import type { Activity, Trip } from "./types";
@@ -23,6 +26,8 @@ export interface TripInput {
   dates?: { from: ISODate; to: ISODate };
   min: number;
   max: number;
+  /** Who's going besides the person themselves. */
+  people?: Person[];
 }
 
 /** A trip ready to save: the `trips` row without owner, origin and refresh state. */
@@ -43,11 +48,13 @@ export interface TripDraft {
   cabin?: Trip["cabin"];
   maxStops?: number;
   maxLeave?: number;
+  /** Ids of the people going besides the person themselves. Unset keeps the ones the trip has. */
+  people?: string[];
 }
 
 export type DraftResult =
   | { ok: true; draft: TripDraft }
-  | { ok: false; field: "dest" | "airports" | "months" | "length"; error: string };
+  | { ok: false; field: "dest" | "people" | "airports" | "months" | "length"; error: string };
 
 export interface Span {
   earliest: ISODate;
@@ -132,8 +139,36 @@ function datesSpan({ from, to }: { from: ISODate; to: ISODate }, min: number, ma
   return { earliest, latest, lastDepart, months };
 }
 
-/** What "Best season" means for this destination and activity, as one sentence; undefined when there's no data. */
-export function seasonHint(dest: string | Place, activity: Activity, maxLength: number, today: ISODate): string | undefined {
+const lengthsOf = (min: number, max: number) => Array.from({ length: Math.max(0, max - min + 1) }, (_, i) => min + i);
+
+/** The windows that miss no school, for a trip with someone who only goes in the holidays. */
+const schoolWindows = (span: Span, min: number, max: number) => windowsFor({ ...span, lengths: lengthsOf(min, max), schoolHolidays: true });
+
+/** Why no window misses no school. */
+const noSchoolWindows = (span: Span): string =>
+  span.earliest > SCHOOL_CALENDAR_UNTIL
+    ? `School holidays are only published up to ${toDate(SCHOOL_CALENDAR_UNTIL).getUTCFullYear()}. Pick earlier dates.`
+    : `No school holidays fit in ${monthsLabel(span.months)}. Pick other months, or a shorter trip.`;
+
+const inWords = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** What going with these people does to the dates, as a sentence; undefined when it does nothing. */
+function peopleHint(people: Person[], span: Span, min: number, max: number): string | undefined {
+  const school = people.filter((p) => wants(p, "schoolHolidays")), mild = people.filter((p) => wants(p, "mildMonths"));
+  if (school.length) {
+    const windows = schoolWindows(span, min, max);
+    if (!windows.length) return noSchoolWindows(span);
+    const names = vacationsOf(windows);
+    return `Only ${names.length ? `the ${inWords(names)} school holidays` : "long weekends"}, so ${nameList(school)} won't miss class.`;
+  }
+  return mild.length ? `I'll search ${monthsLabel(span.months)} and favour milder dates for ${nameList(mild)}.` : undefined;
+}
+
+/**
+ * What the dates mean for this trip, as a sentence or two: the best season for the destination and activity, and what
+ * whoever's going changes. Undefined when there's no season data.
+ */
+export function seasonHint(dest: string | Place, activity: Activity, maxLength: number, today: ISODate, people: Person[] = [], minLength = maxLength): string | undefined {
   const place = typeof dest === "string" ? findPlace(dest)?.place : dest;
   if (!place) return undefined;
   const season = bestSeason(activity, place.countryCode);
@@ -141,7 +176,14 @@ export function seasonHint(dest: string | Place, activity: Activity, maxLength: 
   const span = searchSpan(season.months, maxLength, today);
   if (!span) return undefined;
   const year = toDate(span.lastDepart).getUTCFullYear();
-  return `${season.note ?? `${place.name} is usually best for this in ${monthsLabel(span.months)}.`} I'll look at departures across ${monthsLabel(span.months)} ${year}.`;
+  const why = season.note ?? `${place.name} is usually best for this in ${monthsLabel(span.months)}.`;
+  return `${why} ${peopleHint(people, span, minLength, maxLength) ?? `I'll look at departures across ${monthsLabel(span.months)} ${year}.`}`;
+}
+
+/** The same for months the person picked: only worth saying when someone going changes what's searched or how it ranks. */
+export function monthsHint(months: number[], maxLength: number, today: ISODate, people: Person[], minLength = maxLength): string | undefined {
+  const span = months.length ? searchSpan(months, maxLength, today) : undefined;
+  return span && peopleHint(people, span, minLength, maxLength);
 }
 
 /** Checks the form and turns it into a trip to save, or says what's missing. */
@@ -152,6 +194,8 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
       ? { ok: false, field: "dest", error: `I don't know "${input.dest.trim()}" yet. Try a country or city, like Japan or Seoul, or use chat.` }
       : { ok: false, field: "dest", error: "Where to? Type a country or city." };
   }
+  const problem = input.people && partyProblem(seatsFor(input.people));
+  if (problem) return { ok: false, field: "people", error: problem };
   const airports = airportsFor(match.place, input.picked);
   if (airports.length === 0) return { ok: false, field: "airports", error: "Pick at least one city to fly into." };
 
@@ -178,6 +222,9 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
     span = searchSpan(months, max, today);
   }
   if (!span) return { ok: false, field: "months", error: "Those months are too far ahead: airlines sell about 11 months out." };
+  if (input.people?.some((p) => wants(p, "schoolHolidays")) && !schoolWindows(span, min, max).length) {
+    return { ok: false, field: "months", error: noSchoolWindows(span) };
+  }
 
   return {
     ok: true,
@@ -187,10 +234,11 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
       localName: match.place.localName,
       airports,
       activity: input.activity,
-      lengths: Array.from({ length: max - min + 1 }, (_, i) => min + i),
+      lengths: lengthsOf(min, max),
       earliest: span.earliest,
       latest: span.latest,
       months: span.months,
+      ...(input.people && { people: input.people.map((p) => p.id) }),
     },
   };
 }

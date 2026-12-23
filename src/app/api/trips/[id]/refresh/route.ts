@@ -5,6 +5,7 @@ import { serpApiSource } from "@/lib/fares/serpapi";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AUTH_ENABLED } from "@/lib/supabase/config";
 import { supabaseServer } from "@/lib/supabase/server";
+import { fetchPeople } from "@/lib/supabase/people-db";
 import { fetchSettings } from "@/lib/supabase/settings-db";
 
 /** Room for the run that continues after the response (`after`): two rounds of parallel searches, 1–11 s each. */
@@ -48,8 +49,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (recent.data) return NextResponse.json({ id: recent.data.id, started: false });
 
   const settings = (await fetchSettings(sb))?.settings ?? DEFAULT_SETTINGS;
+  const people = await fetchPeople(sb);
   const run = await startRefresh(admin, trip, reason);
   if (run.started)
-    after(() => executeRefresh(admin, run.id, trip, settings, { source: serpApiSource(), today: todaySG(), allowance: accountAllowance() }));
+    after(() => executeRefresh(admin, run.id, trip, settings, people, { source: serpApiSource(), today: todaySG(), allowance: accountAllowance() }));
   return NextResponse.json(run, { status: run.started ? 202 : 200 });
 }

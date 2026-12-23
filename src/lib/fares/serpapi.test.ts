@@ -27,6 +27,17 @@ describe("SerpApi queries", () => {
     expect(includeAirlines(["QF", "CX"])).toBe("CX");
   });
 
+  it("searches for everyone going, one adult when nobody else is", () => {
+    const seats = { adults: 3, children: 1, infantsSeat: 0, infantsLap: 1 };
+    for (const q of [calendarQuery("SIN", "NRT", "2027-10-01", "2027-12-31", 7, { ...C, seats }), flightsQuery(ROUTE, "2027-11-19", "2027-11-25", { ...C, seats })]) {
+      expect(q).toMatchObject({ adults: "3", children: "1", infants_on_lap: "1" });
+      expect(q).not.toHaveProperty("infants_in_seat");
+    }
+    const solo = flightsQuery(ROUTE, "2027-11-19", "2027-11-25", C);
+    expect(solo).toMatchObject({ adults: "1" });
+    expect(solo).not.toHaveProperty("children");
+  });
+
   it("maps max stops onto Google's stops filter", () => {
     expect([0, 1, 2, 3].map(stopsParam)).toEqual(["1", "2", "3", "0"]);
   });

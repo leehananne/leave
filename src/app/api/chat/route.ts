@@ -2,10 +2,12 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import { todaySG } from "@/lib/fares/refresh-db";
+import type { IntakeContext } from "@/lib/intake/check";
 import { claudeAsk, NoTurnError } from "@/lib/intake/claude";
-import { IntakeRequest, systemPrompt, takeTurn, type IntakeContext } from "@/lib/intake/intake";
+import { IntakeRequest, systemPrompt, takeTurn } from "@/lib/intake/intake";
 import { AUTH_ENABLED } from "@/lib/supabase/config";
 import { supabaseServer } from "@/lib/supabase/server";
+import { fetchPeople } from "@/lib/supabase/people-db";
 import { fetchSettings } from "@/lib/supabase/settings-db";
 
 export const maxDuration = 60;
@@ -16,8 +18,8 @@ const fail = (status: number, error: string, message: string) => NextResponse.js
 
 /**
  * POST /api/chat  { messages: { role: "me" | "claude", text }[], trip: TripSoFar | null }
- * One turn of the add-trip chat: Claude's reply, the trip so far, and a draft once it's complete and valid.
- * Nothing is stored here; the page saves the draft when the person confirms it.
+ * One turn of the add-trip chat: Claude's reply and the trip so far. Nothing is stored here: the page checks
+ * the trip, lets the person change it, and saves it when they confirm.
  */
 export async function POST(req: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -31,8 +33,9 @@ export async function POST(req: Request) {
   const body = raw.length > MAX_BODY ? undefined : IntakeRequest.safeParse(parseJson(raw));
   if (!body?.success) return fail(400, "bad_request", "I couldn't read that message. Try a shorter one, or start again.");
 
-  const settings = (await fetchSettings(sb))?.settings ?? DEFAULT_SETTINGS;
-  const ctx: IntakeContext = { today: todaySG(), homeAirport: settings.homeAirport, maxStops: settings.maxStops };
+  const [row, people] = await Promise.all([fetchSettings(sb), fetchPeople(sb)]);
+  const settings = row?.settings ?? DEFAULT_SETTINGS;
+  const ctx: IntakeContext = { today: todaySG(), homeAirport: settings.homeAirport, maxStops: settings.maxStops, people };
   try {
     return NextResponse.json(await takeTurn(claudeAsk(apiKey, systemPrompt(ctx)), body.data.messages, body.data.trip, ctx));
   } catch (e) {

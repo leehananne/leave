@@ -89,6 +89,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 - Two sources share one look: **Travel doodles** (originals for this app, `assets/Travel doodles/`) and **Doodle Icons** by Khushmeen Sidhu (CC0, `assets/Doodles/`, full set in `assets/Doodles/library.json`). See the Doodle component.
 - Where: empty states, onboarding, the chat welcome, the "no fares" and error states, and as an optional stamp motif at md and lg sizes. Never in tables, cards with data, buttons or navigation.
 - How: one doodle per view, 64–160px, drawn as a CSS mask over `var(--ink)` (`sdw-doodle`) so it works in both themes. Never colour a doodle or place it as an `<img>`.
+- Exception (D-020): the faces people build for their travellers, and the goal tiles. These may be coloured, small and inside buttons. They are still drawn from masks or inline SVG, never an `<img>`.
 - Icons in these previews are drawn locally in `components/bundle.css` under Lucide's names (`<i data-lucide="plane">`), so they render with no network access. The app renders the same names with `lucide-react`.
 
 ## Components

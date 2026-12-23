@@ -1,4 +1,4 @@
-import type { ISODate, Segment } from "@/lib/domain";
+import type { ISODate, Seats, Segment } from "@/lib/domain";
 
 /**
  * One adapter interface for every fare source (architecture.md §3). Today: SerpApi (serpapi.ts) —
@@ -41,6 +41,8 @@ export interface Constraints {
   cabin: "economy" | "premium" | "business";
   maxStops: number;
   allowlist: string[];
+  /** Everyone going; one adult when unset. Prices come back as the total for all of them. */
+  seats?: Seats;
 }
 
 export interface FareSource {

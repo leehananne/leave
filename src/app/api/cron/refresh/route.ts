@@ -5,6 +5,7 @@ import { executeRefresh, pooledAllowance, RESERVED_FOR_SAVES, startRefresh, toda
 import { searchesLeft, serpApiSource } from "@/lib/fares/serpapi";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fromRow, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
+import { fetchPeople } from "@/lib/supabase/people-db";
 import { fetchSettings } from "@/lib/supabase/settings-db";
 
 export const maxDuration = 60;
@@ -52,9 +53,10 @@ export async function GET(req: Request) {
   const refreshed = await Promise.all(due.map(async ({ trip, owner }) => {
     try {
       const settings = (await fetchSettings(admin, owner))?.settings ?? DEFAULT_SETTINGS;
+      const people = await fetchPeople(admin, owner);
       const run = await startRefresh(admin, trip, "scheduled");
       if (!run.started) return { trip: trip.id, status: "already running" };
-      return { trip: trip.id, status: await executeRefresh(admin, run.id, trip, settings, { source: serpApiSource(), today, allowance }) };
+      return { trip: trip.id, status: await executeRefresh(admin, run.id, trip, settings, people, { source: serpApiSource(), today, allowance }) };
     } catch (e) {
       return { trip: trip.id, status: "error", error: e instanceof Error ? e.message : String(e) };
     }

@@ -1,4 +1,4 @@
-import { AIRLINES, EXCLUDED, itineraryAllowed, type ISODate, type Segment } from "@/lib/domain";
+import { AIRLINES, EXCLUDED, itineraryAllowed, SOLO, type ISODate, type Segment } from "@/lib/domain";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
 /**
@@ -14,8 +14,21 @@ import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./sou
 
 /** SERPAPI_BASE_URL points the adapter at a stand-in server in end-to-end tests; unset in every real deploy. */
 const base = () => process.env.SERPAPI_BASE_URL || "https://serpapi.com";
-const COMMON = { currency: "SGD", hl: "en", gl: "sg", adults: "1" } as const;
+const COMMON = { currency: "SGD", hl: "en", gl: "sg" } as const;
 const CABIN: Record<Constraints["cabin"], string> = { economy: "1", premium: "2", business: "3" };
+
+/**
+ * Who's flying. A search for a group comes back priced for the whole group: checked live on 23 Dec 2026, where two
+ * adults and a child cost 2.6 to 4.2 times one adult on the same dates, so multiplying one adult's fare would be wrong.
+ */
+export function passengers({ seats = SOLO }: Pick<Constraints, "seats">): Record<string, string> {
+  return {
+    adults: String(seats.adults),
+    ...(seats.children && { children: String(seats.children) }),
+    ...(seats.infantsSeat && { infants_in_seat: String(seats.infantsSeat) }),
+    ...(seats.infantsLap && { infants_on_lap: String(seats.infantsLap) }),
+  };
+}
 
 /** Google Flights' `stops` filter: 1 nonstop, 2 one stop or fewer, 3 two or fewer, 0 any. */
 export const stopsParam = (maxStops: number) => (maxStops <= 0 ? "1" : maxStops === 1 ? "2" : maxStops === 2 ? "3" : "0");
@@ -32,6 +45,7 @@ export function calendarQuery(origin: string, destination: string, from: ISODate
   return {
     engine: "google_flights_calendar",
     ...COMMON,
+    ...passengers(c),
     type: "1",
     departure_id: origin,
     arrival_id: destination,
@@ -48,6 +62,7 @@ export function flightsQuery(route: Route, depart: ISODate, ret: ISODate, c: Con
   return {
     engine: "google_flights",
     ...COMMON,
+    ...passengers(c),
     type: "1",
     departure_id: route.origin,
     arrival_id: route.destinations.join(","),

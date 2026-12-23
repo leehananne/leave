@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowUp, ArrowUpRight, BadgeCheck, Building2, CalendarDays, CalendarMinus, Check, ChevronDown,
   ChevronLeft, ChevronRight, Clock, CloudOff, LogOut, Mail, Footprints, House, Info, Leaf, Luggage, MessageCircle, Minus, MountainSnow,
-  PiggyBank, Plane, Plus, RefreshCw, Repeat, Scale, Search, Settings, Sparkles, Sun, TrendingDown, TrendingUp,
+  Pencil, PiggyBank, Plane, Plus, RefreshCw, Repeat, Scale, Search, Settings, Snowflake, Sparkles, Sun, TrendingDown, TrendingUp,
   Utensils, Waves, X, type LucideIcon,
 } from "lucide-react";
 
@@ -14,8 +14,8 @@ const ICONS = {
   "building-2": Building2, "calendar-days": CalendarDays, "calendar-minus": CalendarMinus, check: Check,
   "chevron-down": ChevronDown, "chevron-left": ChevronLeft, "chevron-right": ChevronRight, clock: Clock, "cloud-off": CloudOff,
   footprints: Footprints, house: House, info: Info, leaf: Leaf, "log-out": LogOut, luggage: Luggage, mail: Mail, "message-circle": MessageCircle,
-  minus: Minus, "mountain-snow": MountainSnow, "piggy-bank": PiggyBank, plane: Plane, plus: Plus,
-  "refresh-cw": RefreshCw, repeat: Repeat, scale: Scale, search: Search, settings: Settings, sparkles: Sparkles,
+  minus: Minus, "mountain-snow": MountainSnow, pencil: Pencil, "piggy-bank": PiggyBank, plane: Plane, plus: Plus,
+  "refresh-cw": RefreshCw, repeat: Repeat, scale: Scale, search: Search, settings: Settings, snowflake: Snowflake, sparkles: Sparkles,
   sun: Sun, "trending-down": TrendingDown, "trending-up": TrendingUp, utensils: Utensils, waves: Waves, x: X,
 } satisfies Record<string, LucideIcon>;
 

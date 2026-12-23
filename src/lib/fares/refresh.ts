@@ -1,8 +1,8 @@
 import {
-  addDays, costOf, diffDays, enumerateWindows, leaveFor, rank, sumCost, windowsOverlap,
-  type DateWindow, type ISODate, type PricedWindow, type Ranking, type Settings,
+  addDays, costOf, diffDays, leaveFor, rank, SOLO_PARTY, sumCost, windowsFor, windowsOverlap,
+  type DateWindow, type ISODate, type Party, type PricedWindow, type Ranking, type Settings,
 } from "@/lib/domain";
-import { seasonFit } from "@/lib/data/season";
+import { windowFacts } from "@/lib/data/season";
 import type { Trip } from "@/lib/data/types";
 import { CALENDAR_MAX_DAYS, SALE_HORIZON_DAYS } from "./serpapi";
 import type { Constraints, FareSource, Itinerary, Route } from "./source";
@@ -26,7 +26,7 @@ export const PRICE_TOP = 3;
 export const PRICE_MAX = 5;
 
 export interface RefreshPlan {
-  /** Windows in the trip's months whose departure is on sale (tomorrow to SALE_HORIZON_DAYS ahead). */
+  /** Windows in the trip's months (and school holidays, when that matters) whose departure is on sale (tomorrow to SALE_HORIZON_DAYS ahead). */
   windows: DateWindow[];
   /** The one trip length screened: the middle of the trip's lengths. Flights then prices the exact lengths. */
   screenLength: number;
@@ -39,10 +39,10 @@ export interface RefreshPlan {
   notOnSaleYet: boolean;
 }
 
-export function planRefresh(trip: Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports">, today: ISODate): RefreshPlan {
+export function planRefresh(trip: Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "schoolHolidays">, today: ISODate): RefreshPlan {
   const first = addDays(today, 1);
   const horizon = addDays(today, SALE_HORIZON_DAYS);
-  const all = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months);
+  const all = windowsFor(trip);
   const windows = all.filter((w) => w.depart >= first && w.depart <= horizon);
   const lengths = [...new Set(trip.lengths)].sort((a, b) => a - b);
   // Greedy: one range per CALENDAR_MAX_DAYS of departures. A gap between months costs nothing if it fits in one range.
@@ -89,22 +89,27 @@ export interface RefreshHooks {
   /** Called as the run moves on, for the progress screen. */
   onStage?: (stage: "pricing" | "ranking", counts: { windows: number; screened: number; priced?: number }) => Promise<void> | void;
   now?: () => string;
+  /** Who's going, for ranking; just the person when unset. */
+  party?: Party;
 }
 
-type RefreshTrip = Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "activity" | "countryCode" | "cabin" | "maxStops" | "maxLeave"> & { origin?: string };
+type RefreshTrip = Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "activity" | "countryCode" | "cabin" | "maxStops" | "maxLeave" | "seats" | "schoolHolidays"> & { origin?: string };
 
 export async function runRefresh(trip: RefreshTrip, settings: Settings, source: FareSource, today: ISODate, hooks: RefreshHooks = {}): Promise<RefreshOutcome> {
   const now = hooks.now ?? (() => new Date().toISOString());
+  const party = hooks.party ?? SOLO_PARTY;
   const plan = planRefresh(trip, today);
   const origin = trip.origin ?? settings.homeAirport;
-  const c: Constraints = { cabin: trip.cabin, maxStops: trip.maxStops, allowlist: settings.allowlist };
+  const c: Constraints = { cabin: trip.cabin, maxStops: trip.maxStops, allowlist: settings.allowlist, seats: trip.seats };
   const empty = (noFaresReason: string, screened: ScreenedDate[] = []): RefreshOutcome =>
-    ({ plan, screened, priced: [], ranking: rank([], settings), noFaresReason });
+    ({ plan, screened, priced: [], ranking: rank([], settings, party), noFaresReason });
 
   if (!plan.windows.length)
     return empty(plan.notOnSaleYet
       ? "Not on sale yet. Airlines open fares about 11 months ahead; prices come in once they do."
-      : "No departures left in these dates. Edit the trip to search later dates.");
+      : trip.schoolHolidays
+        ? "No school holidays left in these dates. Edit the trip to search later dates or shorter trips."
+        : "No departures left in these dates. Edit the trip to search later dates.");
 
   // 1. Screen: every airport × range at once. One failed search fails the run; the last good prices stay up.
   const lists = await Promise.all(
@@ -129,7 +134,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     if (!s) continue;
     const pw: PricedWindow = {
       depart: w.depart, ret: w.ret, price: s.price, confidence: "indicative", fetchedAt: at,
-      carrier: "", stops: 0, flightMinutes: 0, ...seasonFit(trip, w.depart, w.ret),
+      carrier: "", stops: 0, flightMinutes: 0, ...windowFacts(trip, w.depart, w.ret),
     };
     if (trip.maxLeave != null && leaveFor(pw, settings).leaveDays > trip.maxLeave) continue;
     prelim.push(pw);
@@ -141,7 +146,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
   await hooks.onStage?.("pricing", { windows: plan.windows.length, screened: screened.length });
 
   // 3. Price: the top 3, spread apart; replace any without an allowlisted itinerary while searches remain.
-  const order = rank(prelim, settings);
+  const order = rank(prelim, settings, party);
   const seen = new Set<string>();
   const candidates = [...order.top, ...order.survivors, ...order.all].filter((w) => {
     if (seen.has(w.key)) return false;
@@ -159,7 +164,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     budget -= batch.length;
     const results = await Promise.all(batch.map((w) => source.price(route, w.depart, w.ret, c)));
     results.forEach((its, i) => {
-      const best = bestItinerary(batch[i], its, settings, at);
+      const best = bestItinerary(batch[i], its, settings, at, party);
       if (best) priced.push({ window: toPriced(batch[i], best, at), itinerary: best });
     });
   }
@@ -168,7 +173,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
   await hooks.onStage?.("ranking", { windows: plan.windows.length, screened: screened.length, priced: priced.length });
 
   // 4. Rank, as the app does.
-  return { plan, screened, priced, ranking: rank(priced.map((p) => p.window), settings) };
+  return { plan, screened, priced, ranking: rank(priced.map((p) => p.window), settings, party) };
 }
 
 /** Up to `n` windows from `pool` (in order), apart from each other and from `chosen`: Δ days first, then just not overlapping. */
@@ -189,19 +194,19 @@ function spread<W extends DateWindow>(pool: W[], chosen: DateWindow[], n: number
  * The itinerary to rank a window on: lowest cost(w) (ranking-algorithm.md §4) among the allowed ones, so an S$40
  * dearer direct evening flight beats a morning one-stop that costs a leave day and S$80 for the stop.
  */
-export function bestItinerary(w: PricedWindow, its: Itinerary[], s: Settings, fetchedAt: string): Itinerary | undefined {
+export function bestItinerary(w: PricedWindow, its: Itinerary[], s: Settings, fetchedAt: string, party: Party = SOLO_PARTY): Itinerary | undefined {
   if (!its.length) return undefined;
   const bestHours = Math.min(...its.map((i) => i.durationMin / 60));
   const cost = (i: Itinerary) => {
     const pw = toPriced(w, i, fetchedAt);
-    return sumCost(costOf(pw, leaveFor(pw, s).leaveDays, bestHours, s));
+    return sumCost(costOf(pw, leaveFor(pw, s).leaveDays, bestHours, s, party));
   };
   return its
     .map((i) => ({ i, c: cost(i) }))
     .sort((a, b) => a.c - b.c || a.i.priceSgd - b.i.priceSgd || a.i.durationMin - b.i.durationMin)[0].i;
 }
 
-/** A priced window as the app ranks it. Season comes from the window (already on `w`); the leave count from its departure time. */
+/** A priced window as the app ranks it. Season and weather come from the window (already on `w`); the leave count from its departure time. */
 export function toPriced(w: PricedWindow, it: Itinerary, fetchedAt: string): PricedWindow {
   const first = it.segments[0];
   const via = it.segments.slice(0, -1).map((s) => s.to);
@@ -219,6 +224,7 @@ export function toPriced(w: PricedWindow, it: Itinerary, fetchedAt: string): Pri
     flightMinutes: it.durationMin,
     season: w.season,
     seasonNote: w.seasonNote,
+    weather: w.weather,
     priceLevel: it.priceLevel,
     history: it.history,
   };

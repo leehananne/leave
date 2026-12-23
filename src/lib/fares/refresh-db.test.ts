@@ -23,6 +23,13 @@ describe("searchKey", () => {
     expect(searchKey(t)).not.toBe(searchKey({ ...t, latest: "2027-11-12" }));
     expect(searchKey(t)).not.toBe(searchKey({ ...t, airports: ["HND"] }));
   });
+
+  it("changes with who's flying, and stays the same for one person as before travellers", () => {
+    const seats = { adults: 1, children: 0, infantsSeat: 0, infantsLap: 0 };
+    expect(searchKey({ ...t, seats, schoolHolidays: false })).toBe(searchKey(t));
+    expect(searchKey({ ...t, seats: { ...seats, adults: 2 } })).not.toBe(searchKey(t));
+    expect(searchKey({ ...t, schoolHolidays: true })).not.toBe(searchKey(t));
+  });
 });
 
 describe("todaySG", () => {

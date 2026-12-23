@@ -7,8 +7,10 @@ import { hueFor, toISO } from "@/lib/domain";
 import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
 import { bestSeason, citiesFor, findPlace, placeOf, type Place } from "@/lib/data/places";
-import { draftTrip, MAX_LENGTH, MIN_LENGTH, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
+import { draftTrip, MAX_LENGTH, MIN_LENGTH, monthsHint, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
+import { usePeople } from "@/lib/people-store";
 import { useTripStore } from "@/lib/trips-store";
+import { headLabel, WhoPicker } from "@/components/leave/people";
 import { TripGate } from "@/components/leave/trip-gate";
 import { Banner, Doodle, Icon, Segmented, Stepper, TopBar } from "@/components/ui";
 
@@ -27,6 +29,8 @@ interface Initial {
   /** The saved trip's place, when it isn't in the built-in list (added in the chat). */
   place?: Place;
   picked?: string[];
+  /** Who else is going, by id. */
+  people?: string[];
   goal: Activity;
   when?: "best" | "months";
   months?: number[];
@@ -53,6 +57,7 @@ function fromTrip(t: Trip): Initial {
     dest: t.name,
     place,
     picked: place ? place.cities.map((c) => c.label) : listed,
+    people: t.people,
     goal: t.activity,
     when: t.months && !sameMonths ? "months" : "best",
     months: t.months,
@@ -70,6 +75,9 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const own = initial.place && dest === initial.dest ? initial.place : undefined;
   const match = own ? { place: own, name: dest, preselect: own.cities.map((c) => c.label) } : findPlace(dest);
   const [picked, setPicked] = useState<string[]>(initial.picked ?? match?.preselect ?? []);
+  const { others, status: peopleStatus } = usePeople();
+  const [going, setGoing] = useState<string[]>(initial.people ?? []);
+  const people = others.filter((p) => going.includes(p.id));
   const [goal, setGoal] = useState<Activity>(initial.goal);
   const [when, setWhen] = useState<"best" | "months">(initial.when ?? "best");
   const [months, setMonths] = useState<number[]>(initial.months ?? []);
@@ -79,7 +87,8 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const today = useMemo(() => toISO(new Date()), []);
 
   const hue = match ? hueFor(match.place.countryCode) : "stone";
-  const hint = match ? seasonHint(match.place, goal, len.max, today) : undefined;
+  const hint = match ? seasonHint(match.place, goal, len.max, today, people, len.min) : undefined;
+  const pickedHint = monthsHint(months, len.max, today, people, len.min);
 
   const onDest = (v: string) => {
     setDest(v);
@@ -98,7 +107,12 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   };
 
   const submit = async () => {
-    const r = draftTrip({ dest, place: own, picked, activity: goal, when, months, min: len.min, max: len.max }, today);
+    // Saving now would quietly take them off the trip.
+    if (going.length > 0 && peopleStatus !== "ready") {
+      setProblem({ ok: false, field: "people", error: "Couldn't load the people you travel with. Try again in a moment." });
+      return;
+    }
+    const r = draftTrip({ dest, place: own, picked, people, activity: goal, when, months, min: len.min, max: len.max }, today);
     if (!r.ok) {
       setProblem(r);
       // No season data: open the month picker, keeping the message that says why.
@@ -157,6 +171,14 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       </section>
 
       <section className="lv-add__sec">
+        <div className="lv-add__row">
+          <h2 className="title" style={{ margin: 0 }}>Who&apos;s going?</h2>
+          <span className="caption sdw-muted" aria-live="polite">{headLabel(people.length)}</span>
+        </div>
+        <WhoPicker value={going} onChange={(ids) => { setGoing(ids); setProblem(undefined); }} />
+      </section>
+
+      <section className="lv-add__sec">
         <h2 className="title" style={{ margin: 0 }}>What for?</h2>
         <div className="lv-goals" role="group" aria-label="Trip goal">
           {GOALS.map((g) => (
@@ -183,13 +205,16 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
               : "Pick a destination and I'll suggest the months that suit this best.")}
           </Banner>
         ) : (
-          <div className="lv-months" role="group" aria-label="Departure months">
-            {MONTHS.map((mo, i) => (
-              <button key={mo} type="button" className="sdw-seg__item" aria-pressed={months.includes(i + 1)} onClick={() => toggleMonth(i + 1)}>
-                {mo}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="lv-months" role="group" aria-label="Departure months">
+              {MONTHS.map((mo, i) => (
+                <button key={mo} type="button" className="sdw-seg__item" aria-pressed={months.includes(i + 1)} onClick={() => toggleMonth(i + 1)}>
+                  {mo}
+                </button>
+              ))}
+            </div>
+            {pickedHint && <p className="caption sdw-muted" style={{ margin: 0 }} aria-live="polite">{pickedHint}</p>}
+          </>
         )}
       </section>
 

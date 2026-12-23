@@ -1,4 +1,4 @@
-import type { ISODate, Hue, PricedWindow } from "@/lib/domain";
+import type { ISODate, Hue, PricedWindow, Seats } from "@/lib/domain";
 
 /** Activity tags used by the season model; each maps to a fixed Lucide motif. */
 export type Activity = "foliage" | "skiing" | "beach" | "food" | "city" | "hiking";
@@ -37,6 +37,14 @@ export interface Trip {
   cabin: "economy" | "premium" | "business";
   maxStops: number;
   maxLeave?: number;
+  /** Who else is going: ids of saved people. Unset or empty: just the person. */
+  people?: string[];
+  /** Airline seats for everyone going; unset means one adult. Worked out from `people` by the database. */
+  seats?: Seats;
+  /** Someone going only travels in the school holidays, so only those dates are searched. */
+  schoolHolidays?: boolean;
+  /** False: ignore the weather on this trip, even for people who favour milder months. */
+  mildMonths?: boolean;
   status: TripStatus;
   /** Last successful fare refresh; undefined until prices first come in. */
   fetchedAt?: string;

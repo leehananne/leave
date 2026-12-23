@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { ago, isStale, rank, type RankedWindow } from "@/lib/domain";
+import { ago, isStale, partyOf, rank, type RankedWindow } from "@/lib/domain";
 import { useTripStore } from "@/lib/trips-store";
 import type { Trip } from "@/lib/data/types";
+import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
 import { useNow } from "@/lib/use-now";
 
@@ -20,12 +21,13 @@ export interface TripSummary {
 /** Every trip with its current best window, ranked with the live settings. */
 export function useTrips(): { now: Date; trips: TripSummary[] } {
   const { settings } = useSettings();
+  const { others } = usePeople();
   const { trips: saved } = useTripStore();
   const now = useNow();
   const hourKey = Math.floor(now.getTime() / 3_600_000);
   return useMemo(() => {
     const trips = saved.map((trip) => {
-      const { top } = rank(trip.priced, settings);
+      const { top } = rank(trip.priced, settings, partyOf(trip, others));
       const best = top[0];
       const hist = best?.history;
       return {
@@ -38,5 +40,5 @@ export function useTrips(): { now: Date; trips: TripSummary[] } {
     });
     return { now, trips };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, saved, hourKey]);
+  }, [settings, others, saved, hourKey]);
 }

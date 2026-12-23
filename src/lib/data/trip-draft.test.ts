@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SAMPLE_PEOPLE } from "./fixtures";
 import { addDays, enumerateWindows } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
 import { airportsFor, citiesFor, findPlace, placeOf, PLACES } from "./places";
@@ -122,6 +123,7 @@ describe("trip rows", () => {
       ...toRow(r.draft, { origin: "SIN", maxStops: 1 }),
       id: "t1", hue: null, cabin: "economy", max_leave: "4.5", status: "paused", country_code: "JP",
       fetched_at: null, refresh_error: null, no_fares_reason: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
+      people: ["mum", "kai"], adults: 2, children: 1, infants_seat: 0, infants_lap: 0, school_holidays: true, mild_months: false,
       length_days: [8, 5, 6, 7],
     };
     expect(fromRow(row)).toEqual({
@@ -129,6 +131,7 @@ describe("trip rows", () => {
       hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
       cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "watching", fetchedAt: undefined, refreshError: undefined,
       noFaresReason: undefined, priced: [],
+      people: ["mum", "kai"], seats: { adults: 2, children: 1, infantsSeat: 0, infantsLap: 0 }, schoolHolidays: true, mildMonths: false,
     });
   });
 
@@ -136,6 +139,32 @@ describe("trip rows", () => {
     const r = draftTrip(base, TODAY);
     if (!r.ok) throw new Error(r.error);
     expect(toRow(r.draft, { origin: "SIN", maxStops: 1 })).not.toHaveProperty("owner");
+  });
+});
+
+describe("who's going", () => {
+  const [mum, , kai] = SAMPLE_PEOPLE;
+  const months = { ...base, when: "months" as const };
+
+  it("saves only who's going, and leaves them alone when the draft doesn't say", () => {
+    const r = draftTrip({ ...base, people: [mum] }, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const row = toRow(r.draft, { origin: "SIN", maxStops: 1 });
+    expect(row).toMatchObject({ people: ["mum"] });
+    for (const worked of ["adults", "children", "school_holidays"]) expect(row).not.toHaveProperty(worked);
+    const alone = draftTrip(base, TODAY);
+    if (!alone.ok) throw new Error(alone.error);
+    expect(toRow(alone.draft, { origin: "SIN", maxStops: 1 })).not.toHaveProperty("people");
+  });
+
+  it("needs school holidays in the dates when a child is going", () => {
+    expect(draftTrip({ ...months, months: [6], people: [kai] }, TODAY).ok).toBe(true);
+    expect(draftTrip({ ...months, months: [4], people: [kai] }, TODAY)).toMatchObject({ ok: false, field: "months", error: expect.stringContaining("No school holidays fit in Apr") });
+    expect(draftTrip({ ...months, months: [4], people: [{ ...kai, schoolHolidays: false }] }, TODAY).ok).toBe(true);
+  });
+
+  it("stops at nine people", () => {
+    expect(draftTrip({ ...base, people: Array.from({ length: 9 }, (_, i) => ({ ...mum, id: `p${i}` })) }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining("up to 9 people") });
   });
 });
 

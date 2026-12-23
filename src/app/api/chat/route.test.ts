@@ -1,11 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SAMPLE_PEOPLE } from "@/lib/data/fixtures";
 import type { ModelTurn } from "@/lib/intake/intake";
 
 const h = vi.hoisted(() => ({ user: null as { id: string } | null, ask: vi.fn(), prompt: "" }));
 vi.mock("@/lib/supabase/config", () => ({ AUTH_ENABLED: true }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }) }));
 vi.mock("@/lib/supabase/settings-db", () => ({ fetchSettings: async () => null }));
+vi.mock("@/lib/supabase/people-db", () => ({ fetchPeople: async () => SAMPLE_PEOPLE }));
 vi.mock("@/lib/intake/claude", () => ({
   NoTurnError: class NoTurnError extends Error {},
   claudeAsk: (_key: string, system: string) => {
@@ -18,7 +20,7 @@ import { NoTurnError } from "@/lib/intake/claude";
 import { POST } from "./route";
 
 const turn: ModelTurn = {
-  trip: { name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activity: "food", minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null },
+  trip: { name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activity: "food", minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] },
   reply: "How long?", quickReplies: ["A week"],
 };
 const post = async (body: unknown) => {
@@ -41,8 +43,9 @@ describe("POST /api/chat", () => {
   });
 
   it("answers a signed-in person", async () => {
-    expect(await post(hello)).toEqual({ status: 200, body: { reply: "How long?", quickReplies: ["A week"], trip: turn.trip, draft: null } });
+    expect(await post(hello)).toEqual({ status: 200, body: { reply: "How long?", quickReplies: ["A week"], trip: turn.trip, countries: { LIS: "PT" } } });
     expect(h.prompt).toContain("Flights leave from SIN");
+    expect(h.prompt).toContain('"name":"Mum"');
   });
 
   it("never calls Claude without a key, a session or a readable message", async () => {

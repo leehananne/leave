@@ -22,9 +22,9 @@ Me: Singapore-based, salaried, limited annual leave, travels several times a yea
 | R8 | Explain a ranking ("why is #1 ahead of #2?") | Shows score components per window |
 | R9 | Settings: allowlist, λ, season weight, Saturday-holiday policy, departure-day policy, home airport | Changing a setting re-ranks without refetching |
 | R10 | Responsive PWA, installable on phone home screen | Lighthouse PWA checks pass |
+| R11 | Travellers (D-020): save the people I travel with by age group, choose who's going on each trip | Fares are for the whole group; ranking follows their preferences (`domain-rules.md` §6); only my own leave counts |
 
 ## P1 — soon after
-- **Travellers:** who is going on each trip, by age group (adult, older adult, child, infant), not just a headcount. It sets the fare search and the total price, and shifts the ranking towards what suits them: milder months, fewer stops, shorter journeys, Singapore school holidays. The rules stay in code; the chat only collects who's going.
 - Price-drop / "good price" notifications (push or email).
 - Booking-confidence: confirm the shortlisted fare via a bookable source (Duffel) and show "confirmed at S$X, <time>".
 - Calendar heat-strip of all windows (not just top 3).
@@ -51,8 +51,9 @@ The chat is a thin intake layer; ranking stays deterministic in code.
 2. **How long?** Fixed ("7 days") or range ("5–8 days").
 3. **When-ish?** Date range or "next 6 months"; optional must-avoid dates.
 4. **What do you want to do?** Free text → mapped to an activity tag (foliage, skiing, beach, food, city, hiking…) used by the season model.
-5. **Constraints?** Cabin, max stops, evening departure OK?
-6. **Confirm** — show a structured summary card; save on confirm.
+5. **Who's going?** Picked up when mentioned ("with my parents"), matched to saved people; never asked for (D-020).
+6. **Constraints?** Cabin, max stops, evening departure OK?
+7. **Confirm** — show a structured summary card; every line can be edited on the card; save on confirm.
 
 Implementation: Claude API with structured output (D-018): each turn returns the trip so far and a reply, code checks the trip, and the person saves it. The model never writes prices or scores. Not covered yet: must-avoid dates; evening departures are a setting, not part of a trip. The chat about a saved trip (what-ifs, explaining a ranking) is still to build.
 

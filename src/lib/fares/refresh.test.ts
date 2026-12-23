@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, DEFAULT_SETTINGS, diffDays, windowsOverlap, type ISODate } from "@/lib/domain";
+import { addDays, DEFAULT_SETTINGS, diffDays, missesNoSchool, partyOf, windowsOverlap, type ISODate } from "@/lib/domain";
+import { SAMPLE_PEOPLE } from "@/lib/data/fixtures";
 import { seasonFit } from "@/lib/data/season";
 import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, runRefresh, toPriced } from "./refresh";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
@@ -67,6 +68,12 @@ describe("planRefresh", () => {
     const near = planRefresh({ ...japan, airports: ["ICN"], earliest: "2027-03-01", latest: "2027-05-31", lengths: [5], months: [3, 5] }, TODAY);
     expect(near.ranges).toEqual([["2027-03-01", "2027-05-27"]]);
     expect(diffDays("2027-03-01", "2027-05-27")).toBeLessThan(92);
+  });
+
+  it("only searches school holidays when someone can't miss school", () => {
+    const p = planRefresh({ ...japan, earliest: "2027-05-01", latest: "2027-07-31", lengths: [6], months: [5, 6, 7], schoolHolidays: true }, TODAY);
+    expect(p.ranges).toEqual([["2027-05-29", "2027-06-22"]]);
+    expect(p.windows.every(missesNoSchool)).toBe(true);
   });
 
   it("knows when nothing is on sale yet", () => {
@@ -137,6 +144,28 @@ describe("runRefresh", () => {
     const out = await runRefresh({ ...japan, earliest: "2027-12-01", latest: "2027-12-31", months: [12] }, S, source, TODAY);
     expect(source.searches).toBe(0);
     expect(out.noFaresReason).toMatch(/^Not on sale yet/);
+  });
+
+  it("says when no school holidays are left", async () => {
+    const { source } = fakeSource();
+    const out = await runRefresh({ ...japan, earliest: "2027-04-01", latest: "2027-04-30", months: [4], schoolHolidays: true }, S, source, TODAY);
+    expect(source.searches).toBe(0);
+    expect(out.noFaresReason).toMatch(/^No school holidays left/);
+  });
+
+  it("searches for the group and ranks on the fare per person", async () => {
+    const [mum, dad] = SAMPLE_PEOPLE;
+    const seats = { adults: 3, children: 0, infantsSeat: 0, infantsLap: 0 };
+    const trip = { ...japan, people: [mum.id, dad.id], seats };
+    const asked: Constraints[] = [];
+    const { source } = fakeSource();
+    const price = source.price;
+    source.price = (r, d, t, c) => { asked.push(c); return price(r, d, t, c); };
+    const out = await runRefresh(trip, S, source, TODAY, { party: partyOf(trip, SAMPLE_PEOPLE) });
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.every((c) => c.seats === seats)).toBe(true);
+    for (const w of out.ranking.all) expect(w.components.price).toBeCloseTo(w.price / 3);
+    expect(out.ranking.top[0].components.weather).toBeDefined();
   });
 
   it("drops windows over the trip's leave limit", async () => {
