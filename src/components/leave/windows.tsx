@@ -1,17 +1,23 @@
 import Link from "next/link";
-import { dowShort, fmtRange, num, oneDp, sgd, totalPrice, type RankedWindow } from "@/lib/domain";
+import { dowShort, fmtRange, num, oneDp, sgd, SOLO_PARTY, totalPrice, type Party, type RankedWindow } from "@/lib/domain";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
-import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, SeasonIndicator, Sparkline, StaleChip, confidenceLabel } from "./data";
+import { Journey, allianceNote, hours, legsOf } from "./journey";
+import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, SeasonIndicator, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel } from "./data";
 
 export function timesLine(w: RankedWindow): string {
   const out = w.departTime ? `Departs ${dowShort(w.depart)} ${w.departTime}` : `Departs ${dowShort(w.depart)}`;
   return w.returnTime ? `${out} · back ${dowShort(w.ret)} ${w.returnTime}` : out;
 }
 
+/** Shown to groups, and kept when it's being weighed but there's nothing to weigh, so the gap is explained. */
+const showsWeather = (w: RankedWindow, party: Party) => (party.size > 1 && !!w.weather) || party.mild.length > 0;
+
 /** One ranked window as a card — the mobile form of a comparison column (WindowCard README). */
-export function WindowCard({ w, whyHref, stale }: { w: RankedWindow; whyHref: string; stale?: string }) {
+export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: RankedWindow; whyHref: string; stale?: string; party?: Party }) {
+  const legs = legsOf(w);
+  const alliance = legs && allianceNote(legs);
   return (
     <article className="sdw-window" role="tabpanel" id={`window-${w.rank}`} aria-label={fmtRange(w.depart, w.ret)} style={{ padding: 18 }}>
       <header className="sdw-window__head" style={{ paddingBottom: 12 }}>
@@ -20,15 +26,23 @@ export function WindowCard({ w, whyHref, stale }: { w: RankedWindow; whyHref: st
           <div className="sdw-window__sub">{timesLine(w)}</div>
         </div>
       </header>
-      <KeyStats w={w} priceSub={stale ? <span style={{ color: "var(--stale-fg)", fontWeight: 500 }}>{stale}</span> : undefined} />
+      <KeyStats w={w} people={party.size} priceSub={stale ? <span style={{ color: "var(--stale-fg)", fontWeight: 500 }}>{stale}</span> : undefined} />
       <div className="sdw-row" style={{ padding: "12px 0 4px" }}>
         {stale ? <StaleChip label={stale} /> : <BookingSignal signal={w.signal} />}
         <ArchetypeBadges archetypes={w.archetypes} bagsExtra={w.bagsExtra} />
       </div>
       <div className="sdw-window__row">
-        <span className="sdw-window__label">Flight</span>
-        <AirlineChip w={w} />
+        <span className="sdw-window__label">
+          {legs ? <>Flight out<br /><span style={{ fontWeight: 400 }}>{w.stops} stops<br />{hours(w.flightMinutes)} total</span></> : "Flight"}
+        </span>
+        {legs ? <Journey segments={legs} /> : <AirlineChip w={w} />}
       </div>
+      {alliance && (
+        <div className="sdw-window__row">
+          <span className="sdw-window__label">Alliance</span>
+          <span style={{ font: "500 14px/20px var(--font-sans)" }}>{alliance}</span>
+        </div>
+      )}
       <div className="sdw-window__row">
         <span className="sdw-window__label">Leave days</span>
         <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
@@ -40,10 +54,16 @@ export function WindowCard({ w, whyHref, stale }: { w: RankedWindow; whyHref: st
         <span className="sdw-window__label">Season</span>
         <SeasonIndicator score={w.season} note={w.seasonNote} />
       </div>
+      {showsWeather(w, party) && (
+        <div className="sdw-window__row">
+          <span className="sdw-window__label">Weather</span>
+          <WeatherLine weather={w.weather} mild={party.mild} />
+        </div>
+      )}
       <Link href={whyHref} scroll={false} className="sdw-window__row" style={{ alignItems: "center" }}>
         <span className="sdw-window__label">Why this rank</span>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", font: "500 14px/20px var(--font-sans)" }}>
-          Effective cost {sgd(w.cost)}
+          Effective cost {sgd(w.cost)}{party.size > 1 && " a person"}
           <Icon name="chevron-right" />
         </span>
       </Link>
@@ -77,7 +97,7 @@ export function RankTabs({ windows, selected, hrefFor }: { windows: RankedWindow
 }
 
 /** The trip-detail hero on tablet and desktop: a real table, three window columns (ComparisonTable README). */
-export function ComparisonTable({ trip, windows, whyHref, stale }: { trip: string; windows: RankedWindow[]; whyHref: string; stale?: string }) {
+export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PARTY }: { trip: string; windows: RankedWindow[]; whyHref: string; stale?: string; party?: Party }) {
   const lead = (w: RankedWindow) => (w.rank === 1 ? "is-lead" : undefined);
   const big = (v: string, unit?: string, pre?: string, dashed?: boolean) => (
     <div className="lv-big" style={dashed ? { textDecoration: "underline dashed var(--line-strong) 1.5px", textUnderlineOffset: 6 } : undefined}>
@@ -85,6 +105,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale }: { trip: strin
     </div>
   );
   const runnerUp = windows[1];
+  const group = party.size > 1;
   return (
     <div className="sdw-compare">
       <table style={{ minWidth: 640 }}>
@@ -108,12 +129,13 @@ export function ComparisonTable({ trip, windows, whyHref, stale }: { trip: strin
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Price</th>
+            <th scope="row">{group ? allOfYou(party.size) : "Price"}</th>
             {windows.map((w) => {
               const ind = w.confidence === "indicative";
               return (
                 <td key={w.key} className={lead(w)}>
                   {big(Math.round(w.price).toLocaleString("en-SG"), undefined, ind ? "~S$" : "S$", ind)}
+                  {group && <div className="caption sdw-muted" style={{ marginTop: 4 }}>{eachLabel(w, party.size)}</div>}
                   {stale ? (
                     <div style={{ marginTop: 8 }}><StaleChip label={stale} /></div>
                   ) : ind ? (
@@ -130,7 +152,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale }: { trip: strin
             {windows.map((w) => <td key={w.key} className={lead(w)}>{big(String(w.leave.daysOff), "days")}</td>)}
           </tr>
           <tr>
-            <th scope="row">Leave</th>
+            <th scope="row">{group ? "Your leave" : "Leave"}</th>
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
                 {big(num(w.leave.leaveDays), w.leave.leaveDays === 1 ? "day" : "days")}
@@ -144,18 +166,37 @@ export function ComparisonTable({ trip, windows, whyHref, stale }: { trip: strin
           </tr>
           <tr>
             <th scope="row">Flight</th>
-            {windows.map((w) => <td key={w.key} className={lead(w)}><AirlineChip w={w} /></td>)}
+            {windows.map((w) => {
+              const legs = legsOf(w);
+              return (
+                <td key={w.key} className={lead(w)}>
+                  {legs ? (
+                    <>
+                      <div className="caption sdw-muted" style={{ marginBottom: 8 }}>{w.stops} stops · {hours(w.flightMinutes)} total</div>
+                      <Journey segments={legs} />
+                      {allianceNote(legs) && <div className="caption sdw-muted" style={{ marginTop: 8 }}>{allianceNote(legs)}</div>}
+                    </>
+                  ) : <AirlineChip w={w} />}
+                </td>
+              );
+            })}
           </tr>
           <tr>
             <th scope="row">Season</th>
             {windows.map((w) => <td key={w.key} className={lead(w)}><SeasonIndicator score={w.season} note={w.seasonNote} /></td>)}
           </tr>
+          {windows.some((w) => showsWeather(w, party)) && (
+            <tr>
+              <th scope="row">Weather</th>
+              {windows.map((w) => <td key={w.key} className={lead(w)}><WeatherLine weather={w.weather} mild={party.mild} /></td>)}
+            </tr>
+          )}
           <tr>
             <th scope="row">Price trend</th>
             {windows.map((w) => <td key={w.key} className={lead(w)}><Sparkline points={w.history} width={120} /></td>)}
           </tr>
           <tr>
-            <th scope="row">Effective cost</th>
+            <th scope="row">Effective cost{group && " a person"}</th>
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
                 <div style={{ font: "600 15px/20px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{sgd(w.cost)}</div>

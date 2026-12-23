@@ -18,6 +18,8 @@ Trip store ──► Window generator ◄── SG holidays (data.gov.sg)
             Dashboard (PWA, mobile + desktop)
 ```
 
+The ranker also takes who's going (age groups and preferences, D-020) and a table of usual temperatures per airport; the window generator takes the MOE school calendar.
+
 Principles:
 - **LLM at the edges only** — intake chat and season drafting. Leave maths, filtering and ranking are pure code.
 - **Append-only price history** — every fetch is a new snapshot; rankings are recomputed from snapshots.
@@ -33,6 +35,8 @@ Principles:
 | LLM | Claude API with structured output (D-018) | Intake chat, season-table drafting, ranking explanations |
 | Fare data | SerpApi Google Flights (Calendar + Flights engines); Duffel (P1 confirmation) | See §3 |
 | Holidays | data.gov.sg MOM public holiday datasets | Official source |
+| School calendar | MOE press releases, typed into `src/lib/domain/school.ts` once a year | Official source; no dataset |
+| Climate | Meteostat monthly averages (CC BY 4.0), built into `src/lib/data/climate.json` by `scripts/climate.mjs` | No run-time calls; climate barely changes |
 | Hosting | Vercel | Free tier is enough for one user |
 
 ## 3. Fare data sources (state as of Nov 2026)
@@ -51,6 +55,8 @@ interface FareSource {
   price(route, depart, return, constraints): Promise<Itinerary[]>;
 }
 ```
+`constraints` includes the seats (adults, children, infants in a seat or on a lap). Prices are totals for the group (D-020).
+
 Itineraries are normalised to `segments[]` with `operating_carrier` so the allowlist filter is source-independent.
 
 ## 4. Data model (Postgres)
@@ -67,9 +73,15 @@ extra_days_off(id, owner, name, kind /*fixed|floating*/, date null, portion null
 
 user_holidays(owner, date, name)
 
+people(id, owner, is_me, name null, age_group /*baby|child|teen|adult|senior*/,
+       on_lap, mild_months, easy_journeys, school_holidays, picture jsonb)
+
 trips(id, name, origin, destinations text[], length_days int[],
       earliest date, latest date, activity text, intent_text,
-      cabin, max_stops, max_leave, status, created_at)
+      cabin, max_stops, max_leave, status, created_at,
+      people uuid[], mild_months,
+      adults, children, infants_seat, infants_lap, school_holidays /*set by a trigger from people*/,
+      airline_ideas jsonb null, widened_stops null /*set by the fare job, D-021*/)
 
 holidays(date, name, observed_date, year, source_url, fetched_at)
 
@@ -91,12 +103,18 @@ rankings(id, trip_id, computed_at, window_id, rank, cost,
 chat_messages(id, trip_id null, role, content, tool_calls jsonb, created_at)
 ```
 
+**Who's going (0007).** The app writes only `trips.people` and `trips.mild_months`. A trigger works out the seats and `school_holidays` from the people's rows, drops ids that aren't the owner's, and leaves booked and past trips alone. Changing a person's age group, lap or school setting updates the watched trips they're on. A trip whose seats or school setting change loses its fares and is searched again; milder months and easier journeys only re-rank.
+
+**Hard-to-reach trips (0008).** `airline_ideas` lists the airlines that would reach a trip none of the person's do; `widened_stops` is set when the prices have more stops than the trip allows. Both are cleared with the fares. `trip_fares.segments` carries each journey's flights, for the 2-stop view.
+
+**Chat contract.** `POST /api/chat` returns `{ reply, quickReplies, trip, countries }`. The page runs the same `checkTrip` as the server on that trip and after every edit to the card. Claude receives the saved people's ids, names and age groups, but not their preferences.
+
 ## 5. Jobs
 
 | Job | Cadence | Does |
 |---|---|---|
 | `refresh_holidays` | Monthly + on demand | Pull MOM datasets for current and next year |
-| Fare refresh (`/api/trips/{id}/refresh`, `/api/cron/refresh`; D-017) | On save or search change; then weekly, every 3 days within 6 weeks of `earliest` (Vercel Cron, daily check) | Screen (calendar, one length) → price the top 3 → save snapshots and rankings, one `fare_refreshes` row per run |
+| Fare refresh (`/api/trips/{id}/refresh`, `/api/cron/refresh`; D-017) | On save or search change; then weekly, every 3 days within 6 weeks of `earliest` (Vercel Cron, daily check) | Screen (calendar, one length) → price the top 3 → if nothing fits, try 2 stops, then any airline (D-021) → save snapshots and rankings, one `fare_refreshes` row per run |
 | `rank` | In the browser, on every settings change; the job also stores the top 3 it saw | Recompute rankings |
 | `confirm_top3` (P1) | Daily for active trips | Duffel re-price |
 | `notify` (P1) | After rank | Alert on "Good price" or rank change |

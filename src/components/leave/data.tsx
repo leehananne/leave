@@ -1,9 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
-  ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, num, oneDp, sgd,
-  totalPrice, type Archetype, type CostComponents, type LeaveDay, type PricePoint, type RankedWindow, type Signal,
+  ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, oneDp, sgd,
+  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type Person, type PricePoint, type RankedWindow, type Signal,
+  type Weather, type WeatherFeel,
 } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { AirlineLogo } from "./airlines";
 
 /* ---------- KeyStats: Price · Days off · Leave, always as three tiles ---------- */
 export function Key({ label, icon, pre, value, unit, sub, indicative, compact = true, size, subStyle }: {
@@ -23,22 +25,30 @@ export function Key({ label, icon, pre, value, unit, sub, indicative, compact = 
   );
 }
 
-export function KeyStats({ w, size, subs = true, priceLabel = "Price", priceSub }: {
+/** `people`: how many the price covers. For a group it's the total, and the leave is only the person's own (D-020). */
+export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
   w: Pick<RankedWindow, "price" | "bagFee" | "confidence" | "leave" | "depart" | "ret">;
-  size?: number; subs?: boolean; priceLabel?: string; priceSub?: ReactNode;
+  size?: number; subs?: boolean; people?: number; priceSub?: ReactNode;
 }) {
+  const group = people > 1;
   const ind = w.confidence === "indicative";
   const L = w.leave.leaveDays;
   return (
-    <div className="sdw-keys">
-      <Key label={priceLabel} pre={ind ? "~S$" : "S$"} value={amount(w.price)} indicative={ind} size={size}
-        sub={subs ? priceSub ?? confidenceLabel(w) : undefined} />
+    <div className={`sdw-keys${group && subs ? " lv-keys--group" : ""}`}>
+      <Key label={group ? (subs ? allOfYou(people) : `Price for ${people}`) : "Price"} pre={ind ? "~S$" : "S$"} value={amount(w.price)} indicative={ind} size={size}
+        sub={subs ? priceSub ?? (group ? eachLabel(w, people) : confidenceLabel(w)) : undefined} />
       <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size} />
-      <Key label="Leave" icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
+      <Key label={group && subs ? "Your leave" : "Leave"} icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
         sub={subs ? (L === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)}×`) : undefined} />
     </div>
   );
 }
+
+export const allOfYou = (people: number) => (people === 2 ? "Both of you" : `All ${people} of you`);
+
+/** The group's price shared out evenly, which is what ranking compares. */
+export const eachLabel = (w: Pick<RankedWindow, "price" | "confidence" | "bagFee">, people: number) =>
+  `about ${sgd(w.price / people)} each${w.confidence === "indicative" && w.bagFee ? ` · +S$${amount(w.bagFee)} bags` : ""}`;
 
 export function confidenceLabel(w: Pick<RankedWindow, "confidence" | "bagFee">): string {
   if (w.confidence === "indicative") return w.bagFee ? `Indicative · +S$${w.bagFee} bags` : "Indicative";
@@ -48,7 +58,9 @@ export function confidenceLabel(w: Pick<RankedWindow, "confidence" | "bagFee">):
 
 /* ---------- Booking signal: never colour alone — icon + fixed word ---------- */
 const SIGNAL_ICON: Record<Signal, IconName> = { good: "trending-down", typical: "minus", high: "trending-up" };
-export function BookingSignal({ signal }: { signal: Signal }) {
+/** Nothing when there's no signal: no label beats a guessed one. */
+export function BookingSignal({ signal }: { signal?: Signal }) {
+  if (!signal) return null;
   return (
     <span className={`sdw-signal sdw-signal--${signal}`}>
       <Icon name={SIGNAL_ICON[signal]} />
@@ -77,13 +89,13 @@ export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archety
   );
 }
 
-/* ---------- Airline chip: IATA monogram, never a logo ---------- */
+/* ---------- Airline chip ---------- */
 export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatingCarrier" | "stops" | "via" | "flightMinutes"> }) {
   const route = `${w.stops === 0 ? "Direct" : `${w.stops} stop${w.stops > 1 ? "s" : ""}${w.via ? ` · ${w.via}` : ""}`} · ${flightTime(w.flightMinutes)} flight`;
   const codeshare = w.operatingCarrier && w.operatingCarrier !== w.carrier;
   return (
     <div className="sdw-airline">
-      <span className="sdw-airline__mono" aria-hidden="true">{w.carrier}</span>
+      <AirlineLogo code={w.carrier} />
       <span>
         <span className="sdw-airline__name">{airlineName(w.carrier)}</span>
         <br />
@@ -133,6 +145,25 @@ export function SeasonIndicator({ score, note }: { score: number; note: string }
   );
 }
 
+/* ---------- Weather: what it's like there, and for whom it matters ---------- */
+const FEEL: Record<WeatherFeel, { word: string; icon: IconName; tone: string }> = {
+  easy: { word: "Easy on", icon: "check", tone: "var(--good-fg)" },
+  warm: { word: "Warm for", icon: "sun", tone: "var(--ink-muted)" },
+  hot: { word: "Hot for", icon: "sun", tone: "var(--high-fg)" },
+  cold: { word: "Cold for", icon: "snowflake", tone: "var(--ink-muted)" },
+  freezing: { word: "Freezing for", icon: "snowflake", tone: "var(--high-fg)" },
+};
+export function WeatherLine({ weather, mild }: { weather?: Weather; mild: Person[] }) {
+  if (!weather) return <span className="caption sdw-muted">No climate figures for here, so weather isn&apos;t counted</span>;
+  const feel = FEEL[weatherFeel(weather)];
+  return (
+    <span className="lv-weather">
+      <span>{[weather.season, `${Math.round(weather.low)}–${Math.round(weather.high)}°C`].filter(Boolean).join(" · ")}</span>
+      {mild.length > 0 && <small style={{ color: feel.tone }}><Icon name={feel.icon} size="sm" />{feel.word} {nameList(mild)}</small>}
+    </span>
+  );
+}
+
 /* ---------- Sparkline: 30-day snapshots ---------- */
 export function Sparkline({ points, width = 140, height = 36 }: { points?: PricePoint[]; width?: number; height?: number }) {
   if (!points || points.length < 3) return <span className="caption sdw-muted">Not enough history yet</span>;
@@ -161,10 +192,11 @@ export function Sparkline({ points, width = 140, height = 36 }: { points?: Price
 }
 
 /* ---------- Score breakdown: stacked bar on a shared scale, every segment labelled ---------- */
-export const COMPONENT_LABEL: Record<keyof CostComponents, string> = { price: "Fare", leave: "Leave", season: "Season", stops: "Stops", duration: "Flight time" };
+export const COMPONENT_LABEL: Record<keyof CostComponents, string> = { price: "Fare", leave: "Leave", season: "Season", weather: "Weather", stops: "Stops", duration: "Flight time" };
 export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleMax: number; title?: ReactNode }) {
   const keys = Object.keys(w.components) as (keyof CostComponents)[];
-  const label = keys.filter((k) => w.components[k] > 0.5).map((k) => `${COMPONENT_LABEL[k]} ${sgd(w.components[k])}`).join(", ");
+  const cost = (k: keyof CostComponents) => w.components[k] ?? 0;
+  const label = keys.filter((k) => cost(k) > 0.5).map((k) => `${COMPONENT_LABEL[k]} ${sgd(cost(k))}`).join(", ");
   return (
     <div>
       <div className="sdw-breakdown__total">
@@ -172,8 +204,8 @@ export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleM
         <strong>{sgd(w.cost)}</strong>
       </div>
       <div className="sdw-breakdown__bar" style={{ marginTop: 6 }} role="img" aria-label={`No.${w.rank}: ${label}`}>
-        {keys.map((k) => w.components[k] > 0.5 && (
-          <span key={k} className={`sdw-breakdown__seg v-${k}`} style={{ width: `${(w.components[k] / scaleMax) * 100}%` }} />
+        {keys.map((k) => cost(k) > 0.5 && (
+          <span key={k} className={`sdw-breakdown__seg v-${k}`} style={{ width: `${(cost(k) / scaleMax) * 100}%` }} />
         ))}
       </div>
     </div>

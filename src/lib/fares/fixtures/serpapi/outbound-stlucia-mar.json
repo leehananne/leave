@@ -1,0 +1,973 @@
+{
+ "search_parameters": {
+  "engine": "google_flights",
+  "hl": "en",
+  "gl": "sg",
+  "type": "1",
+  "departure_id": "SIN",
+  "arrival_id": "UVF,SLU",
+  "outbound_date": "2027-03-06",
+  "return_date": "2027-03-15",
+  "travel_class": 1,
+  "adults": 1,
+  "stops": 3,
+  "currency": "SGD"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:15"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:45"
+     },
+     "duration": 870,
+     "airplane": "Airbus A380",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 12",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 878 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 10:35"
+     },
+     "arrival_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 15:35"
+     },
+     "duration": 540,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 255",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 647 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-08 11:20"
+     },
+     "arrival_airport": {
+      "name": "George F. L. Charles Airport",
+      "id": "SLU",
+      "time": "2027-03-08 12:05"
+     },
+     "duration": 45,
+     "airplane": "ATR 42",
+     "airline": "InterCaribbean Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JY.png",
+     "travel_class": "Economy",
+     "flight_number": "JY 714",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 290,
+     "name": "Heathrow Airport",
+     "id": "LHR"
+    },
+    {
+     "duration": 1185,
+     "name": "Grantley Adams International Airport",
+     "id": "BGI"
+    }
+   ],
+   "total_duration": 2930,
+   "carbon_emissions": {
+    "this_flight": 1572000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 10
+   },
+   "price": 1941,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaEJDUVRFeWZFSkJNalUxZkVwWk56RTBHZ3NJN3VzTEVBSWFBMU5IUkRnY2NKbU1DUT09IixbWyJTSU4iLCIyMDI3LTAzLTA2IiwiTEhSIixudWxsLCJCQSIsIjEyIl0sWyJMSFIiLCIyMDI3LTAzLTA3IiwiQkdJIixudWxsLCJCQSIsIjI1NSJdLFsiQkdJIiwiMjAyNy0wMy0wOCIsIlNMVSIsbnVsbCwiSlkiLCI3MTQiXV1d"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:15"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:45"
+     },
+     "duration": 870,
+     "airplane": "Airbus A380",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 12",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 878 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 13:25"
+     },
+     "arrival_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 18:20"
+     },
+     "duration": 535,
+     "airplane": "Boeing 787-10",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 155",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 438 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-08 11:20"
+     },
+     "arrival_airport": {
+      "name": "George F. L. Charles Airport",
+      "id": "SLU",
+      "time": "2027-03-08 12:05"
+     },
+     "duration": 45,
+     "airplane": "ATR 42",
+     "airline": "InterCaribbean Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JY.png",
+     "travel_class": "Economy",
+     "flight_number": "JY 714",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 460,
+     "name": "Heathrow Airport",
+     "id": "LHR"
+    },
+    {
+     "duration": 1020,
+     "name": "Grantley Adams International Airport",
+     "id": "BGI"
+    }
+   ],
+   "total_duration": 2930,
+   "carbon_emissions": {
+    "this_flight": 1363000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": -4
+   },
+   "price": 1941,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaEJDUVRFeWZFSkJNVFUxZkVwWk56RTBHZ3NJN3VzTEVBSWFBMU5IUkRnY2NKbU1DUT09IixbWyJTSU4iLCIyMDI3LTAzLTA2IiwiTEhSIixudWxsLCJCQSIsIjEyIl0sWyJMSFIiLCIyMDI3LTAzLTA3IiwiQkdJIixudWxsLCJCQSIsIjE1NSJdLFsiQkdJIiwiMjAyNy0wMy0wOCIsIlNMVSIsbnVsbCwiSlkiLCI3MTQiXV1d"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:05"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:25"
+     },
+     "duration": 860,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 16",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 861 kg"
+     ],
+     "overnight": true,
+     "often_delayed_by_over_30_min": true
+    },
+    {
+     "departure_airport": {
+      "name": "London Gatwick Airport",
+      "id": "LGW",
+      "time": "2027-03-07 10:05"
+     },
+     "arrival_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 15:10"
+     },
+     "duration": 545,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 2153",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 620 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 18:15"
+     },
+     "arrival_airport": {
+      "name": "George F. L. Charles Airport",
+      "id": "SLU",
+      "time": "2027-03-07 19:00"
+     },
+     "duration": 45,
+     "airplane": "ATR 42",
+     "airline": "InterCaribbean Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JY.png",
+     "travel_class": "Economy",
+     "flight_number": "JY 766",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 280,
+     "name": "London Gatwick Airport",
+     "id": "LHR"
+    },
+    {
+     "duration": 185,
+     "name": "Grantley Adams International Airport",
+     "id": "BGI"
+    }
+   ],
+   "total_duration": 1915,
+   "carbon_emissions": {
+    "this_flight": 1528000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 7
+   },
+   "price": 2005,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaEZDUVRFMmZFSkJNakUxTTN4S1dUYzJOaG9MQ1BpZERCQUNHZ05UUjBRNEhIRFVzZ2s9IixbWyJTSU4iLCIyMDI3LTAzLTA2IiwiTEhSIixudWxsLCJCQSIsIjE2Il0sWyJMR1ciLCIyMDI3LTAzLTA3IiwiQkdJIixudWxsLCJCQSIsIjIxNTMiXSxbIkJHSSIsIjIwMjctMDMtMDciLCJTTFUiLG51bGwsIkpZIiwiNzY2Il1dXQ=="
+  }
+ ],
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 03:15"
+     },
+     "arrival_airport": {
+      "name": "Hamad International Airport",
+      "id": "DOH",
+      "time": "2027-03-06 06:05"
+     },
+     "duration": 470,
+     "airplane": "Airbus A350",
+     "airline": "Qatar Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/QR.png",
+     "travel_class": "Economy",
+     "flight_number": "QR 945",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 472 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "Hamad International Airport",
+      "id": "DOH",
+      "time": "2027-03-06 09:10"
+     },
+     "arrival_airport": {
+      "name": "John F. Kennedy International Airport",
+      "id": "JFK",
+      "time": "2027-03-06 15:25"
+     },
+     "duration": 855,
+     "airplane": "Boeing 777",
+     "airline": "Qatar Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/QR.png",
+     "travel_class": "Economy",
+     "flight_number": "QR 701",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 1121 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "John F. Kennedy International Airport",
+      "id": "JFK",
+      "time": "2027-03-07 09:55"
+     },
+     "arrival_airport": {
+      "name": "Hewanorra International Airport",
+      "id": "UVF",
+      "time": "2027-03-07 15:39"
+     },
+     "duration": 284,
+     "airplane": "Airbus A320",
+     "airline": "JetBlue",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/B6.png",
+     "travel_class": "Economy",
+     "flight_number": "B6 881",
+     "legroom": "32 in",
+     "extensions": [
+      "Above average legroom (32 in)",
+      "Free Wi-Fi",
+      "In-seat power & USB outlets",
+      "Live TV",
+      "Carbon emissions estimate: 327 kg"
+     ]
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 185,
+     "name": "Hamad International Airport",
+     "id": "DOH"
+    },
+    {
+     "duration": 1110,
+     "name": "John F. Kennedy International Airport",
+     "id": "JFK"
+    }
+   ],
+   "total_duration": 2904,
+   "carbon_emissions": {
+    "this_flight": 1921000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 35
+   },
+   "price": 2261,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaE5SVWprME5YeFJVamN3TVh4Q05qZzRNU014R2dzSW9PWU5FQUlhQTFOSFJEZ2NjTURNQ2c9PSIsW1siU0lOIiwiMjAyNy0wMy0wNiIsIkRPSCIsbnVsbCwiUVIiLCI5NDUiXSxbIkRPSCIsIjIwMjctMDMtMDYiLCJKRksiLG51bGwsIlFSIiwiNzAxIl0sWyJKRksiLCIyMDI3LTAzLTA3IiwiVVZGIixudWxsLCJCNiIsIjg4MSJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:05"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:25"
+     },
+     "duration": 860,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 16",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 861 kg"
+     ],
+     "overnight": true,
+     "often_delayed_by_over_30_min": true
+    },
+    {
+     "departure_airport": {
+      "name": "London Gatwick Airport",
+      "id": "LGW",
+      "time": "2027-03-07 12:30"
+     },
+     "arrival_airport": {
+      "name": "Hewanorra International Airport",
+      "id": "UVF",
+      "time": "2027-03-07 17:35"
+     },
+     "duration": 545,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 2159",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 729 kg"
+     ]
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 425,
+     "name": "London Gatwick Airport",
+     "id": "LHR"
+    }
+   ],
+   "total_duration": 1830,
+   "carbon_emissions": {
+    "this_flight": 1591000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 12
+   },
+   "price": 2568,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFZ3RDUVRFMmZFSkJNakUxT1JvTENKYldEeEFDR2dOVFIwUTRISERoaEF3PSIsW1siU0lOIiwiMjAyNy0wMy0wNiIsIkxIUiIsbnVsbCwiQkEiLCIxNiJdLFsiTEdXIiwiMjAyNy0wMy0wNyIsIlVWRiIsbnVsbCwiQkEiLCIyMTU5Il1dXQ=="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:15"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:45"
+     },
+     "duration": 870,
+     "airplane": "Airbus A380",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 12",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 878 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "London Gatwick Airport",
+      "id": "LGW",
+      "time": "2027-03-07 10:05"
+     },
+     "arrival_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 15:10"
+     },
+     "duration": 545,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 2153",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 620 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 18:15"
+     },
+     "arrival_airport": {
+      "name": "George F. L. Charles Airport",
+      "id": "SLU",
+      "time": "2027-03-07 19:00"
+     },
+     "duration": 45,
+     "airplane": "ATR 42",
+     "airline": "InterCaribbean Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JY.png",
+     "travel_class": "Economy",
+     "flight_number": "JY 766",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 260,
+     "name": "London Gatwick Airport",
+     "id": "LHR"
+    },
+    {
+     "duration": 185,
+     "name": "Grantley Adams International Airport",
+     "id": "BGI"
+    }
+   ],
+   "total_duration": 1905,
+   "carbon_emissions": {
+    "this_flight": 1545000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 8
+   },
+   "price": 2786,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaE5DUVRFeWZFSkJNakUxTTN4S1dUYzJOaU14R2dzSXZvQVJFQUlhQTFOSFJEZ2NjTWlIRFE9PSIsW1siU0lOIiwiMjAyNy0wMy0wNiIsIkxIUiIsbnVsbCwiQkEiLCIxMiJdLFsiTEdXIiwiMjAyNy0wMy0wNyIsIkJHSSIsbnVsbCwiQkEiLCIyMTUzIl0sWyJCR0kiLCIyMDI3LTAzLTA3IiwiU0xVIixudWxsLCJKWSIsIjc2NiJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:15"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:45"
+     },
+     "duration": 870,
+     "airplane": "Airbus A380",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 12",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 878 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 10:35"
+     },
+     "arrival_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 15:35"
+     },
+     "duration": 540,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 255",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 647 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Grantley Adams International Airport",
+      "id": "BGI",
+      "time": "2027-03-07 18:15"
+     },
+     "arrival_airport": {
+      "name": "George F. L. Charles Airport",
+      "id": "SLU",
+      "time": "2027-03-07 19:00"
+     },
+     "duration": 45,
+     "airplane": "ATR 42",
+     "airline": "InterCaribbean Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/JY.png",
+     "travel_class": "Economy",
+     "flight_number": "JY 766",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 290,
+     "name": "Heathrow Airport",
+     "id": "LHR"
+    },
+    {
+     "duration": 160,
+     "name": "Grantley Adams International Airport",
+     "id": "BGI"
+    }
+   ],
+   "total_duration": 1905,
+   "carbon_emissions": {
+    "this_flight": 1572000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 10
+   },
+   "price": 2808,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaEpDUVRFeWZFSkJNalUxZkVwWk56WTJJekVhQ3dpYWtSRVFBaG9EVTBkRU9CeHd0SlFOIixbWyJTSU4iLCIyMDI3LTAzLTA2IiwiTEhSIixudWxsLCJCQSIsIjEyIl0sWyJMSFIiLCIyMDI3LTAzLTA3IiwiQkdJIixudWxsLCJCQSIsIjI1NSJdLFsiQkdJIiwiMjAyNy0wMy0wNyIsIlNMVSIsbnVsbCwiSlkiLCI3NjYiXV1d"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 23:15"
+     },
+     "arrival_airport": {
+      "name": "Heathrow Airport",
+      "id": "LHR",
+      "time": "2027-03-07 05:45"
+     },
+     "duration": 870,
+     "airplane": "Airbus A380",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 12",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 878 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "London Gatwick Airport",
+      "id": "LGW",
+      "time": "2027-03-07 12:30"
+     },
+     "arrival_airport": {
+      "name": "Hewanorra International Airport",
+      "id": "UVF",
+      "time": "2027-03-07 17:35"
+     },
+     "duration": 545,
+     "airplane": "Boeing 777",
+     "airline": "British Airways",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+     "travel_class": "Economy",
+     "flight_number": "BA 2159",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat USB outlet",
+      "On-demand video",
+      "Carbon emissions estimate: 729 kg"
+     ]
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 405,
+     "name": "London Gatwick Airport",
+     "id": "LHR"
+    }
+   ],
+   "total_duration": 1820,
+   "carbon_emissions": {
+    "this_flight": 1608000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": 13
+   },
+   "price": 2872,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/BA.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFZzFDUVRFeWZFSkJNakUxT1NNeEdnc0luOE1SRUFJYUExTkhSRGdjY091NkRRPT0iLFtbIlNJTiIsIjIwMjctMDMtMDYiLCJMSFIiLG51bGwsIkJBIiwiMTIiXSxbIkxHVyIsIjIwMjctMDMtMDciLCJVVkYiLG51bGwsIkJBIiwiMjE1OSJdXV0="
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Singapore Changi Airport",
+      "id": "SIN",
+      "time": "2027-03-06 22:20"
+     },
+     "arrival_airport": {
+      "name": "San Francisco International Airport",
+      "id": "SFO",
+      "time": "2027-03-06 21:15"
+     },
+     "duration": 895,
+     "airplane": "Boeing 787",
+     "airline": "United",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+     "travel_class": "Economy",
+     "flight_number": "UA 28",
+     "legroom": "31 in",
+     "extensions": [
+      "Average legroom (31 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 690 kg"
+     ],
+     "overnight": true,
+     "often_delayed_by_over_30_min": true
+    },
+    {
+     "departure_airport": {
+      "name": "San Francisco International Airport",
+      "id": "SFO",
+      "time": "2027-03-06 23:20"
+     },
+     "arrival_airport": {
+      "name": "Miami International Airport",
+      "id": "MIA",
+      "time": "2027-03-07 07:50"
+     },
+     "duration": 330,
+     "airplane": "Boeing 737MAX 9 Passenger",
+     "airline": "United",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+     "travel_class": "Economy",
+     "flight_number": "UA 1769",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Wi-Fi for a fee",
+      "In-seat power & USB outlets",
+      "On-demand video",
+      "Carbon emissions estimate: 287 kg"
+     ],
+     "overnight": true
+    },
+    {
+     "departure_airport": {
+      "name": "Miami International Airport",
+      "id": "MIA",
+      "time": "2027-03-07 10:00"
+     },
+     "arrival_airport": {
+      "name": "Hewanorra International Airport",
+      "id": "UVF",
+      "time": "2027-03-07 14:42"
+     },
+     "duration": 222,
+     "airplane": "Airbus A321neo",
+     "airline": "American",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+     "travel_class": "Economy",
+     "flight_number": "AA 2742",
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Free Wi-Fi",
+      "In-seat power & USB outlets",
+      "Stream media to your device",
+      "Carbon emissions estimate: 181 kg"
+     ]
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 125,
+     "name": "San Francisco International Airport",
+     "id": "SFO"
+    },
+    {
+     "duration": 130,
+     "name": "Miami International Airport",
+     "id": "MIA"
+    }
+   ],
+   "total_duration": 1702,
+   "carbon_emissions": {
+    "this_flight": 1160000,
+    "typical_for_this_route": 1425000,
+    "difference_percent": -19
+   },
+   "price": 10180,
+   "type": "Round trip",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/multi.png",
+   "departure_token": "WyJDalJJYldsZmJUQlNkMnQ1VGxGQlEzcGpRMEZDUnkwdExTMHRMUzB0ZVdsaWFXc3hPVUZCUVVGQlIzTnlZMHR2UzFOTk1GTkJFaFJWUVRJNGZGVkJNVGMyT1h4QlFUSTNORElqTVJvTENKQ1JQaEFDR2dOVFIwUTRISENMM0M4PSIsW1siU0lOIiwiMjAyNy0wMy0wNiIsIlNGTyIsbnVsbCwiVUEiLCIyOCJdLFsiU0ZPIiwiMjAyNy0wMy0wNiIsIk1JQSIsbnVsbCwiVUEiLCIxNzY5Il0sWyJNSUEiLCIyMDI3LTAzLTA3IiwiVVZGIixudWxsLCJBQSIsIjI3NDIiXV1d"
+  }
+ ],
+ "airports": [
+  {
+   "departure": [
+    {
+     "airport": {
+      "id": "SIN",
+      "name": "Singapore Changi Airport"
+     },
+     "city": "Singapore",
+     "country": "Singapore",
+     "country_code": "SG",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+    }
+   ],
+   "arrival": [
+    {
+     "airport": {
+      "id": "UVF",
+      "name": "Hewanorra International Airport"
+     },
+     "city": "Saint Lucia",
+     "country": "St. Lucia",
+     "country_code": "LC",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQqnUay5FGF3YQtvFdeM_IH8imuiZYYhGUbgChC25VJiKX945rznJuC0-uEcOM3YIPohQaHL0suHradAg",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQ-cgBTqK7e97tw-3dZimXz7t2z4fJsIsrcKdHrwjH-z8-bWqHxVztgvjoI7xmFN6LtcCvlQjUxzzQqNnA34edUs1oaikVaM84QtIn-Qt0"
+    },
+    {
+     "airport": {
+      "id": "SLU",
+      "name": "George F. L. Charles Airport"
+     },
+     "city": "Saint Lucia",
+     "country": "St. Lucia",
+     "country_code": "LC",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQqnUay5FGF3YQtvFdeM_IH8imuiZYYhGUbgChC25VJiKX945rznJuC0-uEcOM3YIPohQaHL0suHradAg",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQ-cgBTqK7e97tw-3dZimXz7t2z4fJsIsrcKdHrwjH-z8-bWqHxVztgvjoI7xmFN6LtcCvlQjUxzzQqNnA34edUs1oaikVaM84QtIn-Qt0"
+    }
+   ]
+  },
+  {
+   "departure": [
+    {
+     "airport": {
+      "id": "UVF",
+      "name": "Hewanorra International Airport"
+     },
+     "city": "Saint Lucia",
+     "country": "St. Lucia",
+     "country_code": "LC",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQqnUay5FGF3YQtvFdeM_IH8imuiZYYhGUbgChC25VJiKX945rznJuC0-uEcOM3YIPohQaHL0suHradAg",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQ-cgBTqK7e97tw-3dZimXz7t2z4fJsIsrcKdHrwjH-z8-bWqHxVztgvjoI7xmFN6LtcCvlQjUxzzQqNnA34edUs1oaikVaM84QtIn-Qt0"
+    },
+    {
+     "airport": {
+      "id": "SLU",
+      "name": "George F. L. Charles Airport"
+     },
+     "city": "Saint Lucia",
+     "country": "St. Lucia",
+     "country_code": "LC",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQqnUay5FGF3YQtvFdeM_IH8imuiZYYhGUbgChC25VJiKX945rznJuC0-uEcOM3YIPohQaHL0suHradAg",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQ-cgBTqK7e97tw-3dZimXz7t2z4fJsIsrcKdHrwjH-z8-bWqHxVztgvjoI7xmFN6LtcCvlQjUxzzQqNnA34edUs1oaikVaM84QtIn-Qt0"
+    }
+   ],
+   "arrival": [
+    {
+     "airport": {
+      "id": "SIN",
+      "name": "Singapore Changi Airport"
+     },
+     "city": "Singapore",
+     "country": "Singapore",
+     "country_code": "SG",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTPxNDQYUBDKl_Cnb-2R_TakwdFGzKIpvsMBeDdYwNHK_c2jUY6LVQ5R_mwZDf9hOuu6iHgYjrL87eDZw",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSp10Y3G-u5LPBzRWABhOUD7BGcBspacZc2r31UP6QmzLmyprerN-6BZ5wZkdsDXngRuIYCPQI8Ny3uYjbRegATm48AJfppuLgpsc0mhsE"
+    }
+   ]
+  }
+ ]
+}

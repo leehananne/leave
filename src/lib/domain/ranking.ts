@@ -1,7 +1,10 @@
 import { diffDays, type ISODate } from "./dates";
+import type { Segment } from "./allowlist";
 import { countLeave, type LeaveResult } from "./leave";
 import { leaveOptions } from "./days-off";
+import type { Party } from "./party";
 import type { Settings } from "./settings";
+import { harshness, WEATHER_WEIGHT, type Weather } from "./weather";
 import { windowsOverlap, windowKey } from "./windows";
 
 /** Price confidence (D-005): screening calendar → indicative; itinerary → detailed; bookable source → confirmed. */
@@ -19,6 +22,7 @@ export interface PricePoint {
 export interface PricedWindow {
   depart: ISODate;
   ret: ISODate;
+  /** Round-trip fare for everyone going. */
   price: number;
   /** Bag fee added for "bags extra" fares so they compare fairly with full-service fares (D-008). */
   bagFee?: number;
@@ -32,21 +36,34 @@ export interface PricedWindow {
   stops: number;
   via?: string;
   flightMinutes: number;
+  /** The flights out, for a journey worth spelling out. Unset on older prices. */
+  segments?: Segment[];
   bagsExtra?: boolean;
   /** Season fit S ∈ [0,1]: mean daily score from the season table. */
   season: number;
   seasonNote: string;
+  /** Average temperatures there over the window; unset where the climate table has no figures. */
+  weather?: Weather;
   priceLevel?: PriceLevel;
   history?: PricePoint[];
 }
 
 export interface CostComponents {
+  /** Average fare per person. */
   price: number;
   leave: number;
   season: number;
+  /** Heat or cold; only when someone going favours milder months. */
+  weather?: number;
   stops: number;
   duration: number;
 }
+
+/** Just the person: what every trip was before there were travellers, and still the default. */
+export const SOLO_PARTY: Party = { size: 1, mild: [], easy: [] };
+
+/** How much more a stop or an extra hour counts when someone going favours easier journeys. */
+export const EASY_JOURNEY_FACTOR = 2;
 
 export interface RankedWindow extends PricedWindow {
   key: string;
@@ -56,7 +73,8 @@ export interface RankedWindow extends PricedWindow {
   cost: number;
   dominated: boolean;
   archetypes: Archetype[];
-  signal: Signal;
+  /** Unset when there's nothing to compare the price with. */
+  signal?: Signal;
 }
 
 export interface Ranking {
@@ -74,22 +92,30 @@ export function leaveFor(w: Pick<PricedWindow, "depart" | "ret" | "departTime">,
   return countLeave(w.depart, w.ret, leaveOptions(s, w.departTime));
 }
 
-/** cost(w) = P + λ·L + μ·(1−S) + ρ·stops + τ·max(0, hours − best_hours)   (ranking-algorithm.md §4) */
-export function costOf(w: PricedWindow, leaveDays: number, bestHours: number, s: Settings): CostComponents {
+/**
+ * cost(w) = P/n + λ·L + μ·(1−S) + ω·H + ρ·stops + τ·max(0, hours − best_hours)   (ranking-algorithm.md §4)
+ * P/n is the average fare per person, so a leave day is worth the same however many are going. ω·H (weather) applies
+ * when someone favours milder months; ρ and τ double when someone favours easier journeys.
+ */
+export function costOf(w: PricedWindow, leaveDays: number, bestHours: number, s: Settings, party: Party = SOLO_PARTY): CostComponents {
+  const ease = party.easy.length ? EASY_JOURNEY_FACTOR : 1;
   return {
-    price: totalPrice(w),
+    price: totalPrice(w) / party.size,
     leave: s.lambda * leaveDays,
     season: s.mu * (1 - w.season),
-    stops: s.rho * w.stops,
-    duration: s.tau * Math.max(0, w.flightMinutes / 60 - bestHours),
+    ...(party.mild.length > 0 && { weather: w.weather ? WEATHER_WEIGHT * harshness(w.weather).total : 0 }),
+    stops: ease * s.rho * w.stops,
+    duration: ease * s.tau * Math.max(0, w.flightMinutes / 60 - bestHours),
   };
 }
 
-export const sumCost = (c: CostComponents) => c.price + c.leave + c.season + c.stops + c.duration;
+export const sumCost = (c: CostComponents) => c.price + c.leave + c.season + (c.weather ?? 0) + c.stops + c.duration;
 
-function dominates(a: RankedWindow, b: RankedWindow): boolean {
-  const av = [totalPrice(a), a.leave.leaveDays, 1 - a.season];
-  const bv = [totalPrice(b), b.leave.leaveDays, 1 - b.season];
+/** Weather and the journey are axes only when someone going asked for them, so a direct flight isn't dropped for a cheaper one with stops. */
+function dominates(a: RankedWindow, b: RankedWindow, party: Party): boolean {
+  const axes = ({ components: c, ...w }: RankedWindow) =>
+    [totalPrice(w), w.leave.leaveDays, 1 - w.season, c.weather ?? 0, party.easy.length ? c.stops + c.duration : 0];
+  const av = axes(a), bv = axes(b);
   return av.every((x, i) => x <= bv[i]) && av.some((x, i) => x < bv[i]);
 }
 
@@ -100,13 +126,16 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Good price: low level, or ≥10% below the window's 30-day median (ranking-algorithm.md §7). */
-export function bookingSignal(w: PricedWindow): Signal {
+/**
+ * Good price: low level, or ≥10% below the window's 30-day median (ranking-algorithm.md §7). Undefined without a level
+ * or enough history, as in some group searches: "typical" would be a guess.
+ */
+export function bookingSignal(w: PricedWindow): Signal | undefined {
   const hist = (w.history ?? []).map((p) => p.price);
   const med = median(hist);
   if (w.priceLevel === "low" || (hist.length >= 3 && w.price <= med * 0.9)) return "good";
   if (w.priceLevel === "high") return "high";
-  return "typical";
+  return w.priceLevel || hist.length >= 3 ? "typical" : undefined;
 }
 
 /** Snapshot older than the refresh window → stale. */
@@ -118,14 +147,14 @@ export function isStale(fetchedAt: string, now: Date, hours = 48): boolean {
  * Deterministic ranking: score → Pareto filter → diversified top 3 → archetype tags.
  * Invariant to input order (ties broken by date).
  */
-export function rank(windows: PricedWindow[], s: Settings): Ranking {
+export function rank(windows: PricedWindow[], s: Settings, party: Party = SOLO_PARTY): Ranking {
   if (!windows.length) return { top: [], all: [], survivors: [] };
   const bestHours = Math.min(...windows.map((w) => w.flightMinutes / 60));
 
   const all: RankedWindow[] = windows
     .map((w) => {
       const leave = leaveFor(w, s);
-      const components = costOf(w, leave.leaveDays, bestHours, s);
+      const components = costOf(w, leave.leaveDays, bestHours, s, party);
       return {
         ...w,
         key: windowKey({ depart: w.depart, ret: w.ret }),
@@ -140,7 +169,7 @@ export function rank(windows: PricedWindow[], s: Settings): Ranking {
     })
     .sort((a, b) => a.cost - b.cost || a.depart.localeCompare(b.depart) || a.ret.localeCompare(b.ret));
 
-  for (const w of all) w.dominated = all.some((o) => o !== w && dominates(o, w));
+  for (const w of all) w.dominated = all.some((o) => o !== w && dominates(o, w, party));
   const survivors = all.filter((w) => !w.dominated);
 
   const pick = (pool: RankedWindow[], delta: number, top: RankedWindow[]) => {
@@ -187,7 +216,7 @@ export interface Comparison {
 /** "Why is #1 ahead of #2?" — per-component deltas and the λ that flips them (R8). */
 export function compare(a: RankedWindow, b: RankedWindow, s: Settings): Comparison {
   const keys = Object.keys(a.components) as (keyof CostComponents)[];
-  const deltas = Object.fromEntries(keys.map((k) => [k, b.components[k] - a.components[k]])) as unknown as CostComponents;
+  const deltas = Object.fromEntries(keys.map((k) => [k, (b.components[k] ?? 0) - (a.components[k] ?? 0)])) as unknown as CostComponents;
   const dL = a.leave.leaveDays - b.leave.leaveDays;
   let flipLambda: number | null = null;
   if (dL !== 0) {

@@ -56,11 +56,15 @@ export function useFareRun(trip: Trip): FareRun {
         timer = setTimeout(poll, POLL_MS * 2);
         return;
       }
-      setRow(data);
       if (data?.status === "running") {
         sawRunning = true;
         timer = setTimeout(poll, POLL_MS);
-      } else if (data && (runId || sawRunning)) void reload(trip.id);
+      } else if (data && (runId || sawRunning)) {
+        // Before the run shows as done, or its old result would flash up.
+        await reload(trip.id);
+        if (cancelled) return;
+      }
+      setRow(data);
     };
     void poll();
     return () => {
@@ -69,7 +73,7 @@ export function useFareRun(trip: Trip): FareRun {
     };
   }, [sample, kick, runId, trip.id, reload]);
 
-  if (sample) return trip.fetchedAt ? { phase: "idle" } : { phase: "unavailable", message: "Fare checks aren't connected on this deploy." };
+  if (sample) return trip.fetchedAt && !kick ? { phase: "idle" } : { phase: "unavailable", message: "Fare checks aren't connected on this deploy." };
   if (kick?.state === "starting") return { phase: "starting", stage: "screening" };
   if (kick?.state === "unavailable") return { phase: "unavailable", message: kick.message };
   if (kick?.state === "failed") return { phase: "failed", message: kick.message };

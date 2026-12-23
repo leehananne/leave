@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { leaveFor, type ISODate, type Settings } from "@/lib/domain";
+import { leaveFor, partyOf, type ISODate, type Person, type Settings } from "@/lib/domain";
 import type { Trip } from "@/lib/data/types";
 import { fromRow, searchKey, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
 
@@ -80,15 +80,16 @@ export interface RefreshDeps {
 }
 
 /** Runs one refresh to the end. Never throws: a failure is recorded on the run and the trip, and the last good prices stay. */
-export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip: Trip, settings: Settings, deps: RefreshDeps): Promise<RefreshStatus> {
+export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip: Trip, settings: Settings, people: Person[], deps: RefreshDeps): Promise<RefreshStatus> {
   const run = async (fields: Record<string, unknown>) => check(await sb.from("fare_refreshes").update(fields).eq("id", refreshId));
   try {
     const plan = planRefresh(trip, deps.today);
     await run({ windows: plan.windows.length });
-    const refused = plan.maxSearches > 0 ? await deps.allowance?.(plan.maxSearches) : null;
+    const refused = plan.maxSearches > 0 && settings.allowlist.length ? await deps.allowance?.(plan.maxSearches) : null;
     if (refused) throw new Refused(refused);
 
     const out = await runRefresh(trip, settings, deps.source, deps.today, {
+      party: partyOf(trip, people),
       onStage: (stage, c) => run({ stage, screened: c.screened, priced: c.priced ?? null, searches: deps.source.searches }),
     });
 
@@ -103,6 +104,8 @@ export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip
       fetched_at: new Date().toISOString(),
       refresh_error: null,
       no_fares_reason: out.noFaresReason ?? null,
+      airline_ideas: out.airlineIdeas ?? null,
+      widened_stops: out.widenedStops ?? null,
     }).eq("id", trip.id).then(check);
     await run({
       status: "done", stage: "done", finished_at: new Date().toISOString(),

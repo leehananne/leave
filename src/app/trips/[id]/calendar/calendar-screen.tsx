@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  addDays, airlineName, eachDay, enumerateWindows, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, totalPrice, weekday, type ISODate,
+  addDays, airlineName, eachDay, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, totalPrice, weekday, windowKey, windowsFor, type ISODate,
 } from "@/lib/domain";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
+import { peopleOn } from "@/components/leave/trips";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Segmented, TopBar } from "@/components/ui";
 
@@ -52,7 +53,9 @@ function Calendar({ trip }: { trip: Trip }) {
   const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const lead = (weekday(first) + 6) % 7; // Monday-first grid
   const rankOn = new Map(top.map((w) => [w.depart, w.rank]));
-  const windowsCount = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
+  // Only the windows searched: with someone at school along, days outside the holidays have none.
+  const searched = useMemo(() => new Set(windowsFor(trip).map(windowKey)), [trip]);
+  const priceLabel = peopleOn(trip) > 1 ? `Price for ${peopleOn(trip)}` : "Price";
 
   // Windows departing the selected day, one per trip length.
   const rows = trip.lengths.map((len) => {
@@ -65,12 +68,12 @@ function Calendar({ trip }: { trip: Trip }) {
     const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
     const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? `${airlineName(priced.carrier)} · not in top 3` : "Indicative · not in top 3";
     return { len, ret, leave, price, tag, ranked: !!ranked };
-  }).filter((r) => r.ret <= trip.latest);
+  }).filter((r) => searched.has(windowKey({ depart: sel, ret: r.ret })));
 
   return (
     // Phones: one screen. The month grid stays put; the selected day's windows scroll inside the sheet if they must.
     <div className="lv-page lv-page--tight lv-fit-m lv-calpage">
-      <TopBar back={{ href: `/trips/${trip.id}`, label: trip.name }} right={<span className="caption sdw-muted">{windowsCount} windows</span>} />
+      <TopBar back={{ href: `/trips/${trip.id}`, label: trip.name }} right={<span className="caption sdw-muted">{searched.size} windows</span>} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <h1 className="display-l" style={{ margin: 0 }}>{MONTH_LONG[m]}</h1>
         {months.length > 1 && (
@@ -123,7 +126,7 @@ function Calendar({ trip }: { trip: Trip }) {
                 <span style={{ font: "500 14px/18px var(--font-sans)" }}>{fmtDate(sel).replace(/ \w+$/, "")} – {fmtDate(r.ret)}</span>
                 <span className="caption sdw-muted">{r.tag}</span>
               </span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Price</span><strong>{r.price}</strong></span>
+              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>{priceLabel}</span><strong>{r.price}</strong></span>
               <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Off</span><strong>{r.len} d</strong></span>
               <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Leave</span><strong>{num(r.leave)} d</strong></span>
               </Link>
@@ -133,7 +136,7 @@ function Calendar({ trip }: { trip: Trip }) {
                 <span style={{ font: "500 14px/18px var(--font-sans)" }}>{fmtDate(sel).replace(/ \w+$/, "")} – {fmtDate(r.ret)}</span>
                 <span className="caption sdw-muted">{r.tag}</span>
               </span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Price</span><strong>{r.price}</strong></span>
+              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>{priceLabel}</span><strong>{r.price}</strong></span>
               <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Off</span><strong>{r.len} d</strong></span>
               <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Leave</span><strong>{num(r.leave)} d</strong></span>
               </div>

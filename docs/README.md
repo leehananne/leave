@@ -4,7 +4,7 @@
 > Owner: Anne. This folder is the canonical context for the project; if a chat contradicts these files, these files win until updated.
 
 ## One-liner
-A self-updating, mobile + laptop dashboard that tracks flight prices on a curated set of airlines, counts the annual leave each trip window costs against the Singapore public-holiday calendar, and ranks the three best date windows per trip by price, leave and season. Trips are added through a short chat.
+A self-updating, mobile + laptop dashboard that tracks flight prices on the airlines you pick, counts the annual leave each trip window costs against the Singapore public-holiday calendar, and ranks the three best date windows per trip by price, leave and season. Trips are added through a short chat.
 
 ## Why
 Existing tools (Google Flights, Skyscanner) optimise for price on fixed dates. They do not know:
@@ -28,7 +28,7 @@ This product answers: *"For a ~N-day trip to X to do Y, which three date windows
 The design system itself (tokens, brand book, component previews, doodles) lives in the "Leave" Design System artifact.
 
 ## Scope at a glance
-**In:** round trips from SIN · curated airline allowlist · leave-day maths on the SG calendar · season fit per destination + activity · top-3 ranked windows · price history and trend · chat to create/edit trips · responsive PWA.
+**In:** round trips from SIN · airline allowlist, picked by each person · leave-day maths on the SG calendar · season fit per destination + activity · top-3 ranked windows · price history and trend · chat to create/edit trips · responsive PWA.
 **Out (for now):** booking/payment · hotels · multi-origin group trips · price-drop push alerts (P1) · multi-city itineraries (P2).
 
 This is the only active product in the "see da werld" project; the earlier Flyt idea has been scrapped and nothing here depends on it.

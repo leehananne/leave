@@ -16,16 +16,20 @@
 - **Type:** Instrument Serif (display) + Geist (UI, tabular numerals).
 - **Icons:** Lucide names for functional icons (drawn locally in the design system's previews; `lucide-react` in the app).
 - **Doodles:** an expressive layer for empty states and filler space — Doodle Icons (Khushmeen Sidhu, CC0; 44 picked plus the full 424-icon library in the design system's assets) and original travel doodles drawn for this app (traveller, planner, passport, boarding pass, stamp, postmark, mountain, leaf, waves, footprints, beach umbrella).
+  - **People and goals are the exception (D-020):** a person's picture is a letter or a doodle face they build (hair, extras, one of the six hues), so those doodles are coloured and sit inside buttons, as do the goal tiles.
 
 ## Key stats (decided 25 Nov 2026)
 For the user, the three numbers that matter are **Price**, **Days off** (the trip's duration: days away) and **Leave** (annual leave used). Wherever a window appears they are shown together as big KeyStats tiles (or large aligned rows in the table) — never run together in one line. Efficiency (days off per leave day) is supporting text. Flight time is always labelled "flight", never "duration".
+
+For a group the tiles read **All 3 of you** (the group's total), **Days off** and **Your leave** (D-020). Costs in "why this ranking" are per person, and say so.
 
 ## Screens
 1. **Home / trips list** — a card per active trip: destination, best window, key stats (price, days off, leave), booking signal, last updated.
 2. **Trip detail** — top-3 comparison table; calendar heat-strip; price trend; "why this ranking".
 3. **All windows** — sortable list or heat-strip of every window (Pareto survivors highlighted).
-4. **Chat** — intake and edits; ends in a confirmable trip summary card.
-5. **Settings** — allowlist editor, λ / season weight sliders with live re-rank preview, holiday policies.
+4. **Chat** — intake and edits; ends in a trip summary card whose lines can be edited before saving.
+5. **Settings** — airlines on their own screen (logos, filter by alliance), λ / season weight sliders with live re-rank preview, holiday policies.
+6. **People you travel with** (from Settings) — a list of people; a sheet each for their name, age group and preferences, and for their picture.
 
 ## Core components
 | Component | Notes |
@@ -42,7 +46,8 @@ For the user, the three numbers that matter are **Price**, **Days off** (the tri
 | Score breakdown | Stacked bar of cost components (price, leave, season, stops, duration penalty) in SGD |
 | Booking signal pill | Good price / Typical / High |
 | Chat bubble + summary card | Summary card is editable before confirm |
-| Airline chip | IATA code monogram (no logos); flag when operating ≠ marketing carrier; "Bags extra" for Scoot |
+| Airline chip | Logo in a white tile (D-021), IATA code if there's no file; flag when operating ≠ marketing carrier; "Bags extra" for low-cost airlines |
+| Avatar, party row | A person as a letter or doodle on their hue; overlapping avatars and names ("You, Mum and Dad") on trip screens; tappable when choosing who's going |
 | Destination stamp, activity sticker, rank seal, doodles | Identity and illustration layer (D-010) |
 | Empty / loading / error / stale states | For each data-bearing component |
 

@@ -1,4 +1,4 @@
-import type { ISODate, Segment } from "@/lib/domain";
+import type { ISODate, Seats, Segment } from "@/lib/domain";
 
 /**
  * One adapter interface for every fare source (architecture.md §3). Today: SerpApi (serpapi.ts) —
@@ -7,6 +7,7 @@ import type { ISODate, Segment } from "@/lib/domain";
  */
 export interface Route {
   origin: string;
+  /** Airport codes, or a city's ID (metros.ts). */
   destinations: string[];
 }
 
@@ -41,6 +42,8 @@ export interface Constraints {
   cabin: "economy" | "premium" | "business";
   maxStops: number;
   allowlist: string[];
+  /** Everyone going; one adult when unset. Prices come back as the total for all of them. */
+  seats?: Seats;
 }
 
 export interface FareSource {
@@ -48,4 +51,6 @@ export interface FareSource {
   /** Departure dates in `dateRange`; `tripLength` in days, counting the departure and return days (a Mon–Sun trip is 7). */
   screen(route: Route, dateRange: [ISODate, ISODate], tripLength: number[], constraints: Constraints): Promise<DatePrice[]>;
   price(route: Route, depart: ISODate, ret: ISODate, constraints: Constraints): Promise<Itinerary[]>;
+  /** The same on any airline, for suggesting which ones to turn on. Never ranked. */
+  anyAirline(route: Route, depart: ISODate, ret: ISODate, constraints: Constraints): Promise<Itinerary[]>;
 }

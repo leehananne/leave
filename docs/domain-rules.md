@@ -69,6 +69,8 @@ days_off(w)   = (return − depart) + 1
 efficiency(w) = days_off / max(leave_days, 0.5)
 ```
 
+Only the owner's leave is counted, however many people are going (D-020).
+
 **Departure-day policy** (`departure_day_policy`):
 - `evening` (default): a weekday departure after 19:00 costs 0 leave (I work that day). Applies only when the chosen itinerary departs after the cutoff; an earlier weekday departure falls back to `full`.
 - `full`: a weekday departure costs a full leave day.
@@ -85,31 +87,21 @@ The same options apply to the return day (`return_day_policy`, default `full`; a
 
 ## 3. Airline allowlist
 
-Goal: safety and least hassle. Allowlist rather than blocklist so new carriers are excluded by default.
+Each person picks the airlines they'd fly (D-021). Every airline starts off and none is blocked. It's an allowlist rather than a blocklist, so an airline the app doesn't know is never shown.
 
-**Allowed (initial):**
-| Region | Airlines (IATA) |
-|---|---|
-| Singapore | Singapore Airlines (SQ), Scoot (TR) |
-| Hong Kong | Cathay Pacific (CX) |
-| Taiwan | EVA Air (BR), China Airlines (CI) |
-| Korea | Korean Air (KE), Asiana (OZ) |
-| Japan | ANA (NH), Japan Airlines (JL) |
-| Middle East | Qatar Airways (QR), Emirates (EK), Etihad (EY) |
-| Türkiye | Turkish Airlines (TK) |
-| Europe | KLM (KL), Air France (AF), Lufthansa (LH), SWISS (LX), Austrian (OS), Finnair (AY), other European full-service carriers by explicit addition |
+**Airlines to pick from:** 64 in eight regions, kept in `src/lib/domain/airlines.ts` with each one's alliance. An airline that has merged into another isn't listed separately: Korean Air includes Asiana (OZ), and Alaska includes Hawaiian (HA).
 
-**Excluded:** Mainland Chinese carriers (e.g. CA, MU, CZ, HU, 3U, MF, ZH, HO), British Airways (BA), American Airlines (AA), Qantas (QF), Virgin Atlantic (VS).
+**Low-cost caveat:** Scoot, AirAsia, Jetstar, VietJet, Cebu Pacific and IndiGo fares usually exclude checked bags and meals, so they aren't like-for-like with full-service fares. Flag them as "Bags extra" and, where the source exposes it, add the bag fee before ranking.
 
-**Scoot (low-cost) caveat:** fares usually exclude checked bags and meals, so they aren't like-for-like with full-service fares. Flag Scoot itineraries as "bags extra" and, where the source exposes it, add the bag fee before ranking.
+**Codeshare rule (critical):** filter on the **operating carrier of every segment**, not the marketing carrier on the ticket. With Japan Airlines on and British Airways off, a JL-numbered flight operated by BA is dropped, and so is an SQ-marketed journey with any segment operated by an airline that's off.
 
-**Codeshare rule (critical):** filter on the **operating carrier of every segment**, not the marketing carrier on the ticket. A JL-numbered flight operated by BA or AA is excluded. An SQ-marketed itinerary with any segment operated by a non-allowlisted airline is excluded.
+**Hard-to-reach trips:** the stops limit gives way before the allowlist does. If no journey fits the trip's stops, try up to 2 stops on the person's airlines and say so. If there's still none, show which airlines would complete the journey and let the person turn them on. Never show a fare on an airline that's off as a result.
 
 **Optional quality gates (settings):** max stops (default 1), max total journey time (default best_duration × 1.5), min connection time (default 60 min), no self-transfer.
 
 ## 4. Currency and fare basis
 - Store prices in source currency and SGD; convert at fetch time and store the rate used.
-- Price = per adult, round trip, economy unless the trip says otherwise, including taxes, checked bag included where the source exposes it (flag when unknown).
+- Price = the total for everyone going, round trip, economy unless the trip says otherwise, including taxes, checked bag included where the source exposes it (flag when unknown).
 
 ## 5. Leave balance
 
@@ -140,3 +132,53 @@ available = entitlement + carried in (until it expires) + adjustment − taken �
 - Balances can go negative; the UI says by how much.
 
 **Test cases** (`balance.test.ts`): taken + booked, watched as "would use", year boundaries, `asOf`, half days, reserve, uncapped / capped / no carry, unknown previous year, carry chained through a year, carried-first draw and lapse, "days left now" including after a lapse, and a New Year trip split across years.
+
+## 6. Travellers (D-020)
+
+The owner is always going and counts as one adult. Everyone else is a saved person with an age group and preferences. Implemented in `src/lib/domain/people.ts` and `party.ts`.
+
+| Age group | Ages | Fare | Preferences offered (on by default in bold) |
+|---|---|---|---|
+| Baby | 0–1 | Infant, on a lap or in a seat | **Sits on a lap**, **easier journeys** |
+| Child | 2–11 | Child | **School holidays only**, easier journeys |
+| Teen | 12–17 | Adult | **School holidays only** |
+| Adult | 18–59 | Adult | Milder months, easier journeys |
+| Senior | 60+ | Adult | **Milder months**, **easier journeys** |
+
+A preference counts only while the person is in a group that offers it.
+
+**Booking limits:** at most 9 people in one search, and at most one baby on a lap per adult.
+
+### 6.1 School holidays
+
+When someone going has "school holidays only", a window is searched only if it misses no school: every day is in a school vacation, on a weekend, or a public or school holiday. Implemented in `school.ts`.
+
+The vacations primary and secondary schools share (MOE, [2026](https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026) and [2027](https://www.moe.gov.sg/news/press-releases/20260714-school-terms-and-holidays-for-2027)):
+
+| Vacation | From | To |
+|---|---|---|
+| Year-end 2026 | 21 Nov 2026 | 3 Jan 2027 |
+| March | 13 Mar 2027 | 21 Mar 2027 |
+| June | 29 May 2027 | 27 Jun 2027 |
+| September | 4 Sep 2027 | 12 Sep 2027 |
+| Year-end 2027 | 20 Nov 2027 | 31 Dec 2027 |
+
+Dates include the weekends on either side. Schools are also off on 5 Jul (Youth Day), 10 Aug (the day after National Day) and 3 Sep 2027 (Teachers' Day). Children's Day is primary only, so it isn't counted.
+
+- MOE publishes one year at a time. After the last published day no window counts as a school holiday, so **add 2028 when it's out** (usually by August).
+- Kindergartens and junior colleges differ by a few days.
+
+### 6.2 Weather
+
+For people who favour milder months. It uses each airport's average daily low and high by month (`src/lib/data/climate.json`, from [Meteostat](https://meteostat.net), CC BY 4.0), averaged over the window. This is the usual climate, not a forecast.
+
+```
+heat      = clamp01(max((high − 27) / 8, (low − 20) / 8))
+cold      = clamp01((2 − low) / 10)
+harshness = max(heat, cold)            # 0 mild … 1 harsh
+```
+Warm nights stand in for humidity, which the table doesn't have. An airport with no figures (KBV and ZQN among the built-in places) isn't weighed. A trip can switch the weather off, for a ski trip say.
+
+### 6.3 Easier journeys
+
+When someone going favours easier journeys, a stop and an extra hour each cost twice as much (`ranking-algorithm.md` §4).

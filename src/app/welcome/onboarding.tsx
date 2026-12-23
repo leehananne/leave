@@ -3,17 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { AIRLINES } from "@/lib/domain";
 import { useSettings } from "@/lib/settings-store";
 import { Banner, Button, Doodle, Icon, Switch } from "@/components/ui";
+import { AirlinePicker } from "@/components/leave/airlines";
 import { OnboardingLeave } from "@/components/leave/balance";
 import { SaturdayPolicyField } from "@/components/leave/days-off";
 import { DestinationStamp } from "@/components/leave/identity";
 import { SignIn, type LinkProblem } from "@/components/leave/sign-in";
 import { LAST } from "./steps";
-
-/** The ten carriers shown first; the rest of the allowlist lives under Settings. */
-const PICKS = ["CX", "TR", "TK", "BR", "CI", "KE", "OZ", "SQ", "NH", "JL"];
 
 /** Screen 5 · First-run setup: welcome (and sign-in), your leave, how leave counts, airlines you'll fly. */
 export function Onboarding({ initialStep, linkProblem }: { initialStep: number; linkProblem?: LinkProblem }) {
@@ -36,8 +33,6 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
     finishOnboarding();
     router.push("/trips/new");
   };
-  const toggle = (code: string) =>
-    update({ allowlist: s.allowlist.includes(code) ? s.allowlist.filter((c) => c !== code) : [...s.allowlist, code] });
 
   const back = step > 1 || (step === 1 && auth.status === "off");
   const head = (title: string) => (
@@ -109,18 +104,8 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
       {step === 3 && (
         <>
           {head("Airlines you'll fly")}
-          <div className="lv-fit__body lv-onb-body">
-            <p className="sdw-muted" style={{ margin: 0, fontSize: 14, lineHeight: "20px" }}>
-              I only show flights where every leg is operated by an airline you pick, so codeshares can&apos;t sneak others in.
-            </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }} role="group" aria-label="Airline allowlist">
-              {PICKS.map((code) => (
-                <button key={code} type="button" className="lv-airline-pick" aria-pressed={s.allowlist.includes(code)} onClick={() => toggle(code)}>
-                  <span className="sdw-airline__mono" aria-hidden="true">{code}</span>
-                  <span style={{ flex: 1 }}>{code === "TK" ? "Turkish" : AIRLINES[code]}</span>
-                </button>
-              ))}
-            </div>
+          <div className="lv-fit__body lv-airlines-body">
+            <AirlinePicker />
           </div>
         </>
       )}
@@ -136,7 +121,12 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
         )}
         {step === 0 && auth.status === "off" && <Button variant="primary" size="lg" block onClick={() => setStep(1)}>Set up in a minute</Button>}
         {step > 0 && step < LAST && <Button variant="primary" size="lg" block onClick={() => setStep(step + 1)}>Next</Button>}
-        {step === LAST && <Button variant="accent" size="lg" block onClick={finish}>Add my first trip</Button>}
+        {step === LAST && (
+          // Nothing is on to begin with, and without an airline there'd be no flights to show.
+          <Button variant="accent" size="lg" block onClick={finish} disabled={s.allowlist.length === 0}>
+            {s.allowlist.length === 0 ? "Pick an airline to continue" : "Add my first trip"}
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -1,8 +1,24 @@
 import { addDays, diffDays, type ISODate } from "./dates";
+import { missesNoSchool } from "./school";
 
 export interface DateWindow {
   depart: ISODate;
   ret: ISODate;
+}
+
+/** What a trip searches: its dates, lengths, departure months, and whether someone going can't miss school. */
+export interface WindowSearch {
+  earliest: ISODate;
+  latest: ISODate;
+  lengths: number[];
+  months?: number[];
+  schoolHolidays?: boolean;
+}
+
+/** Every window a trip considers: enumerateWindows, minus the ones that miss school when that matters (D-020). */
+export function windowsFor(t: WindowSearch): DateWindow[] {
+  const all = enumerateWindows(t.earliest, t.latest, t.lengths, t.months);
+  return t.schoolHolidays ? all.filter(missesNoSchool) : all;
 }
 
 /** All (depart, return) pairs within [earliest, latest] for each trip length (ranking-algorithm.md §1). */

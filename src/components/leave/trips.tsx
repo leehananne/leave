@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addDays, fmtRange, monthShort, num, sgd, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
+import { addDays, fmtRange, headcount, monthShort, num, sgd, SOLO, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
 import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
 import { ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
@@ -22,6 +22,9 @@ export function rangeLabel(t: Pick<Trip, "earliest" | "latest" | "lengths" | "mo
   return ma === mb ? `${ma} ${b.getUTCFullYear()}` : `${ma}–${mb} ${b.getUTCFullYear()}`;
 }
 
+/** Everyone on the trip, the person included. */
+export const peopleOn = (t: Pick<Trip, "seats">) => headcount(t.seats ?? SOLO);
+
 const CABIN_LABEL: Record<Trip["cabin"], string> = { economy: "Economy", premium: "Premium economy", business: "Business" };
 
 /** "Economy · ≤1 stop", plus the trip's leave cap when it has one. */
@@ -32,8 +35,8 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
   if (!best) return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. No windows yet.`;
-  const tail = stale ? `Prices ${stale}.` : `${best.signal === "good" ? "Good price" : best.signal === "high" ? "High price" : "Typical price"}.`;
-  return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`;
+  const tail = stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
+  return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
 }
 
 /** Hero trip card on Home: the trip with a good price or the next one up (TripCard README, expanded). */
@@ -62,7 +65,7 @@ export function TripCardExpanded({ trip, best, stale, change }: { trip: Trip; be
       {best && (
         <div>
           <p className="caption sdw-muted" style={{ margin: "0 0 8px" }}>Best window · {fmtRange(best.depart, best.ret)}</p>
-          <KeyStats w={best} subs={false} />
+          <KeyStats w={best} subs={false} people={peopleOn(trip)} />
         </div>
       )}
     </Link>
@@ -86,7 +89,7 @@ export function TripCardCompact({ trip, best, stale }: { trip: Trip; best?: Rank
         </div>
       </div>
       {stale ? <StaleChip label={stale} /> : best && <BookingSignal signal={best.signal} />}
-      {best && <div style={{ width: "100%" }}><KeyStats w={best} subs={false} size={20} /></div>}
+      {best && <div style={{ width: "100%" }}><KeyStats w={best} subs={false} size={20} people={peopleOn(trip)} /></div>}
     </Link>
   );
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { SAMPLE_PEOPLE } from "./fixtures";
 import { addDays, enumerateWindows } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
-import { airportsFor, citiesFor, findPlace, placeOf, PLACES } from "./places";
+import { placeFor } from "./place-search";
+import { airportsFor, findPlace, PLACES } from "./places";
 import { draftTrip, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
 import { fromRow, toRow, type TripRow } from "@/lib/supabase/trips-db";
 
@@ -20,10 +22,9 @@ describe("places", () => {
     expect(findPlace("  ")).toBeUndefined();
   });
 
-  it("maps picked cities to airports and back", () => {
+  it("maps picked cities to airports", () => {
     const jp = findPlace("Japan")!.place;
     expect(airportsFor(jp, ["Osaka", "Tokyo"])).toEqual(["HND", "NRT", "KIX"]);
-    expect(citiesFor(jp, ["HND", "NRT", "KIX"])).toEqual(["Tokyo", "Osaka"]);
   });
 
   it("has unique, well-formed airport codes", () => {
@@ -121,7 +122,8 @@ describe("trip rows", () => {
     const row: TripRow = {
       ...toRow(r.draft, { origin: "SIN", maxStops: 1 }),
       id: "t1", hue: null, cabin: "economy", max_leave: "4.5", status: "paused", country_code: "JP",
-      fetched_at: null, refresh_error: null, no_fares_reason: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
+      fetched_at: null, refresh_error: null, no_fares_reason: null, airline_ideas: null, widened_stops: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
+      people: ["mum", "kai"], adults: 2, children: 1, infants_seat: 0, infants_lap: 0, school_holidays: true, mild_months: false,
       length_days: [8, 5, 6, 7],
     };
     expect(fromRow(row)).toEqual({
@@ -129,6 +131,7 @@ describe("trip rows", () => {
       hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
       cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "watching", fetchedAt: undefined, refreshError: undefined,
       noFaresReason: undefined, priced: [],
+      people: ["mum", "kai"], seats: { adults: 2, children: 1, infantsSeat: 0, infantsLap: 0 }, schoolHolidays: true, mildMonths: false,
     });
   });
 
@@ -139,12 +142,36 @@ describe("trip rows", () => {
   });
 });
 
-describe("trips from the chat", () => {
-  const lisbon = { name: "Lisbon", countryCode: "PT", localName: undefined, airports: ["LIS"] };
+describe("who's going", () => {
+  const [mum, , kai] = SAMPLE_PEOPLE;
+  const months = { ...base, when: "months" as const };
 
+  it("saves only who's going, and leaves them alone when the draft doesn't say", () => {
+    const r = draftTrip({ ...base, people: [mum] }, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const row = toRow(r.draft, { origin: "SIN", maxStops: 1 });
+    expect(row).toMatchObject({ people: ["mum"] });
+    for (const worked of ["adults", "children", "school_holidays"]) expect(row).not.toHaveProperty(worked);
+    const alone = draftTrip(base, TODAY);
+    if (!alone.ok) throw new Error(alone.error);
+    expect(toRow(alone.draft, { origin: "SIN", maxStops: 1 })).not.toHaveProperty("people");
+  });
+
+  it("needs school holidays in the dates when a child is going", () => {
+    expect(draftTrip({ ...months, months: [6], people: [kai] }, TODAY).ok).toBe(true);
+    expect(draftTrip({ ...months, months: [4], people: [kai] }, TODAY)).toMatchObject({ ok: false, field: "months", error: expect.stringContaining("No school holidays fit in Apr") });
+    expect(draftTrip({ ...months, months: [4], people: [{ ...kai, schoolHolidays: false }] }, TODAY).ok).toBe(true);
+  });
+
+  it("stops at nine people", () => {
+    expect(draftTrip({ ...base, people: Array.from({ length: 9 }, (_, i) => ({ ...mum, id: `p${i}` })) }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining("up to 9 people") });
+  });
+});
+
+describe("trips from the chat", () => {
   it("can be edited in the form even when the place isn't in the list", () => {
-    const place = placeOf(lisbon);
-    const r = draftTrip({ ...base, dest: "Lisbon", place, picked: ["LIS"], when: "months", months: [4] }, TODAY);
+    const { place, name } = placeFor({ countryCode: "PT", codes: ["LIS"], name: "Lisbon" });
+    const r = draftTrip({ ...base, dest: name, place, picked: place.cities.map((c) => c.label), when: "months", months: [4] }, TODAY);
     expect(r).toMatchObject({ ok: true, draft: { name: "Lisbon", countryCode: "PT", airports: ["LIS"], months: [4] } });
     // Without the saved place, the form still can't look it up.
     expect(draftTrip({ ...base, dest: "Lisbon" }, TODAY)).toMatchObject({ ok: false, field: "dest" });

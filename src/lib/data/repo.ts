@@ -1,5 +1,5 @@
 import { SG_HOLIDAYS, hueFor, type Hue } from "@/lib/domain";
-import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, TRIP_CHAT } from "./fixtures";
+import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, INTAKE_TRIP, TRIP_CHAT } from "./fixtures";
 import type { Activity, Trip } from "./types";
 
 /**
@@ -13,6 +13,7 @@ export function getSampleTrip(id: string, now = new Date()): Trip | undefined {
 export const getUpdates = buildUpdates;
 export const getPastTrips = () => PAST_TRIPS;
 export const getIntakeChat = () => INTAKE_CHAT;
+export const getIntakeTrip = () => INTAKE_TRIP;
 export const getTripChat = (id: string) => TRIP_CHAT[id] ?? [];
 
 export function tripHue(t: Pick<Trip, "hue" | "countryCode">): Hue {

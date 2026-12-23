@@ -80,7 +80,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 
 - Lucide icon names, 24-grid stroke icons at 2px stroke, 18px in UI (`sdw-ic`), 14px in chips and badges (`sdw-ic--sm`), larger inside stickers.
 - Fixed meanings: `plane` (flights), `calendar-days` (windows), `calendar-minus` (leave), `leaf` (foliage), `mountain-snow` (skiing), `waves` (beach), `utensils` (food), `building-2` (city), `footprints` (hiking), `trending-down` (good price), `minus` (typical), `trending-up` (high), `badge-check` (confirmed), `clock` (stale), `info` (source), `luggage` (bags extra), `repeat` (codeshare), `piggy-bank` (Cheapest), `sun` (Best season), `scale` (Best value).
-- Airlines are shown by IATA code in a monogram (`Airline chip`), never by logo, until official logo files are added as assets.
+- Airlines are shown by logo in a white tile, light and dark mode alike (`public/airlines`, D-021). An airline without a file gets its IATA code in a monogram (`Airline chip`). Never recolour or redraw a logo.
 - No emoji anywhere.
 
 ### Doodles (illustrative layer)
@@ -89,6 +89,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 - Two sources share one look: **Travel doodles** (originals for this app, `assets/Travel doodles/`) and **Doodle Icons** by Khushmeen Sidhu (CC0, `assets/Doodles/`, full set in `assets/Doodles/library.json`). See the Doodle component.
 - Where: empty states, onboarding, the chat welcome, the "no fares" and error states, and as an optional stamp motif at md and lg sizes. Never in tables, cards with data, buttons or navigation.
 - How: one doodle per view, 64–160px, drawn as a CSS mask over `var(--ink)` (`sdw-doodle`) so it works in both themes. Never colour a doodle or place it as an `<img>`.
+- Exception (D-020): the faces people build for their travellers, and the goal tiles. These may be coloured, small and inside buttons. They are still drawn from masks or inline SVG, never an `<img>`.
 - Icons in these previews are drawn locally in `components/bundle.css` under Lucide's names (`<i data-lucide="plane">`), so they render with no network access. The app renders the same names with `lucide-react`.
 
 ## Components

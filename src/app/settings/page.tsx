@@ -6,9 +6,11 @@ import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { fmtRange, num, sgd } from "@/lib/domain";
 import { getSampleTrip } from "@/lib/data/repo";
+import { usePeople } from "@/lib/people-store";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Button, Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
+import { AvatarStack } from "@/components/leave/people";
 import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/leave/days-off";
 
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
@@ -52,14 +54,16 @@ export default function SettingsPage() {
 
       <ExtraDaysOff />
       <UserHolidays />
+      <PeopleLink />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
-        <Link className="lv-setrow" href="/welcome?step=3">
-          <span>Airlines &amp; cabin</span>
+        <Link className="lv-setrow" href="/settings/airlines">
+          <span>Airlines</span>
           <span className="sdw-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            {s.allowlist.length} · Economy · ≤{s.maxStops} stop<Icon name="chevron-right" />
+            {s.allowlist.length} on<Icon name="chevron-right" />
           </span>
         </Link>
+        <div className="lv-setrow"><span>New trips</span><span className="sdw-muted">Economy, {s.maxStops === 0 ? "direct only" : `up to ${s.maxStops} stop${s.maxStops > 1 ? "s" : ""}`}</span></div>
         <div className="lv-setrow"><span>Home airport</span><span className="sdw-muted">{s.homeAirport}</span></div>
       </section>
 
@@ -71,6 +75,20 @@ export default function SettingsPage() {
 
       <Account />
     </div>
+  );
+}
+
+function PeopleLink() {
+  const { others } = usePeople();
+  return (
+    <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="People">
+      <Link className="lv-setrow" href="/settings/people">
+        <span>People you travel with</span>
+        <span className="sdw-muted" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {others.length ? <AvatarStack people={others} max={4} /> : "Add someone"}<Icon name="chevron-right" />
+        </span>
+      </Link>
+    </section>
   );
 }
 

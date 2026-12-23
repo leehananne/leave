@@ -54,7 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   homeAirport: "SIN",
   leave: DEFAULT_LEAVE_RULES,
   leaveYears: {},
-  allowlist: ["SQ", "TR", "CX", "BR", "CI", "KE", "OZ", "NH", "JL", "QR", "EK", "EY", "TK", "KL", "AF", "LH", "LX", "OS", "AY"],
+  // Every airline starts off: the person picks the ones they fly (D-021).
+  allowlist: [],
   lambda: 200,
   mu: 600,
   rho: 80,

@@ -1,6 +1,6 @@
 # Leave
 
-Leave Singapore for a holiday on the fewest leave days. For each trip, Leave ranks the three best date windows by fare, leave spent and season, on a curated airline allowlist and the Singapore public-holiday calendar.
+Leave Singapore for a holiday on the fewest leave days. For each trip, Leave ranks the three best date windows by fare, leave spent and season, on the airlines you pick and the Singapore public-holiday calendar.
 
 `docs/` is the source of truth (vision, requirements, domain rules, ranking, architecture, decisions). `design-system/` is the "Leave" design system v1 (D-010). If the code disagrees with them, the docs win until they are updated.
 
@@ -48,9 +48,9 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Then run `supabase/sql-editor/0005-0006.sql` (saved trips and the fare job) the same way. If 0005 is already applied, that file stops with "already applied": run `0006.sql` instead. `node scripts/sql-editor.mjs 0007` makes the next one.
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Then run `supabase/sql-editor/0005-0006.sql` (saved trips and the fare job) the same way. If 0005 is already applied, that file stops with "already applied": run `0006.sql` instead. Then `supabase/sql-editor/0007.sql` (travellers). `node scripts/sql-editor.mjs 0008` makes the next one.
 
-**Run a new migration before deploying the code that needs it.** Until 0005 and 0006 are applied, loading and saving trips fails for signed-in users.
+**Run a new migration before deploying the code that needs it.** Until 0005 to 0008 are applied, loading and saving trips fails for signed-in users.
 
 Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
 
@@ -69,7 +69,7 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 <p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
 ```
 
-Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0006 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0008 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
 
 `SERPAPI_BASE_URL` exists only for end-to-end tests (it points the adapter at a stand-in server); never set it on Vercel.
 
@@ -82,9 +82,11 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. The form takes destinations from a built-in list (`src/lib/data/places.ts`), the chat takes anywhere; "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
+| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. The form searches every airport by country, city or name (`src/lib/data/place-search.ts`); the chat takes anywhere too; "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
 | Fares | Fare refresh job (D-017): screen with the SerpApi calendar, price the top 3, keep the best itinerary per window, save snapshots and rankings. Runs when a trip is saved or its search changes, on "Check prices", and daily via Vercel Cron for trips that are due (weekly; every 3 days in the 6 weeks before departure). Stops before a run that would exceed the month's SerpApi searches. Sample trips keep their sample prices |
-| Supabase schema | `supabase/migrations/0001`–`0006` (apply with `npm run db:push`, or the SQL Editor files) |
+| Travellers | Done (D-020): people saved in Settings with an age group, preferences and a letter or doodle; who's going on each trip, in the form and the chat; group fares, ranked per person; school holidays and weather. Needs migration 0007 |
+| Airlines | Done (D-021): 64 to pick from, all off to start, with logos and alliances; a trip none of yours reach lists the ones that do. Needs migration 0008 |
+| Supabase schema | `supabase/migrations/0001`–`0008` (apply with `npm run db:push`, or the SQL Editor files) |
 | Sign-in | Done (D-014, D-019): link by email (a code too, once custom SMTP is on), invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
@@ -97,9 +99,11 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 docs/                         Canonical project docs (copied from leave-docs.zip)
 design-system/                Leave design system v1: README, tokens.json, component API docs
 public/doodles/               Doodle Icons (CC0) + original travel doodles, drawn as CSS masks
+public/airlines/              Airline logos by IATA code (D-021)
 supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
 scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
 scripts/airports.mjs          Rebuilds the airport list the chat checks codes against (src/lib/data/airports.json)
+scripts/climate.mjs           Rebuilds average temperatures per airport (src/lib/data/climate.json)
 scripts/sql-editor.mjs        Bundles them into one file for Supabase's SQL Editor (supabase/sql-editor/)
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
@@ -116,8 +120,13 @@ src/
       leave.ts                countLeave(): leave days, days off, efficiency, per-day pips
       balance.ts              Leave balance per leave year: carry-over, expiry, "days left now"
       days-off.ts             Saturday holidays, employer days off, added holidays; leaveOptions()
-      allowlist.ts            Operating-carrier filter, exclusions, "bags extra"
-      windows.ts              Window enumeration and overlap
+      allowlist.ts            Operating-carrier filter, "bags extra"
+      airlines.ts             The airlines to pick from, by region, with alliances
+      journey.ts              Waits between flights; the "more stops than you asked for" note
+      windows.ts              Window enumeration and overlap; school-holiday filter
+      people.ts, party.ts     Age groups and preferences; seats and limits for a group
+      school.ts               MOE school calendar 2026–27 (add the next year when it's out)
+      weather.ts              How hard the heat or cold is, from usual temperatures
       ranking.ts              cost(), Pareto, diversified top 3, archetypes, booking signal, compare()
       settings.ts             Settings type and defaults (λ 200, μ 600, ρ 80, τ 15, …)
       format.ts               Copy rules: S$1,240 · Fri 19 – Thu 25 Nov · 9 h 40
@@ -128,9 +137,11 @@ src/
     fares/serpapi.ts          SerpApi adapter: queries, parsers, operating carrier, Account API
     fares/refresh.ts          The refresh pipeline, pure: plan → screen → choose → price → rank; isDue()
     fares/refresh-db.ts       The job's database side (secret key): runs, windows, snapshots, rankings
-    intake/intake.ts          The add-trip chat, pure: prompt, schema, trip checks → draft; claude.ts makes the call
+    intake/intake.ts          The add-trip chat, pure: prompt, schema, repair turn; claude.ts makes the call
+    intake/check.ts           Trip so far → checked draft; runs on the server and on every edit to the card
     trips-store.tsx           Trips context: rows + latest prices (trip_fares); save starts a refresh
     fare-run.ts               useFareRun(): follows a run in fare_refreshes for the finding screen
+    people-store.tsx          People context: Supabase when signed in, sample people otherwise
     settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
     auth.tsx                  Who is signed in; send and check the email code; sign out
     supabase/                 config (env + sample-mode switch), browser, server and admin clients,
@@ -153,7 +164,7 @@ src/
 ### Conventions
 
 - Visual values come only from the design system. Components wrap its `sdw-` classes rather than re-specifying them; `src/app/app.css` adds layout and a few screen-specific pieces under an `lv-` prefix.
-- Icons are Lucide (`lucide-react`) by the design system's names (`<Icon name="calendar-minus" />`). No emoji, no airline logos.
+- Icons are Lucide (`lucide-react`) by the design system's names (`<Icon name="calendar-minus" />`). No emoji. Airline logos are in `public/airlines` (`AirlineLogo`).
 - The UI never computes leave or rank itself: it calls `src/lib/domain`.
 - Price, Days off and Leave are always shown together as KeyStats tiles, never in one sentence.
 
@@ -168,6 +179,7 @@ src/
 | 4 · Trip detail — top 3 | `/trips/[id]` (`?w=2` selects No.2 on mobile) |
 | 5 · First-run setup | `/welcome` (`?step=1`, `?step=2`) |
 | 6 · Settings | `/settings` |
+| People you travel with | `/settings/people` |
 | 7 · Notifications | `/updates` |
 | 8 · Calendar — all windows | `/trips/[id]/calendar` |
 | 9 · Why this ranking (sheet) | `/trips/[id]?sheet=why` |
@@ -182,6 +194,13 @@ src/
 
 1. ~~Data spike, fare refresh job~~ done (`docs/spike-serpapi.md`, D-017).
 2. ~~Save trips to Supabase~~ done (D-016).
-3. ~~Add a trip in chat~~ done (D-018); next: travellers (who is going, by age group) and the chat on a saved trip (what-ifs, explain the ranking, change the trip). Both are in `docs/requirements.md`.
-4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
-5. PWA icons and offline caching (R10).
+3. ~~Add a trip in chat~~ done (D-018).
+4. ~~Travellers~~ done (D-020). ~~Any place, any airline~~ done (D-021). Next: the chat on a saved trip (what-ifs, explain the ranking, change the trip).
+5. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
+6. PWA icons and offline caching (R10).
+
+## Data credits
+
+- Temperatures: [Meteostat](https://meteostat.net), [CC BY 4.0](https://dev.meteostat.net/license), averaged by month and matched to airports by `scripts/climate.mjs`.
+- Airports: [OurAirports](https://ourairports.com/data/), public domain.
+- School terms and holidays: Ministry of Education, Singapore. Public holidays: Ministry of Manpower, Singapore.

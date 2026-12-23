@@ -1,9 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_SETTINGS, leaveFor, rank, type Settings, type Ranking } from "@/lib/domain";
+import { cleanAllowlist, DEFAULT_SETTINGS, leaveFor, partyOf, rank, type Settings, type Ranking } from "@/lib/domain";
+import { SAMPLE_AIRLINES } from "@/lib/data/fixtures";
 import type { Trip } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth";
+import { usePeople } from "@/lib/people-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fetchSettings, toPayload } from "@/lib/supabase/settings-db";
 
@@ -20,6 +22,8 @@ export type SettingsStatus = "loading" | "ready" | "error";
 interface Ctx {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
+  /** The same, but resolves once it's saved (false if that failed), for when a fare check has to see the change. */
+  saveNow: (patch: Partial<Settings>) => Promise<boolean>;
   /** "loading" while a signed-in person's settings are fetched; "error" if that failed. */
   status: SettingsStatus;
   /** Finished first-run setup. Always true in sample-data mode. */
@@ -34,6 +38,7 @@ interface Ctx {
 const SettingsContext = createContext<Ctx>({
   settings: DEFAULT_SETTINGS,
   update: () => {},
+  saveNow: async () => true,
   status: "ready",
   onboarded: true,
   finishOnboarding: () => {},
@@ -53,7 +58,7 @@ function migrate(saved: Omit<Partial<Settings>, "saturdayPolicy"> & { annualLeav
   const saturdayPolicy: Settings["saturdayPolicy"] =
     sat === "company" || sat === "choose" || sat === "pay" ? sat : sat === "in_lieu" ? "company" : DEFAULT_SETTINGS.saturdayPolicy;
   const leave = { ...DEFAULT_SETTINGS.leave, ...(annualLeave != null ? { entitlement: annualLeave } : {}), ...rest.leave };
-  return { ...DEFAULT_SETTINGS, ...rest, saturdayPolicy, leave, leaveYears: rest.leaveYears ?? {} };
+  return { ...DEFAULT_SETTINGS, ...rest, saturdayPolicy, leave, leaveYears: rest.leaveYears ?? {}, allowlist: cleanAllowlist(rest.allowlist ?? DEFAULT_SETTINGS.allowlist) };
 }
 
 function readLocal(): Settings | null {
@@ -74,11 +79,14 @@ function writeLocal(s: Settings | null) {
   }
 }
 
+/** Sample mode has no onboarding, so it starts with some airlines on. */
+const SAMPLE_SETTINGS: Settings = { ...DEFAULT_SETTINGS, allowlist: SAMPLE_AIRLINES };
+
 const loadFromDb = () => fetchSettings(supabaseBrowser());
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { auth } = useAuth();
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<Settings>(auth.status === "off" ? SAMPLE_SETTINGS : DEFAULT_SETTINGS);
   const [status, setStatus] = useState<SettingsStatus>(auth.status === "off" ? "ready" : "loading");
   const [onboardedAt, setOnboardedAt] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -87,23 +95,33 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const userId = auth.status === "in" ? auth.userId : null;
   // What the next save sends, and whether saving is allowed (only once this person's settings have loaded).
   const latest = useRef({ settings, onboardedAt, canSave: false });
-  const saver = useRef<{ timer?: ReturnType<typeof setTimeout>; inFlight: boolean; again: boolean }>({ inFlight: false, again: false });
+  const saver = useRef<{ timer?: ReturnType<typeof setTimeout>; running?: Promise<boolean>; next?: Promise<boolean> }>({});
 
-  const flush = useCallback(async () => {
+  /** Saves the latest settings; true when they're in. One save at a time: a change made during one goes in the next. */
+  const flush = useCallback((): Promise<boolean> => {
     const sv = saver.current;
     clearTimeout(sv.timer);
     sv.timer = undefined;
-    if (!latest.current.canSave) return;
-    if (sv.inFlight) {
-      sv.again = true;
-      return;
+    if (!latest.current.canSave) return Promise.resolve(false);
+    if (sv.running) {
+      return (sv.next ??= sv.running.then(() => {
+        sv.next = undefined;
+        return flush();
+      }));
     }
-    sv.inFlight = true;
-    sv.again = false;
-    const { error } = await supabaseBrowser().rpc("save_settings", { payload: toPayload(latest.current.settings, latest.current.onboardedAt) });
-    sv.inFlight = false;
-    setSaveFailed(Boolean(error));
-    if (sv.again) void flush();
+    sv.running = (async () => {
+      try {
+        const { error } = await supabaseBrowser().rpc("save_settings", { payload: toPayload(latest.current.settings, latest.current.onboardedAt) });
+        setSaveFailed(Boolean(error));
+        return !error;
+      } catch {
+        setSaveFailed(true);
+        return false;
+      } finally {
+        sv.running = undefined;
+      }
+    })();
+    return sv.running;
   }, []);
 
   const scheduleSave = useCallback(() => {
@@ -119,6 +137,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     if (auth.status === "off") {
       const local = readLocal();
       if (local) setSettings(local);
+      latest.current.settings = local ?? SAMPLE_SETTINGS;
       setStatus("ready");
       return;
     }
@@ -180,6 +199,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [scheduleSave],
   );
 
+  const saveNow = useCallback(
+    (patch: Partial<Settings>) => {
+      const next = { ...latest.current.settings, ...patch };
+      latest.current.settings = next;
+      setSettings(next);
+      writeLocal(next);
+      return auth.status === "off" ? Promise.resolve(true) : flush();
+    },
+    [auth.status, flush],
+  );
+
   const finishOnboarding = useCallback(() => {
     const at = latest.current.onboardedAt ?? new Date().toISOString();
     latest.current.onboardedAt = at;
@@ -194,8 +224,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const onboarded = auth.status === "off" || onboardedAt !== null;
   const value = useMemo(
-    () => ({ settings, update, status, onboarded, finishOnboarding, saveFailed, retry }),
-    [settings, update, status, onboarded, finishOnboarding, saveFailed, retry],
+    () => ({ settings, update, saveNow, status, onboarded, finishOnboarding, saveFailed, retry }),
+    [settings, update, saveNow, status, onboarded, finishOnboarding, saveFailed, retry],
   );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
@@ -205,13 +235,14 @@ export const useSettings = () => useContext(SettingsContext);
 /** Rank a trip's priced windows with the current settings (and an optional per-trip leave cap). */
 export function useRanking(trip: Trip | undefined, overrides?: Partial<Settings>): Ranking {
   const { settings } = useSettings();
+  const { others } = usePeople();
   return useMemo(() => {
     if (!trip) return { top: [], all: [], survivors: [] };
     const s = { ...settings, ...overrides };
     const cap = trip.maxLeave;
     const pool = cap == null ? trip.priced : trip.priced.filter((w) => leaveFor(w, s).leaveDays <= cap);
-    return rank(pool, s);
-  }, [trip, settings, overrides]);
+    return rank(pool, s, partyOf(trip, others));
+  }, [trip, settings, overrides, others]);
 }
 
 /** Inline script for <head>: sets data-theme before first paint so there is no light flash in dark mode. */

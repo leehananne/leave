@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { countryOfAirport } from "@/lib/data/airports";
 import { PLACES } from "@/lib/data/places";
-import { checkTrip, IntakeRequest, systemPrompt, takeTurn, toModelMessages, type IntakeContext, type ModelMessage, type ModelTurn, type TripSoFar } from "./intake";
+import { SAMPLE_PEOPLE } from "@/lib/data/fixtures";
+import { checkTrip as check, matchPeople, mentionOf, newPerson, type IntakeContext, type Mentioned } from "./check";
+import { IntakeRequest, systemPrompt, takeTurn, toModelMessages, type ModelMessage, type ModelTurn, type TripSoFar } from "./intake";
 
-const ctx: IntakeContext = { today: "2026-12-16", homeAirport: "SIN", maxStops: 1 };
-const EMPTY: TripSoFar = { name: null, countryCode: null, airports: [], activity: null, minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null };
+const ctx: IntakeContext = { today: "2026-12-16", homeAirport: "SIN", maxStops: 1, people: SAMPLE_PEOPLE };
+const checkTrip = (t: TripSoFar, c: IntakeContext) => check(t, c, countryOfAirport);
+const EMPTY: TripSoFar = { name: null, countryCode: null, airports: [], activity: null, minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] };
 const LISBON: TripSoFar = { ...EMPTY, name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activity: "food", minDays: 9, maxDays: 11, months: [4, 5] };
 const turn = (trip: TripSoFar, reply = "Okay.", quickReplies: string[] = []): ModelTurn => ({ trip, reply, quickReplies });
 const said = (text: string) => [{ role: "me" as const, text }];
@@ -28,8 +31,9 @@ describe("checkTrip", () => {
       state: "ready",
       draft: {
         name: "Lisbon", countryCode: "PT", localName: undefined, airports: ["LIS"], activity: "food", lengths: [9, 10, 11],
-        months: [4, 5], earliest: "2027-04-01", latest: "2027-06-10", cabin: "economy", maxStops: 1,
+        months: [4, 5], earliest: "2027-04-01", latest: "2027-06-10", cabin: "economy", maxStops: 1, people: [],
       },
+      newcomers: [],
     });
   });
 
@@ -49,6 +53,8 @@ describe("checkTrip", () => {
     expect(error(at("LIS", "MAD"))).toBe("MAD is in Spain, not Portugal. A trip's airports must all be in one country.");
     expect(error({ ...at("SIN"), countryCode: "SG" })).toContain("where you leave from");
     expect(error(at("LIS", "OPO", "FAO", "FNC", "PDL"))).toContain("up to 4 airports");
+    const london = ["LHR", "LGW", "STN", "LTN", "LCY", "SEN"].map((code) => ({ city: "London", code }));
+    expect(checkTrip({ ...LISBON, name: "London", countryCode: "GB", airports: london }, ctx)).toMatchObject({ state: "ready" });
     // A wrong code is caught before the rest is filled in.
     expect(error({ ...EMPTY, airports: [{ city: "Nowhere", code: "QQQ" }] })).toContain("Nowhere");
   });
@@ -78,10 +84,44 @@ describe("checkTrip", () => {
   });
 });
 
+describe("the people in a trip", () => {
+  const [mum, dad, kai] = SAMPLE_PEOPLE;
+  const said = (name: string | null, ageGroup: Mentioned["ageGroup"] = "adult", id: string | null = null): Mentioned => ({ id, name, ageGroup });
+
+  it("finds saved people by id, or else by name, each once", () => {
+    const names = (...ms: Mentioned[]) => matchPeople(ms, SAMPLE_PEOPLE).map(({ person }) => person?.name);
+    expect(names(mentionOf(dad), said(" mum "))).toEqual(["Dad", "Mum"]);
+    expect(names(said("Mum"), said("Mum"))).toEqual(["Mum", undefined]);
+    // The id wins, whichever comes first.
+    expect(names(said("Mum"), said(null, "senior", "mum"))).toEqual([undefined, "Mum"]);
+    expect(names(mentionOf(mum), mentionOf(mum))).toEqual(["Mum"]);
+    expect(names(said(null), said("Mei", "teen", "gone"))).toEqual([undefined, undefined]);
+  });
+
+  it("puts saved people on the draft and lists the rest as newcomers", () => {
+    const mei = said("Mei");
+    expect(checkTrip({ ...LISBON, people: [mentionOf(mum), mei] }, ctx)).toMatchObject({ state: "ready", draft: { people: ["mum"] }, newcomers: [mei] });
+  });
+
+  it("counts school holidays for a child, saved or new", () => {
+    const april = { ...LISBON, months: [4] };
+    expect(checkTrip(april, ctx).state).toBe("ready");
+    for (const child of [mentionOf(kai), said("Ana", "child")]) expect(error({ ...april, people: [child] })).toContain("No school holidays fit in Apr");
+  });
+
+  it("refuses more people than one search can seat", () => {
+    expect(error({ ...LISBON, people: Array.from({ length: 9 }, () => said(null)) })).toContain("9");
+  });
+
+  it("gives someone new what their age group usually wants", () => {
+    expect(newPerson(said(" Grandma ", "senior"), SAMPLE_PEOPLE)).toMatchObject({ name: "Grandma", mildMonths: true, easyJourneys: true, schoolHolidays: false, picture: { style: "letter", hue: "mustard" } });
+  });
+});
+
 describe("takeTurn", () => {
-  it("passes on the reply and holds the draft back while something is missing", async () => {
+  it("passes on the reply while something is missing, with the countries the page can't look up", async () => {
     const ask = vi.fn(async () => turn({ ...LISBON, minDays: null, maxDays: null }, " How long? ", ["A week", " ", "10 days"]));
-    expect(await takeTurn(ask, said("Lisbon for food"), null, ctx)).toMatchObject({ reply: "How long?", quickReplies: ["A week", "10 days"], draft: null });
+    expect(await takeTurn(ask, said("Lisbon for food"), null, ctx)).toMatchObject({ reply: "How long?", quickReplies: ["A week", "10 days"], countries: { LIS: "PT" } });
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
@@ -89,7 +129,7 @@ describe("takeTurn", () => {
     const wrong = turn({ ...LISBON, airports: [{ city: "Lisbon", code: "LSB" }] }, "Ready.");
     const ask = vi.fn<(m: ModelMessage[]) => Promise<ModelTurn>>().mockResolvedValueOnce(wrong).mockResolvedValueOnce(turn(LISBON, "Flying into Lisbon."));
     const r = await takeTurn(ask, said("Lisbon, 10 days in spring, for food"), null, ctx);
-    expect(r).toMatchObject({ reply: "Flying into Lisbon.", draft: { airports: ["LIS"] } });
+    expect(r).toMatchObject({ reply: "Flying into Lisbon.", trip: { airports: [{ code: "LIS" }] }, countries: { LIS: "PT" } });
     const retry = ask.mock.calls[1][0];
     expect(retry.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
     expect(retry[2].content).toContain("LSB");
@@ -97,7 +137,7 @@ describe("takeTurn", () => {
 
   it("shows the problem instead of the reply when it's still wrong", async () => {
     const ask = vi.fn(async () => turn({ ...LISBON, minDays: 30, maxDays: 30 }, "All set!", ["Save"]));
-    expect(await takeTurn(ask, said("a month in Lisbon"), null, ctx)).toMatchObject({ reply: "Trip length must be 2–21 days.", quickReplies: [], draft: null });
+    expect(await takeTurn(ask, said("a month in Lisbon"), null, ctx)).toMatchObject({ reply: "Trip length must be 2–21 days.", quickReplies: [] });
     expect(ask).toHaveBeenCalledTimes(2);
   });
 });
@@ -135,5 +175,10 @@ describe("systemPrompt", () => {
     const p = systemPrompt(ctx);
     expect(p).toContain("Today is Wednesday 2026-12-16. Flights leave from SIN. Airlines sell about 11 months ahead, to 2027-11-11.");
     expect(p).toMatch(/- foliage: .*JP Oct, Nov, Dec/);
+  });
+
+  it("lists the saved people, or says there are none", () => {
+    expect(systemPrompt(ctx)).toContain('- {"id":"mum","name":"Mum","ageGroup":"senior"}');
+    expect(systemPrompt({ ...ctx, people: [] })).toContain("None yet.");
   });
 });

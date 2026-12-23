@@ -13,7 +13,7 @@ Why: legible trade-offs, stable under outliers. Alt: min–max normalised weight
 **D-003 · 2026-11-23 · Proposed — Standalone web app: Next.js PWA + Supabase + scheduled jobs + Claude API.**
 Why: reliable data, durable price history, a known stack. Alt: Claude-native artifact + scheduled task (kept for prototyping).
 
-**D-004 · 2026-11-23 · Accepted — Airline allowlist, filtered on the operating carrier of every segment.**
+**D-004 · 2026-11-23 · Accepted — Airline allowlist, filtered on the operating carrier of every segment.** *(The airlines on it are now each person's choice: D-021.)*
 Why: codeshares would otherwise let excluded airlines through. See `domain-rules.md` §3.
 
 **D-005 · 2026-11-23 · Proposed — Two-stage pricing: SerpApi Calendar to screen, SerpApi Flights to price the shortlist, Duffel to confirm (P1).**
@@ -25,14 +25,14 @@ Why: the Employment Act gives another day off or a day's pay for a holiday on a 
 **D-007 · 2026-11-25 · Accepted — Standalone product; no dependency on Flyt.**
 Flyt has been scrapped. Nothing is shared with it: no shared code, tokens or data layer.
 
-**D-008 · 2026-11-25 · Accepted — Allowlist edge cases resolved.**
+**D-008 · 2026-11-25 · Replaced by D-021 — Allowlist edge cases resolved.**
 Allowed: Cathay Pacific (CX), Scoot (TR), Turkish Airlines (TK), EVA Air (BR), China Airlines (CI), Korean Air (KE), Asiana (OZ). Excluded: Qantas (QF), Virgin Atlantic (VS). Scoot fares are flagged "bags extra" so they're compared fairly with full-service fares. See `domain-rules.md` §3.
 
 **D-009 · 2026-11-25 · Accepted — Weekday evening departures cost no leave.**
 `departure_day_policy` defaults to `evening`: a weekday departure at or after 19:00 costs 0 leave days; an earlier departure costs a full day. Because leave now depends on departure time, leave days are computed per itinerary, not only per window. See `domain-rules.md` §2.
 
 **D-010 · 2026-11-25 · Accepted — Design system: fresh identity, light + dark, stamps for destinations.**
-Bright, airy neutral UI (white cards on warm off-white, black pill CTAs, one terracotta accent), Instrument Serif + Geist, Lucide icon names, liquid glass only on floating layers. Colour lives in stickers: each destination gets a perforated stamp in one of six hues derived from its country code; activities get arch stickers. Doodle layer: Doodle Icons (CC0) plus original travel doodles. Price, days off and leave are always shown as big KeyStats, never in one line. Airlines shown by IATA code, never logos. Built as the Design System artifact (now titled "Leave"); summary in `design-brief.md`.
+Bright, airy neutral UI (white cards on warm off-white, black pill CTAs, one terracotta accent), Instrument Serif + Geist, Lucide icon names, liquid glass only on floating layers. Colour lives in stickers: each destination gets a perforated stamp in one of six hues derived from its country code; activities get arch stickers. Doodle layer: Doodle Icons (CC0) plus original travel doodles. Price, days off and leave are always shown as big KeyStats, never in one line. Airlines shown by IATA code, never logos *(logos since D-021)*. Built as the Design System artifact (now titled "Leave"); summary in `design-brief.md`.
 
 **D-011 · 2026-11-25 · Accepted — App name: Leave.**
 Double meaning: leave Singapore for a holiday, and the leave days it costs. Alternatives considered: Cuti, Pont (from *faire le pont*), Hols, Lepak, Jalan, Wanderleave. Known trade-offs, accepted: "leave" is crowded with HR leave-tracker apps in the stores and is a generic word, so it is hard to search for or own as a trademark — fine for a personal app.
@@ -61,6 +61,31 @@ Alt: tool use (`create_trip`, `update_trip`, …, as first planned) — every tu
 
 **D-019 · 2026-12-23 · Accepted — Sign in with the link in Supabase's own email; the code waits for custom SMTP.**
 Changes D-014. Since 3 June 2026 a new Free-plan Supabase project on the built-in email sender can't edit its email templates, so the email carries only Supabase's default link and no code. That link is now the way in: `/auth/confirm` exchanges its `?code=` for a session, and the proxy passes on a link that lands on any other page, because Supabase falls back to the Site URL when the address isn't in Redirect URLs. The link only works in the browser that asked for it, which holds the other half in a cookie (PKCE); opened anywhere else, the person is told so. The code field stays for when the template can carry a code. Custom SMTP brings that back, and is needed anyway before inviting anyone, since the built-in sender only delivers to the project's own team. Alt: set up SMTP now — better on phones, where mail apps open links in their own browser, but it needs an email account and a password from the owner; email and password — one more secret to keep.
+
+**D-020 · 2026-12-23 · Accepted — Travellers: saved people in five age groups, fares for the whole group, ranked per person.**
+You save the people you travel with once (Settings → People), then tick who's going on each trip. Each person has an age group, not a birthday: baby 0–1, child 2–11, teen 12–17, adult 18–59, senior 60+. The group sets the fare type and a few preferences you can switch per person: sits on a lap, school holidays only, favour milder months, favour easier journeys. Teens are their own group because they pay adult fares but follow the school calendar.
+- **Fares** are searched for the whole group. Checked live on 23 Dec 2026 (2 searches): the price that comes back is the group's total, and two adults and a child cost 2.6 to 4.2 times one adult on the same dates, so multiplying one adult's fare would be wrong. Group results carry no price history, so there's no trend line, and only sometimes a price level (one search had one, three later ones had none). Without a level the price gets no Good, Typical or High label, since any would be a guess.
+- **Ranking** uses the average fare per person, so λ, μ, ρ and τ mean the same for one person or five. The group total is the headline price.
+- **Leave** counts only the owner's days.
+- **School holidays** are a filter: a window that misses a school day isn't searched at all. **Weather** and **easier journeys** only change the cost, and each becomes a Pareto axis when someone going asked for it; otherwise a direct flight could be dropped for a cheaper one with stops.
+- **Doodles:** each person's picture is a letter or a doodle they put together, stored as the choices made, never an image. This is the one place doodles are coloured and sit inside buttons, along with the goal tiles.
+- **Chat:** Claude also gets the saved people's names and age groups. Every line of the summary card can be edited, and the page checks the trip again after each change.
+
+The Google Flights link can't be relied on to carry the number of passengers, so the booking button says how many to set. Alt: a headcount only — says nothing about what suits the people; exact ages or birthdays — more personal data than the fare types need; ranking on the group total — with four people the fare would drown out leave and season; counting everyone's leave — needs each person's balance and employer rules, so it waits until someone asks for it.
+
+**D-021 · 2026-12-23 · Accepted — Go anywhere, on the airlines you pick: every airline starts off, none is blocked, and a hard-to-reach trip shows its options.**
+Changes D-004 and D-008 (the airline lists), D-010 (logos), D-016 (the place list) and D-017 (the searches in a run). It started with St Lucia, which the form refused and which none of the default airlines reach.
+- **Airlines** are a list of 64 in eight regions (`airlines.ts`). All start off, and onboarding asks for at least one, so the list is a choice rather than a default nobody looked at. No airline is excluded any more, mainland Chinese ones included. The rule in D-004 stands: every segment's operating carrier must be on. People who already had airlines on keep them.
+- **Merged airlines** are one entry: Asiana is under Korean Air and Hawaiian under Alaska.
+- **Alliances** are shown under each airline and filter the list, for people collecting miles. They don't affect the ranking.
+- **Logos** replace the IATA monograms. The files are bundled (`public/airlines`), so nothing loads from another site. Logos are trademarks; using them to name the airline is fine in a private app, and needs another look before a public release.
+- **Places:** the form searches every airport with scheduled flights, by country, city, airport name or code (`place-search.ts`). The list from D-016 stays as what shows before anything is typed.
+- **Cities with several airports** cost one calendar search instead of one per airport, using the city's Google ID (`metros.ts`). Checked live for London only; if a city's search comes back empty, its main airport is searched instead.
+- **Hard-to-reach trips:** if nothing fits the trip's stops, the run tries again with up to 2 and says so on the trip. If the person's airlines still don't go, one search with no airline filter finds which ones do. The trip lists up to six options, each naming the airlines it would be flown with, its alliance and its lowest fare. Turning one on applies to every trip, because it says the person is fine with that airline. The trip stays saved either way.
+- **2-stop journeys** are shown flight by flight, with the wait in between and any change of airport.
+- **Searches:** a hard-to-reach trip uses at most 6 Flights searches instead of 5.
+
+Two live searches were used (23 Dec 2026): a calendar search for London, and St Lucia with no airline filter. Alt: keep blocking some airlines — the app shouldn't decide that for each person; start with the usual airlines on — people would keep them without choosing; turn an airline on for one trip only — a second list to keep track of; an online place search (Google Places) — needs a key and a request per keystroke, for airports that rarely change.
 
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").

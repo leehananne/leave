@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   countLeave,
   itineraryAllowed,
+  cleanAllowlist,
+  sharedAlliance,
   enumerateWindows,
   rank,
+  bookingSignal,
   compare,
   hueFor,
   DEFAULT_SETTINGS,
   fmtRange,
+  letterPicture,
+  type Party,
+  type Person,
   type PricedWindow,
   type Segment,
 } from ".";
@@ -54,11 +60,24 @@ describe("allowlist (domain-rules.md §3)", () => {
     from: "SIN", to: "HND", marketing, operating, departs: "", arrives: "",
   });
   it("filters on the operating carrier of every segment", () => {
-    const allow = DEFAULT_SETTINGS.allowlist;
+    const allow = ["SQ", "JL", "NH"];
     expect(itineraryAllowed([seg("SQ", "SQ")], allow)).toBe(true);
     expect(itineraryAllowed([seg("JL", "BA")], allow)).toBe(false); // JL-numbered, BA-operated
     expect(itineraryAllowed([seg("SQ", "SQ"), seg("SQ", "MU")], allow)).toBe(false);
-    expect(itineraryAllowed([seg("QF", "QF")], [...allow, "QF"])).toBe(false); // hard-excluded
+    expect(itineraryAllowed([seg("QF", "QF")], allow)).toBe(false); // not picked
+    expect(itineraryAllowed([seg("QF", "QF")], [...allow, "QF"])).toBe(true); // nothing is blocked once it's picked
+  });
+  it("starts with every airline off", () => {
+    expect(DEFAULT_SETTINGS.allowlist).toEqual([]);
+    expect(itineraryAllowed([seg("SQ", "SQ")], DEFAULT_SETTINGS.allowlist)).toBe(false);
+  });
+  it("counts a merged airline as the one that bought it", () => {
+    expect(itineraryAllowed([seg("OZ", "OZ")], ["KE"])).toBe(true);
+    expect(cleanAllowlist(["SQ", "OZ", "KE", "ZZ", "SQ"])).toEqual(["SQ", "KE"]);
+  });
+  it("knows when one alliance covers the whole journey", () => {
+    expect(sharedAlliance([seg("SQ", "SQ"), seg("SQ", "NH")])).toBe("Star Alliance");
+    expect(sharedAlliance([seg("SQ", "SQ"), seg("SQ", "TR")])).toBeUndefined();
   });
 });
 
@@ -114,6 +133,52 @@ describe("ranking (ranking-algorithm.md §8 worked example)", () => {
     const r = rank([...windows, W("2027-05-16", "2027-05-24", 1500, 0.5)], s);
     expect(r.all.find((w) => w.depart === "2027-05-16")!.dominated).toBe(true);
     expect(r.top.map((w) => w.depart)).not.toContain("2027-05-16");
+  });
+});
+
+describe("ranking for a group (D-020)", () => {
+  const s = { ...DEFAULT_SETTINGS, mu: 600, lambda: 200, departurePolicy: "full" as const };
+  const senior: Person = { id: "mum", isMe: false, name: "Mum", ageGroup: "senior", onLap: false, mildMonths: true, easyJourneys: true, schoolHolidays: false, picture: letterPicture("sky") };
+  const may = W("2027-05-15", "2027-05-23", 1150, 0.8), june = W("2027-06-05", "2027-06-13", 980, 0.8);
+
+  it("ranks on the average fare, so everyone doubling up changes nothing", () => {
+    const four = (w: PricedWindow) => ({ ...w, price: w.price * 4 });
+    const one = rank([may, june], s), all = rank([may, june].map(four), s, { size: 4, mild: [], easy: [] });
+    expect(all.all.map((w) => [w.key, w.cost])).toEqual(one.all.map((w) => [w.key, w.cost]));
+    expect(all.all[0].price).toBe(one.all[0].price * 4);
+  });
+
+  it("puts milder dates ahead for someone who favours them, unless there's no climate data", () => {
+    const mild = { ...may, price: 1100, weather: { low: 15, high: 23 } }, hot = { ...may, depart: "2027-07-17", ret: "2027-07-25", price: 1000, weather: { low: 25, high: 33 } };
+    const first = (p?: Party) => rank([mild, hot], { ...s, lambda: 0 }, p).all[0].depart;
+    expect(first()).toBe(hot.depart);
+    expect(first({ size: 1, mild: [senior], easy: [] })).toBe(mild.depart);
+    expect(rank([may], s).all[0].components).not.toHaveProperty("weather");
+    expect(rank([may], s, { size: 1, mild: [senior], easy: [] }).all[0].components.weather).toBe(0);
+  });
+
+  it("doubles stops and extra hours for easier journeys, and keeps the direct flight in the running", () => {
+    const direct = { ...may, price: 1200, flightMinutes: 420 }, stops = { ...may, depart: "2027-05-29", ret: "2027-06-06", price: 1100, stops: 1, flightMinutes: 600 };
+    const easy = { size: 1, mild: [], easy: [senior] };
+    const cost = (p?: Party) => rank([direct, stops], s, p).all.find((w) => w.stops === 1)!.components;
+    expect(cost(easy)).toMatchObject({ stops: 2 * cost().stops, duration: 2 * cost().duration });
+    expect(rank([direct, stops], s, easy).all.every((w) => !w.dominated)).toBe(true);
+  });
+});
+
+describe("booking signal (ranking-algorithm.md §7)", () => {
+  const w = W("2027-05-15", "2027-05-23", 1000, 0.8);
+  const history = [1200, 1210, 1190].map((price, i) => ({ date: `2027-01-0${i + 1}`, price }));
+  it("uses Google's level, or the price against its history", () => {
+    expect(bookingSignal({ ...w, priceLevel: "low" })).toBe("good");
+    expect(bookingSignal({ ...w, priceLevel: "high" })).toBe("high");
+    expect(bookingSignal({ ...w, priceLevel: "typical" })).toBe("typical");
+    expect(bookingSignal({ ...w, history })).toBe("good");
+    expect(bookingSignal({ ...w, price: 1200, history })).toBe("typical");
+  });
+  it("says nothing when there's neither, as in some group searches", () => {
+    expect(bookingSignal(w)).toBeUndefined();
+    expect(bookingSignal({ ...w, history: history.slice(0, 2) })).toBeUndefined();
   });
 });
 
