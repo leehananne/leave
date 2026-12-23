@@ -4,7 +4,7 @@ import { AUTH_ENABLED, SUPABASE_KEY, SUPABASE_URL, isPublicPath } from "@/lib/su
 
 /**
  * Runs before every page: refreshes the Supabase session (so people stay signed in) and sends anyone
- * signed out to /welcome. Settings and first-run setup are checked in the app shell, not here.
+ * signed out to /welcome (API routes excepted). Settings and first-run setup are checked in the app shell, not here.
  */
 export async function proxy(request: NextRequest) {
   if (!AUTH_ENABLED) return NextResponse.next();
@@ -26,7 +26,9 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
-  if (!signedIn && !isPublicPath(request.nextUrl.pathname)) {
+  // API routes answer for themselves (401 JSON, or the cron secret), so they're never redirected.
+  const path = request.nextUrl.pathname;
+  if (!signedIn && !isPublicPath(path) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();
     to.pathname = "/welcome";
     to.search = "";

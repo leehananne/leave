@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ago, compare, fmtRange, isStale, num, sgd, airlineShort, type RankedWindow, type Settings } from "@/lib/domain";
-import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, getTrip, getTripChat, tripHue } from "@/lib/data/repo";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ago, compare, enumerateWindows, fmtRange, isStale, num, sgd, airlineShort, type RankedWindow, type Settings } from "@/lib/domain";
+import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, getTripChat, tripHue } from "@/lib/data/repo";
+import { TripGate } from "@/components/leave/trip-gate";
+import { useTripStore } from "@/lib/trips-store";
+import { useFareRun } from "@/lib/fare-run";
 import type { ChatMessage, Trip } from "@/lib/data/types";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { useNow } from "@/lib/use-now";
@@ -16,13 +20,22 @@ import { ChatThread, Composer } from "@/components/leave/chat";
 
 /** Screen 4 (mobile) and 13 (tablet/desktop): the top-3 comparison is the hero. */
 export function TripDetail({ id, selected, sheet }: { id: string; selected: number; sheet?: "why" | "manage" }) {
+  return <TripGate id={id}>{(trip) => <Detail trip={trip} selected={selected} sheet={sheet} />}</TripGate>;
+}
+
+function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet?: "why" | "manage" }) {
   const now = useNow();
-  const trip = useMemo(() => getTrip(id, now)!, [id, Math.floor(now.getTime() / 3_600_000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const { settings } = useSettings();
   const { top } = useRanking(trip);
   const toast = useToast();
+  const router = useRouter();
+  const { checkPrices } = useTripStore();
   const base = `/trips/${trip.id}`;
-  const stale = isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined;
+  const recheck = () => {
+    void checkPrices(trip.id);
+    router.push(`${base}/finding`);
+  };
+  const stale = trip.fetchedAt && isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined;
   const sel = top.find((w) => w.rank === selected) ?? top[0];
   const hrefFor = (rank: number) => (rank === 1 ? base : `${base}?w=${rank}`);
   const whyHref = `${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=why`;
@@ -30,7 +43,8 @@ export function TripDetail({ id, selected, sheet }: { id: string; selected: numb
 
   return (
     <div className="lv-detail-wrap">
-      <div className="lv-page lv-page--wide lv-detail" style={{ paddingBottom: 120 }}>
+      {/* Phones: one screen. Header, No.1/2/3 tabs and Book stay put; the window card scrolls inside itself if it must. */}
+      <div className="lv-page lv-page--wide lv-detail lv-fit-m">
         <TopBar
           back={{ href: "/", label: "Trips" }}
           right={
@@ -41,21 +55,23 @@ export function TripDetail({ id, selected, sheet }: { id: string; selected: numb
           }
         />
 
-        <TripHeader trip={trip} updated={ago(trip.fetchedAt, now)} stale={!!stale} />
+        <TripHeader trip={trip} updated={trip.fetchedAt ? ago(trip.fetchedAt, now) : undefined} stale={!!stale} />
 
         {trip.refreshError && stale && (
           <Banner kind="stale" icon="clock" title={`Prices are ${stale}`}
-            action={<Button onClick={() => toast.show("Retrying needs the fare service, which isn't connected yet.")}>Retry</Button>}>
+            action={<Button onClick={recheck}>Retry</Button>}>
             {trip.refreshError} Rankings use the last good prices.
           </Banner>
         )}
 
-        {top.length === 0 ? (
+        {top.length === 0 && !trip.fetchedAt ? (
+          <AwaitingFares trip={trip} onCheck={recheck} />
+        ) : top.length === 0 ? (
           <NoFares trip={trip} onAction={toast.show} />
         ) : (
           <>
             {/* < 640 px: three stacked window cards behind No.1/2/3 tabs */}
-            <div className="lv-only-mobile" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div className="lv-only-mobile lv-detail__mobile">
               <RankTabs windows={top} selected={sel.rank} hrefFor={hrefFor} />
               <WindowCard w={sel} whyHref={whyHref} stale={stale} />
             </div>
@@ -90,7 +106,7 @@ export function TripDetail({ id, selected, sheet }: { id: string; selected: numb
   );
 }
 
-function TripHeader({ trip, updated, stale }: { trip: Trip; updated: string; stale: boolean }) {
+function TripHeader({ trip, updated, stale }: { trip: Trip; updated?: string; stale: boolean }) {
   return (
     <header style={{ display: "flex", gap: 16, alignItems: "center" }}>
       <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} codes={trip.airports.filter((c) => c !== "NRT")}
@@ -102,7 +118,7 @@ function TripHeader({ trip, updated, stale }: { trip: Trip; updated: string; sta
           <span className="caption sdw-muted">{lengthLabel(trip)} · {rangeLabel(trip)}</span>
         </div>
         <span className="sdw-trip__updated" style={stale ? { color: "var(--stale-fg)" } : undefined}>
-          <Icon name={stale ? "clock" : "refresh-cw"} size="sm" />Updated {updated}
+          <Icon name={stale || !updated ? "clock" : "refresh-cw"} size="sm" />{updated ? `Updated ${updated}` : "Prices not checked yet"}
         </span>
       </div>
     </header>
@@ -114,13 +130,50 @@ function NoFares({ trip, onAction }: { trip: Trip; onAction: (m: string) => void
     <>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "28px 0 4px" }}>
         <Doodle name="globe" size={120} />
-        <h2 className="display-m" style={{ margin: "6px 0 0" }}>No allowed airline flies this</h2>
+        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{noFaresTitle(trip.noFaresReason)}</h2>
         <p className="sdw-muted" style={{ margin: 0, maxWidth: 310 }}>{trip.noFaresReason ?? "No window has a valid itinerary yet."}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 560 }}>
         <Button variant="primary" block onClick={() => onAction(NOT_CONNECTED)}>Allow up to {trip.maxStops + 1} stops</Button>
         <LinkButton href="/settings" variant="secondary" block>Review airlines</LinkButton>
         <Button variant="ghost" block onClick={() => onAction(NOT_CONNECTED)}>Delete trip</Button>
+      </div>
+    </>
+  );
+}
+
+/** The heading over the job's reason for having nothing to rank (refresh.ts). */
+function noFaresTitle(reason?: string) {
+  if (reason?.startsWith("Not on sale")) return "Not on sale yet";
+  if (reason?.startsWith("No departures left")) return "No dates left to search";
+  if (reason?.startsWith("Every window needs")) return "Over your leave limit";
+  return "No allowed airline flies this";
+}
+
+/** Saved, but not priced yet: a run is going, failed, can't run here, or hasn't been asked for. */
+function AwaitingFares({ trip, onCheck }: { trip: Trip; onCheck: () => void }) {
+  const run = useFareRun(trip);
+  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
+  const searching = `${num(windows)} date windows, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
+  const busy = run.phase === "starting" || run.phase === "running";
+  const [title, body] =
+    busy ? ["Checking prices", `Searching ${searching}. This takes about a minute.`]
+    : run.phase === "failed" || trip.refreshError ? ["The fare check stopped", `${run.message ?? trip.refreshError} Saved: ${searching}.`]
+    : run.phase === "unavailable" ? ["Waiting for first prices", `Saved: ${searching}. ${run.message ?? "Fare checks aren't connected yet."}`]
+    : ["Waiting for first prices", `Saved: ${searching}. Prices haven't been checked yet.`];
+  const canCheck = !busy && run.phase !== "unavailable";
+  return (
+    <>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "28px 0 4px" }}>
+        <Doodle name="globe" size={120} />
+        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{title}</h2>
+        <p className="sdw-muted" role="status" style={{ margin: 0, maxWidth: 330 }}>{body}</p>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 560 }}>
+        {busy && <LinkButton href={`/trips/${trip.id}/finding`} variant="primary" block>See progress</LinkButton>}
+        {canCheck && <Button variant="primary" block onClick={onCheck}>{run.phase === "failed" || trip.refreshError ? "Try again" : "Check prices"}</Button>}
+        <LinkButton href={`/trips/new?edit=${trip.id}`} variant="secondary" block>Edit trip</LinkButton>
+        <LinkButton href="/" variant="ghost" block>Back to trips</LinkButton>
       </div>
     </>
   );
@@ -211,6 +264,25 @@ function WhySheet({ windows, focus, settings, closeHref }: { windows: RankedWind
 function ManageSheet({ trip, best, closeHref, onAction }: { trip: Trip; best?: RankedWindow; closeHref: string; onAction: (m: string) => void }) {
   const [alerts, setAlerts] = useState(true);
   const [paused, setPaused] = useState(false);
+  const { remove } = useTripStore();
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setConfirming(false), 5000);
+    return () => clearTimeout(t);
+  }, [confirming]);
+  const del = async () => {
+    if (!confirming) return setConfirming(true);
+    setDeleting(true);
+    if (await remove(trip.id)) router.replace("/");
+    else {
+      setDeleting(false);
+      setConfirming(false);
+      onAction("Couldn't delete the trip. Check your connection and try again.");
+    }
+  };
   return (
     <Sheet title={`${trip.name} for ${ACTIVITY_LABEL[trip.activity].toLowerCase()}`} closeHref={closeHref} labelId="manage-title">
       <div className="sdw-row" style={{ gap: 6 }}>
@@ -240,9 +312,12 @@ function ManageSheet({ trip, best, closeHref, onAction }: { trip: Trip; best?: R
           <label htmlFor="pause"><b>Pause watching</b><small>Stops daily price checks; keeps history</small></label>
           <Switch id="pause" checked={paused} onChange={setPaused} />
         </div>
-        <button type="button" className="lv-act" style={{ color: "var(--error-fg)" }} onClick={() => onAction(NOT_CONNECTED)}>
+        <button type="button" className="lv-act" style={{ color: "var(--error-fg)" }} onClick={del} disabled={deleting} aria-live="polite">
           <span className="lv-act__ico" style={{ background: "var(--error-bg)", color: "var(--error-fg)" }}><Icon name="x" /></span>
-          <span><b>Delete trip</b><small style={{ color: "var(--error-fg)" }}>Removes its price history too</small></span>
+          <span>
+            <b>{deleting ? "Deleting…" : confirming ? `Tap again to delete ${trip.name}` : "Delete trip"}</b>
+            <small style={{ color: "var(--error-fg)" }}>Removes its price history too</small>
+          </span>
           <span />
         </button>
       </div>

@@ -22,11 +22,11 @@ Nothing here is needed to run the app on sample data. Real values go in Vercel (
 |---|---|---|---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project address | Supabase → Project Settings → Data API → Project URL | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public client key; row-level security protects the data | Supabase → Project Settings → API Keys → Publishable key (`sb_publishable_…`) | Vercel project variable, **Config** type · `.env.local` | Yes | Sign-in |
-| `SUPABASE_SECRET_KEY` | Server-only key for scheduled jobs; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel project variable, **Secret** type | No | Scheduled jobs |
+| `SUPABASE_SECRET_KEY` | Server-only key the fare job writes prices with; bypasses row-level security | Supabase → Project Settings → API Keys → Secret keys (`sb_secret_…`) | Vercel project variable, **Secret** type | No | Fare checks |
 | `SUPABASE_DB_URL` | Running migrations from your machine | Supabase → Connect → Session pooler URI, pasted as is (keep the `[YOUR-DATABASE-PASSWORD]` placeholder) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
 | `SUPABASE_DB_PASSWORD` | The database password for that URL; the script percent-encodes it, so type it as is | The password you set when creating the project (Project Settings → Database to reset it) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
-| `CRON_SECRET` | Proves a job call came from Supabase's scheduler | Generate it: `openssl rand -hex 32` | Vercel project variable, **Secret** type · Supabase Vault | No | Scheduled jobs |
-| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel project variable, **Secret** type | No | Data spike |
+| `CRON_SECRET` | Proves a call to `/api/cron/refresh` came from Vercel Cron (Vercel sends it as a bearer token) | Generate it: `openssl rand -hex 32` | Vercel project variable, **Secret** type | No | Weekly refresh |
+| `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel project variable, **Secret** type | No | Fare checks |
 | `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel project variable, **Secret** type | No | Live chat |
 
 - **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
@@ -48,7 +48,9 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. For later migrations, `node scripts/sql-editor.mjs 0005` makes the next file.
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Then run `supabase/sql-editor/0005-0006.sql` (saved trips and the fare job) the same way. If 0005 is already applied, that file stops with "already applied": run `0006.sql` instead. `node scripts/sql-editor.mjs 0007` makes the next one.
+
+**Run a new migration before deploying the code that needs it.** Until 0005 and 0006 are applied, loading and saving trips fails for signed-in users.
 
 Re-running `db:push` is safe: applied migrations are recorded in `supabase_migrations.schema_migrations` and skipped. All current migrations were tested in order against Postgres 16 with a stand-in `auth` schema, including row-level security isolating two users, and through these scripts with a password containing `@ : / # ? %`.
 
@@ -67,7 +69,9 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 
 5. Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. Sign in with your Supabase account's email, or add custom SMTP (Authentication → Emails → SMTP) before inviting anyone else.
 
-Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0004 applied **before** this code deploys.
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0006 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
+
+`SERPAPI_BASE_URL` exists only for end-to-end tests (it points the adapter at a stand-in server); never set it on Vercel.
 
 ## Status
 
@@ -78,13 +82,14 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Trips and fares | Sample data behind `src/lib/data/repo.ts`, shaped like the Postgres schema, until the fare pipeline exists |
-| Supabase schema | `supabase/migrations/0001`–`0004` (apply with `npm run db:push`) |
+| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. Destinations from a built-in list (`src/lib/data/places.ts`), "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
+| Fares | Fare refresh job (D-017): screen with the SerpApi calendar, price the top 3, keep the best itinerary per window, save snapshots and rankings. Runs when a trip is saved or its search changes, on "Check prices", and daily via Vercel Cron for trips that are due (weekly; every 3 days in the 6 weeks before departure). Stops before a run that would exceed the month's SerpApi searches. Sample trips keep their sample prices |
+| Supabase schema | `supabase/migrations/0001`–`0006` (apply with `npm run db:push`, or the SQL Editor files) |
 | Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
-| Fare fetching (SerpApi) | Adapter built (`src/lib/fares/serpapi.ts`): Calendar API to screen, Flights API to price, operating-carrier filter. Tested on hand-made fixtures shaped like SerpApi's docs; not yet run live (needs `SERPAPI_KEY` in the cloud environment) |
+| Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
 | Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
-| Persisted writes (save trip, booked, delete) | Not yet; those buttons say so in a toast |
+| Persisted writes | Save, edit and delete trip: done. Booked, pause and alerts: not yet; those buttons say so in a toast |
 
 ## Structure
 
@@ -100,6 +105,8 @@ src/
                               (only the Google Fonts @import is removed; next/font loads the fonts)
   proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
   app/auth/confirm/route.ts   The sign-in email's same-device link
+  app/api/trips/[id]/refresh  POST: start a fare refresh for one of your trips (returns the run id at once)
+  app/api/cron/refresh        GET: Vercel Cron, daily 03:17 SGT (vercel.json); refreshes trips that are due
   lib/
     domain/                   Pure, deterministic rules. No React, no I/O.
       dates.ts                UTC ISO-date helpers
@@ -114,12 +121,17 @@ src/
       format.ts               Copy rules: S$1,240 · Fri 19 – Thu 25 Nov · 9 h 40
       hue.ts                  Stamp hue from the ISO country code
       domain.test.ts          domain-rules.md test cases, §8 worked example, property tests
-    data/                     Read-side repository (fixtures today, Supabase later) + golden test
+    data/                     Places and best seasons, trip drafts, season fit, sample fixtures + golden test
     fares/source.ts           FareSource adapter interface (screen / price)
+    fares/serpapi.ts          SerpApi adapter: queries, parsers, operating carrier, Account API
+    fares/refresh.ts          The refresh pipeline, pure: plan → screen → choose → price → rank; isDue()
+    fares/refresh-db.ts       The job's database side (secret key): runs, windows, snapshots, rankings
+    trips-store.tsx           Trips context: rows + latest prices (trip_fares); save starts a refresh
+    fare-run.ts               useFareRun(): follows a run in fare_refreshes for the finding screen
     settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
     auth.tsx                  Who is signed in; send and check the email code; sign out
-    supabase/                 config (env + sample-mode switch), browser and server clients,
-                              settings-db.ts (Settings ↔ rows for save_settings, tested)
+    supabase/                 config (env + sample-mode switch), browser, server and admin clients,
+                              settings-db.ts (Settings ↔ rows, tested), trips-db.ts (trips + fares ↔ rows)
     use-trips.ts, use-now.ts  Trip summaries, clock, online status
     use-leave.ts              Leave picture from booked + watched trips; balance setters
   components/
@@ -165,7 +177,7 @@ src/
 
 ## Next steps
 
-1. Data spike (decisions.md): SerpApi Calendar + Flights for SIN→HND/NRT/KIX; implement `FareSource`.
+1. ~~Data spike~~ done (`docs/spike-serpapi.md`); next: the refresh job that screens, prices the top 3 and stores snapshots.
 2. Save trips to Supabase once the fare pipeline can price them.
 3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.

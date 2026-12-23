@@ -1,0 +1,29 @@
+{
+  "search_metadata": {
+    "id": "6b1a656bb6981e3e4cb95088",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/yzLNzvWZP38taGAYojqUzEdHkPyZYNyp5c_yDo0_eew/6b1a656bb6981e3e4cb95088.md",
+    "created_at": "2026-12-10 08:40:11 UTC",
+    "processed_at": "2026-12-10 08:40:11 UTC",
+    "prettify_html_file": "https://serpapi.com/searches/yzLNzvWZP38taGAYojqUzEdHkPyZYNyp5c_yDo0_eew/6b1a656bb6981e3e4cb95088.prettify",
+    "total_time_taken": 8.26
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "KIX",
+    "outbound_date": "2027-11-19",
+    "return_date": "2027-11-25",
+    "travel_class": 1,
+    "adults": 1,
+    "stops": 2,
+    "currency": "SGD"
+  },
+  "search_information": {
+    "flights_results_state": "Fully empty"
+  },
+  "error": "Google Flights hasn't returned any results for this query."
+}

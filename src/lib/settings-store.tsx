@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS, leaveFor, rank, type Settings, type Ranking } from "@
 import type { Trip } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { fromRows, toPayload, type ExtraDayOffRow, type LeaveYearRow, type SettingsRow, type UserHolidayRow } from "@/lib/supabase/settings-db";
+import { fetchSettings, toPayload } from "@/lib/supabase/settings-db";
 
 /**
  * The person's settings. Signed in, they live in Supabase (settings, leave_years, extra_days_off, user_holidays)
@@ -74,19 +74,7 @@ function writeLocal(s: Settings | null) {
   }
 }
 
-async function loadFromDb(): Promise<{ settings: Settings; onboardedAt: string | null } | null> {
-  const sb = supabaseBrowser();
-  const [s, y, e, h] = await Promise.all([
-    sb.from("settings").select("*").maybeSingle<SettingsRow>(),
-    sb.from("leave_years").select("year, entitlement, carried_in, taken, taken_as_of, adjustment").returns<LeaveYearRow[]>(),
-    sb.from("extra_days_off").select("id, name, kind, date, portion, year, days").returns<ExtraDayOffRow[]>(),
-    sb.from("user_holidays").select("date, name").returns<UserHolidayRow[]>(),
-  ]);
-  const error = s.error ?? y.error ?? e.error ?? h.error;
-  if (error) throw error;
-  if (!s.data) return null;
-  return fromRows(s.data, y.data ?? [], e.data ?? [], h.data ?? []);
-}
+const loadFromDb = () => fetchSettings(supabaseBrowser());
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { auth } = useAuth();

@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { addDays, enumerateWindows } from "@/lib/domain";
+import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
+import { airportsFor, citiesFor, findPlace, PLACES } from "./places";
+import { draftTrip, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
+import { fromRow, toRow, type TripRow } from "@/lib/supabase/trips-db";
+
+const TODAY = "2026-12-16";
+const base: TripInput = { dest: "Japan", picked: ["Tokyo", "Osaka"], activity: "foliage", when: "best", months: [], min: 5, max: 8 };
+
+describe("places", () => {
+  it("finds countries, aliases, cities and airport codes, ignoring case and accents", () => {
+    expect(findPlace("japan")).toMatchObject({ name: "Japan", preselect: ["Tokyo", "Osaka"] });
+    expect(findPlace(" South  Korea ")?.place.countryCode).toBe("KR");
+    expect(findPlace("viet nam")?.place.countryCode).toBe("VN");
+    expect(findPlace("Bali")).toMatchObject({ name: "Bali", preselect: ["Bali"], place: { countryCode: "ID" } });
+    expect(findPlace("male")?.place.countryCode).toBe("MV");
+    expect(findPlace("cts")).toMatchObject({ name: "Sapporo" });
+    expect(findPlace("Atlantis")).toBeUndefined();
+    expect(findPlace("  ")).toBeUndefined();
+  });
+
+  it("maps picked cities to airports and back", () => {
+    const jp = findPlace("Japan")!.place;
+    expect(airportsFor(jp, ["Osaka", "Tokyo"])).toEqual(["HND", "NRT", "KIX"]);
+    expect(citiesFor(jp, ["HND", "NRT", "KIX"])).toEqual(["Tokyo", "Osaka"]);
+  });
+
+  it("has unique, well-formed airport codes", () => {
+    const codes = PLACES.flatMap((p) => p.cities.flatMap((c) => c.codes));
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const c of codes) expect(c).toMatch(/^[A-Z]{3}$/);
+    for (const p of PLACES) expect(p.countryCode).toMatch(/^[A-Z]{2}$/);
+  });
+});
+
+describe("searchSpan", () => {
+  it("keeps a season that's under way when the next one isn't on sale yet, from two days out", () => {
+    // Today is 16 Dec 2026: Dec–Feb is under way; Dec 2027 is past the sale horizon.
+    expect(searchSpan([12, 1, 2], 8, TODAY)).toEqual({ earliest: "2026-12-18", lastDepart: "2027-02-28", latest: "2027-03-07", months: [12, 1, 2] });
+  });
+
+  it("skips the tail of a season for the next one when that has more days on sale", () => {
+    // Oct–Dec on 16 Dec: 14 days left this year vs 1 Oct–11 Nov 2027 on sale.
+    expect(searchSpan([10, 11, 12], 8, TODAY)).toMatchObject({ earliest: "2027-10-01", lastDepart: "2027-11-11", months: [10, 11, 12] });
+  });
+
+  it("orders seasons from today and allows a gap between them", () => {
+    expect(searchSpan([10, 2], 5, TODAY)).toMatchObject({ earliest: "2027-02-01", lastDepart: "2027-10-31", months: [2, 10] });
+    expect(searchSpan([2, 12], 5, TODAY)).toMatchObject({ earliest: "2026-12-18", lastDepart: "2027-02-28", months: [12, 2] });
+  });
+
+  it("stops at the sale horizon", () => {
+    const horizon = addDays(TODAY, SALE_HORIZON_DAYS); // 2027-11-11
+    expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: horizon, months: [11] });
+  });
+
+  it("gives up when nothing is on sale yet", () => {
+    expect(searchSpan([11], 7, "2026-11-20")).toMatchObject({ earliest: "2026-11-22" }); // this November still counts
+    expect(searchSpan([12], 5, "2026-12-30")).toBeUndefined(); // 1 Jan is past this December, and Dec 2027 isn't on sale
+  });
+});
+
+describe("monthsLabel", () => {
+  it("joins runs and lists gaps", () => {
+    expect(monthsLabel([10, 11, 12])).toBe("Oct–Dec");
+    expect(monthsLabel([12, 1, 2])).toBe("Dec–Feb");
+    expect(monthsLabel([2, 10])).toBe("Feb, Oct");
+    expect(monthsLabel([10, 11])).toBe("Oct, Nov");
+  });
+});
+
+describe("draftTrip", () => {
+  it("turns the form into a trip", () => {
+    const r = draftTrip(base, TODAY);
+    expect(r).toEqual({
+      ok: true,
+      draft: {
+        name: "Japan", countryCode: "JP", localName: "日本", airports: ["HND", "NRT", "KIX"], activity: "foliage",
+        lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
+      },
+    });
+  });
+
+  it("names a city trip after the city", () => {
+    const r = draftTrip({ ...base, dest: "Seoul", picked: ["Seoul"], activity: "food", when: "months", months: [3, 4] }, TODAY);
+    expect(r.ok && r.draft).toMatchObject({ name: "Seoul", countryCode: "KR", airports: ["ICN"], months: [3, 4], earliest: "2027-03-01" });
+  });
+
+  it("says what's missing", () => {
+    expect(draftTrip({ ...base, dest: "" }, TODAY)).toMatchObject({ ok: false, field: "dest" });
+    expect(draftTrip({ ...base, dest: "Atlantis" }, TODAY)).toMatchObject({ ok: false, field: "dest", error: expect.stringContaining("Atlantis") });
+    expect(draftTrip({ ...base, picked: [] }, TODAY)).toMatchObject({ ok: false, field: "airports" });
+    expect(draftTrip({ ...base, when: "months", months: [] }, TODAY)).toMatchObject({ ok: false, field: "months" });
+    expect(draftTrip({ ...base, min: 9, max: 8 }, TODAY)).toMatchObject({ ok: false, field: "length" });
+    expect(draftTrip({ ...base, max: 30 }, TODAY)).toMatchObject({ ok: false, field: "length" });
+  });
+
+  it("asks for months where there's no season data instead of guessing", () => {
+    const r = draftTrip({ ...base, activity: "food" }, TODAY);
+    expect(r).toMatchObject({ ok: false, field: "months", error: expect.stringContaining("Pick the months") });
+    expect(seasonHint("Japan", "food", 8, TODAY)).toBeUndefined();
+    expect(seasonHint("Japan", "foliage", 8, TODAY)).toBe(
+      "Foliage in Japan usually peaks mid-Nov to early Dec. I'll look at departures across Oct–Dec 2027.");
+  });
+
+  it("produces windows that only leave in the picked months", () => {
+    const r = draftTrip({ ...base, when: "months", months: [2, 10] }, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const ws = enumerateWindows(r.draft.earliest, r.draft.latest, r.draft.lengths, r.draft.months);
+    expect(ws.length).toBeGreaterThan(0);
+    expect(new Set(ws.map((w) => w.depart.slice(5, 7)))).toEqual(new Set(["02", "10"]));
+    expect(ws.every((w) => w.ret <= r.draft.latest)).toBe(true);
+  });
+});
+
+describe("trip rows", () => {
+  it("round-trips a draft through the database shape", () => {
+    const r = draftTrip(base, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    const row: TripRow = {
+      ...toRow(r.draft, { origin: "SIN", maxStops: 1 }),
+      id: "t1", hue: null, cabin: "economy", max_leave: "4.5", status: "paused", country_code: "JP",
+      fetched_at: null, refresh_error: null, no_fares_reason: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
+      length_days: [8, 5, 6, 7],
+    };
+    expect(fromRow(row)).toEqual({
+      id: "t1", name: "Japan", countryCode: "JP", localName: "日本", origin: "SIN", airports: ["HND", "NRT", "KIX"], activity: "foliage",
+      hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
+      cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "watching", fetchedAt: undefined, refreshError: undefined,
+      noFaresReason: undefined, priced: [],
+    });
+  });
+
+  it("never sends an owner", () => {
+    const r = draftTrip(base, TODAY);
+    if (!r.ok) throw new Error(r.error);
+    expect(toRow(r.draft, { origin: "SIN", maxStops: 1 })).not.toHaveProperty("owner");
+  });
+});

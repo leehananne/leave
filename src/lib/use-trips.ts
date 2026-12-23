@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { ago, isStale, rank, type RankedWindow } from "@/lib/domain";
-import { getTrips } from "@/lib/data/repo";
+import { useTripStore } from "@/lib/trips-store";
 import type { Trip } from "@/lib/data/types";
 import { useSettings } from "@/lib/settings-store";
 import { useNow } from "@/lib/use-now";
@@ -20,10 +20,11 @@ export interface TripSummary {
 /** Every trip with its current best window, ranked with the live settings. */
 export function useTrips(): { now: Date; trips: TripSummary[] } {
   const { settings } = useSettings();
+  const { trips: saved } = useTripStore();
   const now = useNow();
   const hourKey = Math.floor(now.getTime() / 3_600_000);
   return useMemo(() => {
-    const trips = getTrips(now).map((trip) => {
+    const trips = saved.map((trip) => {
       const { top } = rank(trip.priced, settings);
       const best = top[0];
       const hist = best?.history;
@@ -31,11 +32,11 @@ export function useTrips(): { now: Date; trips: TripSummary[] } {
         trip,
         best,
         top,
-        stale: isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined,
+        stale: trip.fetchedAt && isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined,
         change: hist && hist.length > 1 ? hist[hist.length - 1].price - hist[0].price : undefined,
       };
     });
     return { now, trips };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings, hourKey]);
+  }, [settings, saved, hourKey]);
 }

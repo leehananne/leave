@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import {
   addDays, airlineName, eachDay, enumerateWindows, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, totalPrice, weekday, type ISODate,
 } from "@/lib/domain";
-import { getTrip } from "@/lib/data/repo";
+import type { Trip } from "@/lib/data/types";
+import { TripGate } from "@/components/leave/trip-gate";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Segmented, TopBar } from "@/components/ui";
 
@@ -13,7 +14,10 @@ const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "Jul
 
 /** Screen 8 · Calendar heat-strip: each day shows the cheapest window departing then (P1 "all windows"). */
 export function CalendarScreen({ id }: { id: string }) {
-  const trip = useMemo(() => getTrip(id)!, [id]);
+  return <TripGate id={id}>{(trip) => <Calendar trip={trip} />}</TripGate>;
+}
+
+function Calendar({ trip }: { trip: Trip }) {
   const { settings } = useSettings();
   const { top } = useRanking(trip);
 
@@ -48,7 +52,7 @@ export function CalendarScreen({ id }: { id: string }) {
   const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const lead = (weekday(first) + 6) % 7; // Monday-first grid
   const rankOn = new Map(top.map((w) => [w.depart, w.rank]));
-  const windowsCount = enumerateWindows(trip.earliest, trip.latest, trip.lengths).length;
+  const windowsCount = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
 
   // Windows departing the selected day, one per trip length.
   const rows = trip.lengths.map((len) => {
@@ -58,13 +62,14 @@ export function CalendarScreen({ id }: { id: string }) {
     const screen = trip.screen?.[sel];
     // Screening assumes an evening departure is available (ranking-algorithm.md §2), so leave is optimistic.
     const leave = leaveFor({ depart: sel, ret, departTime: priced?.departTime ?? "19:00" }, settings).leaveDays;
-    const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen + (len - 5) * 30, true) : "—";
+    const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
     const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? `${airlineName(priced.carrier)} · not in top 3` : "Indicative · not in top 3";
     return { len, ret, leave, price, tag, ranked: !!ranked };
   }).filter((r) => r.ret <= trip.latest);
 
   return (
-    <div className="lv-page lv-page--tight" style={{ paddingBottom: 0, gap: 12 }}>
+    // Phones: one screen. The month grid stays put; the selected day's windows scroll inside the sheet if they must.
+    <div className="lv-page lv-page--tight lv-fit-m lv-calpage">
       <TopBar back={{ href: `/trips/${trip.id}`, label: trip.name }} right={<span className="caption sdw-muted">{windowsCount} windows</span>} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <h1 className="display-l" style={{ margin: 0 }}>{MONTH_LONG[m]}</h1>
@@ -73,7 +78,7 @@ export function CalendarScreen({ id }: { id: string }) {
             options={months.map((o) => ({ value: `${o.y}-${o.m}`, label: monthShort(o.m) }))} />
         )}
       </div>
-      <p className="caption sdw-muted" style={{ margin: 0 }}>Each day shows the cheapest window that departs then. Tap a day.</p>
+      <p className="caption sdw-muted lv-calpage__hint" style={{ margin: 0 }}>Each day shows the cheapest window that departs then. Tap a day.</p>
 
       <div className="lv-cal" aria-hidden="true">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="lv-cal__dow">{d}</span>)}
@@ -110,7 +115,7 @@ export function CalendarScreen({ id }: { id: string }) {
       <section className="lv-daysheet" aria-live="polite" aria-label="Windows departing on the selected day">
         <span className="sdw-sheet__grab lv-only-mobile" aria-hidden="true" style={{ position: "static", display: "block", margin: "0 auto 10px" }} />
         <h2 className="title" style={{ margin: "0 0 10px" }}>Departing {fmtDate(sel)}</h2>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="lv-daysheet__list">
           {rows.map((r) => (
             r.ranked ? (
               <Link key={r.len} href={`/trips/${trip.id}?w=${top.find((w) => w.depart === sel)!.rank}`} className="lv-winrow">

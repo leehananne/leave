@@ -1,8 +1,9 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_SETTINGS, type ExtraDayOff, type LeaveYearEntry, type Settings, type UserHoliday } from "@/lib/domain";
 
 /**
  * Settings ↔ the `settings`, `leave_years`, `extra_days_off` and `user_holidays` tables
- * (supabase/migrations 0001–0004). Pure mapping; the reads and the save_settings() call live in settings-store.
+ * (supabase/migrations 0001–0004). Mapping plus the read (fetchSettings); the save_settings() call lives in settings-store.
  */
 
 export interface SettingsRow {
@@ -155,4 +156,25 @@ export function fromRows(
       theme: row.theme ?? d.theme,
     },
   };
+}
+
+/**
+ * Reads one person's settings. In the browser row-level security limits the rows to the signed-in person; the fare
+ * job reads with the secret key, which bypasses it, so it passes `owner`. Null when they haven't saved settings yet.
+ */
+export async function fetchSettings(sb: SupabaseClient, owner?: string): Promise<{ settings: Settings; onboardedAt: string | null } | null> {
+  const rows = (table: string, columns: string) => {
+    const q = sb.from(table).select(columns);
+    return owner ? q.eq("owner", owner) : q;
+  };
+  const [s, y, e, h] = await Promise.all([
+    rows("settings", "*").maybeSingle<SettingsRow>(),
+    rows("leave_years", "year, entitlement, carried_in, taken, taken_as_of, adjustment").returns<LeaveYearRow[]>(),
+    rows("extra_days_off", "id, name, kind, date, portion, year, days").returns<ExtraDayOffRow[]>(),
+    rows("user_holidays", "date, name").returns<UserHolidayRow[]>(),
+  ]);
+  const error = s.error ?? y.error ?? e.error ?? h.error;
+  if (error) throw error;
+  if (!s.data) return null;
+  return fromRows(s.data, y.data ?? [], e.data ?? [], h.data ?? []);
 }

@@ -36,7 +36,7 @@ export default function AddChatPage() {
           { label: "When", value: "Best season · Oct–Dec 2027", editHref: "/trips/new?dest=Japan" },
           { label: "Flights", value: "Economy · ≤1 stop · evenings OK", editHref: "/settings" },
         ]}
-        action={<Link className="sdw-btn sdw-btn--primary sdw-btn--block" href="/trips/japan/finding" style={{ marginTop: 6 }}>Save and find windows</Link>}
+        action={<Link className="sdw-btn sdw-btn--primary sdw-btn--block" href="/trips/new?dest=Japan&goal=foliage" style={{ marginTop: 6 }}>Review and save</Link>}
       />
       <div className="lv-composer-dock">
         <Composer id="intake-msg" placeholder="Change anything, e.g. max 3 leave days" onSend={reply} />

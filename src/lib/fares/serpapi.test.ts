@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import calendar from "./fixtures/serpapi-calendar.json";
@@ -5,16 +6,16 @@ import flights from "./fixtures/serpapi-flights.json";
 import type { Constraints } from "./source";
 import {
   calendarQuery, carrierOf, flightsQuery, includeAirlines, keepAllowed, operatorOf, parseCalendar, parseFlights,
-  priceHistory, SerpApiError, serpApiSource, stopsParam,
+  priceHistory, SALE_HORIZON_DAYS, SerpApiError, searchesLeft, serpApiSource, stopsParam,
 } from "./serpapi";
 
 const C: Constraints = { cabin: "economy", maxStops: 1, allowlist: DEFAULT_SETTINGS.allowlist };
 const ROUTE = { origin: "SIN", destinations: ["HND", "NRT"] };
 
 describe("SerpApi queries", () => {
-  it("builds the calendar screen for one trip length", () => {
-    expect(calendarQuery(ROUTE, "2027-10-01", "2027-12-31", 7, C)).toMatchObject({
-      engine: "google_flights_calendar", departure_id: "SIN", arrival_id: "HND,NRT", type: "1",
+  it("builds the calendar screen for one airport and one trip length", () => {
+    expect(calendarQuery("SIN", "NRT", "2027-10-01", "2027-12-31", 7, C)).toMatchObject({
+      engine: "google_flights_calendar", departure_id: "SIN", arrival_id: "NRT", type: "1",
       date_range_start: "2027-10-01", date_range_end: "2027-12-31", round_trip_days: "7",
       currency: "SGD", gl: "sg", travel_class: "1", stops: "2",
     });
@@ -37,6 +38,13 @@ describe("operating carrier", () => {
     expect(operatorOf({ flight_number: "SQ 12", extensions: ["Average legroom (32 in)"] })).toBe("SQ");
     expect(operatorOf({ flight_number: "SQ 5320", extensions: ["Operated by ANA"] })).toBe("NH");
     expect(operatorOf({ flight_number: "XX 1", extensions: ["Operated by Asiana Airlines"] })).toBe("OZ");
+  });
+
+  it("reads plane_and_crew_by, and counts a parent's own subsidiary as the parent", () => {
+    expect(operatorOf({ flight_number: "NH 802", plane_and_crew_by: "Air Japan" })).toBe("NH");
+    expect(operatorOf({ flight_number: "JL 5050", plane_and_crew_by: "J-Air" })).toBe("JL");
+    // Air Japan flying a flight sold under someone else's number is not that airline.
+    expect(operatorOf({ flight_number: "SQ 9999", plane_and_crew_by: "Air Japan" })).toBe("?Air Japan");
   });
 
   it("marks an operator it can't map, so the allowlist rejects it", () => {
@@ -92,14 +100,33 @@ describe("adapter", () => {
     return { urls, fetcher };
   };
 
-  it("screens one calendar search per distinct trip length and counts searches", async () => {
-    const { urls, fetcher } = fake([calendar, calendar]);
+  it("screens each airport and distinct trip length, keeping the cheapest per date pair", async () => {
+    const cheaperNrt = { prices: [{ outbound_date: "2027-11-19", return_date: "2027-11-26", price: 900 }] };
+    const none = { error: "Google Flights Calendar hasn't returned any results for this query." };
+    const { urls, fetcher } = fake([calendar, calendar, cheaperNrt, none, none]);
     const src = serpApiSource("test-key", fetcher);
-    const days = await src.screen(ROUTE, ["2027-10-01", "2027-12-31"], [7, 6, 7], C);
-    expect(src.searches).toBe(2);
-    expect(days).toHaveLength(6);
+    const days = await src.screen(ROUTE, ["2027-01-01", "2027-03-31"], [7, 6, 7], C);
+    expect(src.searches).toBe(5); // the empty NRT/5 is asked again without include_airlines
+    expect(urls.map((u) => { const q = new URL(u).searchParams; return `${q.get("arrival_id")}/${q.get("round_trip_days")}`; })).toEqual(["HND/6", "HND/5", "NRT/6", "NRT/5", "NRT/5"]);
     expect(new URL(urls[0]).searchParams.get("api_key")).toBe("test-key");
-    expect(urls.map((u) => new URL(u).searchParams.get("round_trip_days"))).toEqual(["7", "6"]);
+    expect(days.map((d) => d.priceSgd)).toEqual([1320, 900, 1410]);
+  });
+
+  it("asks again without include_airlines when the filtered calendar is empty", async () => {
+    const empty = { error: "Google Flights Calendar hasn't returned any results for this query." };
+    const { urls, fetcher } = fake([empty, calendar]);
+    const src = serpApiSource("k", fetcher);
+    const days = await src.screen({ origin: "SIN", destinations: ["ICN"] }, ["2027-03-01", "2027-04-30"], [5], C);
+    expect(src.searches).toBe(2);
+    expect(urls.map((u) => new URL(u).searchParams.has("include_airlines"))).toEqual([true, false]);
+    expect(days.length).toBeGreaterThan(0);
+  });
+
+  it("doesn't search dates beyond the sale horizon", async () => {
+    const { urls, fetcher } = fake([calendar]);
+    const far = new Date(Date.now() + (SALE_HORIZON_DAYS + 10) * 86_400_000).toISOString().slice(0, 10);
+    expect(await serpApiSource("k", fetcher).screen({ origin: "SIN", destinations: ["NRT"] }, [far, far], [7], C)).toEqual([]);
+    expect(urls).toHaveLength(0);
   });
 
   it("prices a date pair and returns only allowed itineraries", async () => {
@@ -108,7 +135,68 @@ describe("adapter", () => {
     expect(its.map((i) => i.priceSgd)).toEqual([1180, 1240, 620, 1210]);
   });
 
+  it("passes Google's price history along with each priced itinerary", async () => {
+    const { fetcher } = fake([flights]);
+    const its = await serpApiSource("k", fetcher).price(ROUTE, "2027-11-19", "2027-11-25", C);
+    expect(its[0].history?.length).toBe(priceHistory(flights).length);
+    expect(its[0].history?.length).toBeGreaterThan(0);
+  });
+
+  it("reads the searches left from the Account API, which isn't billed", async () => {
+    const { urls, fetcher } = fake([{ plan_searches_left: 237, total_searches_left: 237 }]);
+    expect(await searchesLeft("k", fetcher)).toBe(237);
+    expect(new URL(urls[0]).pathname).toBe("/account.json");
+    const bad = fake([{ error: "Invalid API key." }]);
+    await expect(searchesLeft("k", bad.fetcher)).rejects.toThrow(/Invalid API key/);
+  });
+
   it("refuses to run without a key", () => {
     expect(() => serpApiSource("")).toThrow(/SERPAPI_KEY/);
+  });
+});
+
+/* Recorded live responses from the data spike, 10 Dec 2026 (fixtures/serpapi/). */
+describe("live responses", () => {
+  const rec = (name: string) => JSON.parse(readFileSync(`${__dirname}/fixtures/serpapi/${name}.json`, "utf8"));
+
+  it("with include_airlines, every result is allowlisted, Air Japan-flown ANA flights included", () => {
+    const its = parseFlights(rec("outbound-tyo-cny-allowlist"), "2027-02-05", "2027-02-11");
+    expect(its.length).toBe(19);
+    expect(keepAllowed(its, C)).toHaveLength(19);
+    const nh802 = its.find((i) => i.segments[0].marketing === "NH" && i.segments[0].departs.startsWith("2027-02-05"));
+    expect(nh802?.segments[0].operating).toBe("NH");
+  });
+
+  it("without it, other airlines fill the cheap end and the operating check removes them", () => {
+    const its = parseFlights(rec("outbound-tyo-jan"), "2027-01-15", "2027-01-20");
+    const dropped = new Set(its.filter((i) => !keepAllowed([i], C).length).flatMap((i) => i.segments.map((s) => s.operating)));
+    expect([...dropped]).toEqual(expect.arrayContaining(["ZG"]));
+    expect(keepAllowed(its, C).every((i) => i.segments.every((s) => C.allowlist.includes(s.operating)))).toBe(true);
+  });
+
+  it("reads Google's price level and history", () => {
+    const r = rec("outbound-tyo-jan");
+    expect(parseFlights(r, "2027-01-15", "2027-01-20")[0].priceLevel).toBe("typical");
+    expect(priceHistory(r).length).toBe(61);
+  });
+
+  it("prices every day in a calendar search", () => {
+    const days = parseCalendar(rec("calendar-nrt-feb-allowlist"));
+    expect(days).toHaveLength(60);
+    expect(days.every((d) => d.priceSgd > 0 && d.ret > d.depart)).toBe(true);
+  });
+
+  it("prices 92 departure dates in one search, return dates round_trip_days later (16 Dec 2026)", () => {
+    const r = rec("calendar-nrt-mar-may-92");
+    const days = parseCalendar(r);
+    expect(days).toHaveLength(92);
+    expect(days[0]).toMatchObject({ depart: "2027-03-01", ret: "2027-03-07" });
+    expect(r.search_parameters.round_trip_days).toBe(6); // a 7-day window
+  });
+
+  it("treats dates not on sale yet, and the two-airport calendar, as empty", () => {
+    expect(parseFlights(rec("outbound-tyo-nov"), "2027-11-19", "2027-11-25")).toEqual([]);
+    expect(parseCalendar(rec("calendar-tyo-nov"))).toEqual([]);
+    expect(parseCalendar(rec("calendar-tyo-feb"))).toEqual([]);
   });
 });

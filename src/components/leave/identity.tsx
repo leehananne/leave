@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
  * Sizes follow the design system (sm 56×68, default 104×124, lg 148×176); `style` lets a screen
  * set the exact frame the mock uses.
  */
-export function DestinationStamp({ name, localName, motif, codes, hue, size, filled, tilt, style, motifSize, decorative = true }: {
+export function DestinationStamp({ name, localName, motif, codes, hue, size, filled, tilt, style, className, motifSize, decorative = true }: {
   name: string;
   localName?: string;
   motif: string;
@@ -17,10 +17,11 @@ export function DestinationStamp({ name, localName, motif, codes, hue, size, fil
   filled?: boolean;
   tilt?: boolean;
   style?: CSSProperties;
+  className?: string;
   motifSize?: number;
   decorative?: boolean;
 }) {
-  const cls = ["sdw-stamp", size && `sdw-stamp--${size}`, filled && "sdw-stamp--filled", `sdw-hue-${hue}`, tilt && "sdw-stamp--tilt"]
+  const cls = [className, "sdw-stamp", size && `sdw-stamp--${size}`, filled && "sdw-stamp--filled", `sdw-hue-${hue}`, tilt && "sdw-stamp--tilt"]
     .filter(Boolean).join(" ");
   const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `${name}${codes?.length ? `: ${codes.join(", ")}` : ""}` };
   return (

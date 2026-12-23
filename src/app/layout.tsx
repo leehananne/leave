@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
+import { TripsProvider } from "@/lib/trips-store";
 import { AppShell } from "@/components/shell/AppShell";
 import "@/styles/leave/tokens.css";
 import "@/styles/leave/bundle.css";
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <AuthProvider>
           <SettingsProvider>
-            <AppShell>{children}</AppShell>
+            <TripsProvider>
+              <AppShell>{children}</AppShell>
+            </TripsProvider>
           </SettingsProvider>
         </AuthProvider>
       </body>

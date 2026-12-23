@@ -29,7 +29,7 @@ Principles:
 |---|---|---|
 | Frontend | Next.js (App Router) + TypeScript, installable PWA | Known stack; server routes for the chat and API keys |
 | Data | Supabase Postgres + Row Level Security | Known stack; single user, but RLS keeps keys and data safe |
-| Scheduling | Supabase scheduled Edge Function (pg_cron) | Jobs live next to the data; alternative Vercel Cron |
+| Scheduling | Vercel Cron → Next.js route (D-017) | One runtime with the app; Supabase pg_cron was the alternative |
 | LLM | Claude API with tool use | Intake chat, season-table drafting, ranking explanations |
 | Fare data | SerpApi Google Flights (Calendar + Flights engines); Duffel (P1 confirmation) | See §3 |
 | Holidays | data.gov.sg MOM public holiday datasets | Official source |
@@ -96,9 +96,8 @@ chat_messages(id, trip_id null, role, content, tool_calls jsonb, created_at)
 | Job | Cadence | Does |
 |---|---|---|
 | `refresh_holidays` | Monthly + on demand | Pull MOM datasets for current and next year |
-| `screen_fares` | Daily within 6 weeks of `earliest`, else every 3 days | Calendar prices per trip/destination |
-| `price_shortlist` | After each screen | Detailed pricing for top K windows |
-| `rank` | After pricing; on settings change | Recompute rankings |
+| Fare refresh (`/api/trips/{id}/refresh`, `/api/cron/refresh`; D-017) | On save or search change; then weekly, every 3 days within 6 weeks of `earliest` (Vercel Cron, daily check) | Screen (calendar, one length) → price the top 3 → save snapshots and rankings, one `fare_refreshes` row per run |
+| `rank` | In the browser, on every settings change; the job also stores the top 3 it saw | Recompute rankings |
 | `confirm_top3` (P1) | Daily for active trips | Duffel re-price |
 | `notify` (P1) | After rank | Alert on "Good price" or rank change |
 

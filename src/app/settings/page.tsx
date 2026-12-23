@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { fmtRange, num, sgd } from "@/lib/domain";
-import { getTrip } from "@/lib/data/repo";
+import { getSampleTrip } from "@/lib/data/repo";
 import { useRanking, useSettings } from "@/lib/settings-store";
 import { Button, Icon, Segmented, Slider, Switch, TopBar } from "@/components/ui";
 import { LeaveSettings } from "@/components/leave/balance";
@@ -14,7 +14,7 @@ import { ExtraDaysOff, SaturdayPolicyField, UserHolidays } from "@/components/le
 /** Screen 6 · Settings: ranking weights with a live re-rank preview, and leave policies (R9). */
 export default function SettingsPage() {
   const { settings: s, update } = useSettings();
-  const preview = useMemo(() => getTrip("japan")!, []);
+  const preview = useMemo(() => getSampleTrip("japan")!, []);
   const { top } = useRanking(preview);
 
   return (
@@ -54,7 +54,7 @@ export default function SettingsPage() {
       <UserHolidays />
 
       <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="Flights">
-        <Link className="lv-setrow" href="/welcome?step=2">
+        <Link className="lv-setrow" href="/welcome?step=3">
           <span>Airlines &amp; cabin</span>
           <span className="sdw-muted" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
             {s.allowlist.length} · Economy · ≤{s.maxStops} stop<Icon name="chevron-right" />

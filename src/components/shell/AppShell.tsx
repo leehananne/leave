@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="lv-shell">
+    <div className={bare ? "lv-shell lv-shell--bare" : "lv-shell"}>
       {!bare && <Sidebar path={path} />}
       <main className="lv-main" id="main">
         {saveFailed && (
@@ -120,7 +120,10 @@ function Sidebar({ path }: { path: string }) {
 }
 
 /** Mobile floating tab bar + Add trip orb (Home, Trips, Updates). Hidden from bp-md. */
-export function MobileDock({ current, calendarHref }: { current: "home" | "calendar" | "chat"; calendarHref: string }) {
+export function MobileDock({ current, calendarHref }: { current: "home" | "calendar" | "chat"; calendarHref?: string }) {
+  const { trips } = useTrips();
+  const first = trips.find((t) => t.trip.status === "watching");
+  calendarHref ??= first ? `/trips/${first.trip.id}/calendar` : "/trips/new";
   const tab = (key: typeof current, href: string, icon: string, label: string) => (
     <Link className="sdw-tabbar__item" href={href} aria-current={current === key ? "page" : undefined} aria-label={label}>
       <Icon name={icon} />

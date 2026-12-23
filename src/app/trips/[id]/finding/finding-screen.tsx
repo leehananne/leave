@@ -1,92 +1,151 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { SG_HOLIDAYS, amount, enumerateWindows, num, totalPrice } from "@/lib/domain";
-import { ACTIVITY_ICON, getTrip, tripHue } from "@/lib/data/repo";
+import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
+import type { Trip } from "@/lib/data/types";
+import { TripGate } from "@/components/leave/trip-gate";
 import { useRanking } from "@/lib/settings-store";
-import { Doodle, Icon, LinkButton } from "@/components/ui";
+import { Button, Doodle, Icon, LinkButton } from "@/components/ui";
+import { useFareRun } from "@/lib/fare-run";
+import { useTripStore } from "@/lib/trips-store";
 import { DestinationStamp } from "@/components/leave/identity";
 import { Key } from "@/components/leave/data";
 
 /**
  * Screen 3 · Finding windows. Mirrors the pipeline in architecture.md §1:
  * count leave → screen prices → price the shortlist → rank.
- * Stage progress is simulated here; the jobs will report real status once they exist.
+ * Signed in, the steps follow the fare job's run (useFareRun → fare_refreshes). Sample trips, already priced,
+ * play the stages through on a timer to show what a first search looks like.
  */
 export function FindingScreen({ id }: { id: string }) {
-  const trip = useMemo(() => getTrip(id)!, [id]);
-  const { all } = useRanking(trip);
-  const [stage, setStage] = useState(1);
-  useEffect(() => {
-    const t = setInterval(() => setStage((s) => Math.min(4, s + 1)), 1800);
-    return () => clearInterval(t);
-  }, []);
+  return <TripGate id={id}>{(trip) => <Finding trip={trip} />}</TripGate>;
+}
 
-  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths).length;
+type Mode = "sim" | "progress" | "done" | "failed" | "waiting" | "unpriced";
+const STAGE_STEP = { screening: 2, pricing: 3, ranking: 4, done: 5 } as const;
+
+function Finding({ trip }: { trip: Trip }) {
+  const { all } = useRanking(trip);
+  const { sample, checkPrices } = useTripStore();
+  const run = useFareRun(trip);
+  const simulate = sample && !!trip.fetchedAt;
+  const [simStage, setSimStage] = useState(1);
+  useEffect(() => {
+    if (!simulate) return;
+    const t = setInterval(() => setSimStage((s) => Math.min(4, s + 1)), 1800);
+    return () => clearInterval(t);
+  }, [simulate]);
+
+  const mode: Mode = simulate ? "sim"
+    : run.phase === "starting" || run.phase === "running" ? "progress"
+    : run.phase === "done" || (run.phase === "idle" && trip.fetchedAt) ? "done"
+    : run.phase === "failed" ? "failed"
+    : run.phase === "unavailable" || sample ? "waiting"
+    : "unpriced";
+  const stage = mode === "sim" ? simStage
+    : mode === "progress" ? STAGE_STEP[run.stage ?? "screening"]
+    : mode === "done" ? 5
+    : mode === "failed" ? STAGE_STEP[run.stage && run.stage !== "done" ? run.stage : "screening"]
+    : 2;
+  const stuck = mode === "waiting" || mode === "unpriced" || mode === "failed";
+
+  const windows = enumerateWindows(trip.earliest, trip.latest, trip.lengths, trip.months).length;
   const holidays = SG_HOLIDAYS.filter((h) => h.observed >= trip.earliest && h.observed <= trip.latest).length;
+  const screenedNote = run.screened != null && stage > 2 ? `${num(run.screened)} departure dates priced (indicative)` : `Calendar prices into ${trip.airports.join(", ")} for every departure date (indicative)`;
+  const pricedNote = run.priced != null && stage > 3 ? `${run.priced} window${run.priced === 1 ? "" : "s"} priced on allowlisted airlines` : "Real itineraries, allowlisted airlines only";
   const steps: [string, string][] = [
     ["Counting leave on the SG calendar", `${windows} windows · ${holidays} public holiday${holidays === 1 ? "" : "s"} · evening departures free`],
-    ["Screening prices", "Calendar prices for every window (indicative)"],
-    ["Pricing the shortlist", "Real itineraries, allowlisted airlines only"],
+    ["Screening prices",
+      mode === "waiting" ? "Waiting: fare checks aren't connected"
+      : mode === "unpriced" ? "Not checked yet"
+      : mode === "failed" && stage === 2 ? "Stopped: see above" : screenedNote],
+    ["Pricing the shortlist", mode === "failed" && stage === 3 ? "Stopped: see above" : pricedNote],
     ["Ranking your top 3", "Fare + leave + season, then spread the dates"],
   ];
   const from = all.length ? Math.min(...all.map(totalPrice)) : undefined;
   const minLeave = all.length ? Math.min(...all.map((w) => w.leave.leaveDays)) : undefined;
   const lo = Math.min(...trip.lengths), hi = Math.max(...trip.lengths);
+  const showKeys = from != null && ((mode === "sim" && stage >= 3) || mode === "done");
+
+  const title = {
+    sim: stage >= 4 ? "Almost there" : "Finding your windows",
+    progress: stage >= 4 ? "Almost there" : "Finding your windows",
+    done: all.length ? "Your top 3 are ready" : "No prices to rank",
+    failed: "The fare check stopped",
+    waiting: "Trip saved",
+    unpriced: "Trip saved",
+  }[mode];
+  const subtitle = {
+    sim: stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen.",
+    progress: stage >= 4 ? "Ranking now. This takes a few seconds." : "This takes about a minute. You can leave this screen; prices show on the trip when they're in.",
+    done: all.length ? "Ranked on fare, leave days and season, with the dates spread apart." : trip.noFaresReason ?? "No window has a valid itinerary.",
+    failed: run.message ?? "Something went wrong.",
+    waiting: run.message ? `Its date windows are counted. ${run.message}` : "Its date windows are counted. Prices come in once fare checks are connected.",
+    unpriced: "Its date windows are counted. Prices haven't been checked yet.",
+  }[mode];
 
   return (
-    <div className="lv-page" style={{ padding: 0, gap: 0, minHeight: "100dvh" }}>
-      <div className="lv-hero" aria-hidden="true">
-        <svg width="100%" height="300" viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0 }}>
+    <div className="lv-page lv-fit lv-finding">
+      {/* Flexes to whatever the steps and button leave; the route is anchored to SIN at the bottom-left. */}
+      <div className="lv-hero lv-finding__hero" aria-hidden="true">
+        <svg className="lv-finding__map" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice">
           <path d="M40 240 C 120 220, 150 120, 250 130 S 340 70, 360 50" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 12" />
           <circle cx="40" cy="240" r="7" fill="currentColor" />
+          <text x="22" y="270" fill="currentColor" style={{ font: "700 11px/14px var(--font-sans)", letterSpacing: ".14em" }}>SIN</text>
         </svg>
-        <span style={{ position: "absolute", left: 22, top: 256, font: "700 11px/14px var(--font-sans)", letterSpacing: ".14em" }}>SIN</span>
-        <Doodle name="plane" size={96} className="lv-fly" style={{ position: "absolute", left: "50%", top: 72, backgroundColor: "currentColor" }} />
-        <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} filled
-          style={{ position: "absolute", right: 20, top: 26, width: 72, height: 86, transform: "rotate(8deg)", "--perf": "9px", "--hole": "3px" } as React.CSSProperties} motifSize={20} />
+        <Doodle name="plane" size={96} className="lv-fly lv-finding__plane" style={{ backgroundColor: "currentColor" }} />
+        <DestinationStamp name={trip.name} localName={trip.localName} motif={ACTIVITY_ICON[trip.activity]} hue={tripHue(trip)} filled className="lv-finding__stamp"
+          style={{ width: 72, height: 86, "--perf": "9px", "--hole": "3px" } as React.CSSProperties} motifSize={20} />
       </div>
 
-      <div style={{ padding: "24px 24px 0", display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+      <div className="lv-finding__body">
         <div role="status" aria-live="polite">
-          <h1 className="display-l" style={{ margin: 0 }}>{stage >= 4 ? "Almost there" : "Finding your windows"}</h1>
-          <p className="sdw-muted" style={{ margin: "6px 0 0" }}>
-            {stage >= 4 ? "Ranking now. This takes a few seconds." : "First search for a trip takes a few minutes. You can leave this screen."}
-          </p>
+          <h1 className="display-l" style={{ margin: 0 }}>{title}</h1>
+          <p className="sdw-muted" style={{ margin: "6px 0 0" }}>{subtitle}</p>
         </div>
 
         <ol className="lv-steps">
           {steps.map(([label, detail], i) => {
             const n = i + 1, done = n < stage, active = n === stage;
             return (
-              <li key={label} className={`lv-step ${done ? "lv-step--done" : ""} ${n > stage ? "lv-step--todo" : ""}`}>
+              <li key={label} className={`lv-step ${done ? "lv-step--done" : ""} ${active ? "lv-step--active" : ""} ${n > stage ? "lv-step--todo" : ""}`}>
                 <span className="lv-step__dot">
                   {done && <Icon name="check" size="sm" />}
-                  {active && <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} />}
+                  {active && (mode === "failed" ? <Icon name="cloud-off" size="sm" /> : stuck ? <Icon name="clock" size="sm" /> : <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} />)}
                 </span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                   <span className="lv-step__label" style={{ font: "500 15px/20px var(--font-sans)" }}>{label}{done && <span className="sdw-sr"> (done)</span>}</span>
-                  <span className="caption sdw-muted">{detail}</span>
+                  <span className="caption sdw-muted lv-step__detail">{detail}</span>
                 </span>
               </li>
             );
           })}
         </ol>
 
-        {stage >= 3 && from != null && (
+        {showKeys && (
           <div className="sdw-keys" aria-label="Early look, indicative">
-            <Key label="From" pre="~S$" value={amount(from)} indicative size={20} />
+            <Key label="From" pre={mode === "sim" ? "~S$" : "S$"} value={amount(from!)} indicative={mode === "sim"} size={20} />
             <Key label="Days off" value={lo === hi ? lo : `${lo}–${hi}`} size={20} />
             <Key label="Leave from" value={num(minLeave!)} unit="days" size={20} />
           </div>
         )}
       </div>
 
-      <div style={{ padding: "12px 16px 28px", display: "flex", flexDirection: "column", gap: 8 }}>
-        {stage >= 4 ? (
+      <div className="lv-finding__foot">
+        {mode === "failed" || mode === "unpriced" ? (
+          <>
+            <Button variant="primary" size="lg" block onClick={() => void checkPrices(trip.id)}>{mode === "failed" ? "Try again" : "Check prices"}</Button>
+            <LinkButton href={`/trips/${trip.id}`} variant="ghost" block>Go to trip</LinkButton>
+          </>
+        ) : mode === "waiting" || (mode === "done" && !all.length) ? (
+          <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>Go to trip</LinkButton>
+        ) : mode === "done" || (mode === "sim" && stage >= 4) ? (
           <LinkButton href={`/trips/${trip.id}`} variant="primary" size="lg" block>See your top 3</LinkButton>
-        ) : (
+        ) : mode === "sim" ? (
           <LinkButton href="/" variant="secondary" size="lg" block>Notify me when it&apos;s ready</LinkButton>
+        ) : (
+          <LinkButton href="/" variant="secondary" size="lg" block>Back to trips</LinkButton>
         )}
       </div>
     </div>

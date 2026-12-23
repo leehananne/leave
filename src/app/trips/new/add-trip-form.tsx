@@ -2,10 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
-import type { Activity } from "@/lib/data/types";
+import { useMemo, useState } from "react";
+import { hueFor, toISO } from "@/lib/domain";
+import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
-import { Banner, Doodle, Icon, NOT_CONNECTED, Segmented, Stepper, TopBar, useToast } from "@/components/ui";
+import { bestSeason, citiesFor, findPlace } from "@/lib/data/places";
+import { draftTrip, MAX_LENGTH, MIN_LENGTH, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
+import { useTripStore } from "@/lib/trips-store";
+import { TripGate } from "@/components/leave/trip-gate";
+import { Banner, Doodle, Icon, Segmented, Stepper, TopBar } from "@/components/ui";
 
 const GOALS: { id: Activity; label: string; doodle: string }[] = [
   { id: "foliage", label: "Foliage", doodle: "leaf" },
@@ -17,80 +22,138 @@ const GOALS: { id: Activity; label: string; doodle: string }[] = [
 ];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Airports a destination resolves to; the chat/intake confirms these (requirements.md chat flow step 1). */
-const AIRPORTS: Record<string, { label: string; codes: string }[]> = {
-  japan: [{ label: "Tokyo", codes: "HND NRT" }, { label: "Osaka", codes: "KIX" }, { label: "Sapporo", codes: "CTS" }],
-  korea: [{ label: "Seoul", codes: "ICN" }, { label: "Busan", codes: "PUS" }],
-  taiwan: [{ label: "Taipei", codes: "TPE" }, { label: "Kaohsiung", codes: "KHH" }],
-};
+interface Initial {
+  dest: string;
+  picked?: string[];
+  goal: Activity;
+  when?: "best" | "months";
+  months?: number[];
+  min: number;
+  max: number;
+}
 
-/** Peak windows the season table would suggest; seed copy until season_scores is populated. */
-const SEASON_HINT: Partial<Record<Activity, string>> = {
-  foliage: "Foliage in Japan usually peaks mid-Nov to early Dec. I'll look across Oct–Dec 2027.",
-  skiing: "Powder is usually best from mid-Jan to late Feb. I'll look across Jan–Feb.",
-  beach: "I'll look at the driest months for this destination.",
-};
+/** New trip, or ?edit=<id> to change a saved one (waits for it to load). */
+export function AddTripPage({ editId, preset }: { editId?: string; preset: Initial }) {
+  if (!editId) return <AddTripForm initial={preset} />;
+  return <TripGate id={editId}>{(trip) => <AddTripForm key={trip.id} initial={fromTrip(trip)} editId={trip.id} />}</TripGate>;
+}
+
+/** The form as it was filled in, rebuilt from a saved trip. */
+function fromTrip(t: Trip): Initial {
+  const match = findPlace(t.name);
+  const best = bestSeason(t.activity, t.countryCode)?.months;
+  const sameMonths = !!t.months && !!best && t.months.length === best.length && t.months.every((m) => best.includes(m));
+  return {
+    dest: t.name,
+    picked: match ? citiesFor(match.place, t.airports) : [],
+    goal: t.activity,
+    when: t.months && !sameMonths ? "months" : "best",
+    months: t.months,
+    min: Math.min(...t.lengths),
+    max: Math.max(...t.lengths),
+  };
+}
 
 /** Screen 2a · Add trip — tiles first, with chat as the fallback. */
-export function AddTripForm({ initial, editId }: { initial: { dest: string; goal: Activity; min: number; max: number }; editId?: string }) {
+function AddTripForm({ initial, editId }: { initial: Initial; editId?: string }) {
   const router = useRouter();
-  const toast = useToast();
+  const { save } = useTripStore();
   const [dest, setDest] = useState(initial.dest);
-  const options = AIRPORTS[dest.trim().toLowerCase()] ?? [];
-  const [picked, setPicked] = useState<string[]>(options.slice(0, 2).map((o) => o.label));
+  const match = findPlace(dest);
+  const [picked, setPicked] = useState<string[]>(initial.picked ?? match?.preselect ?? []);
   const [goal, setGoal] = useState<Activity>(initial.goal);
-  const [when, setWhen] = useState<"best" | "months">("best");
-  const [months, setMonths] = useState<Record<string, boolean>>({ Oct: true, Nov: true });
+  const [when, setWhen] = useState<"best" | "months">(initial.when ?? "best");
+  const [months, setMonths] = useState<number[]>(initial.months ?? []);
   const [len, setLen] = useState({ min: initial.min, max: initial.max });
-  const hue = "red";
+  const [problem, setProblem] = useState<Extract<DraftResult, { ok: false }>>();
+  const [saving, setSaving] = useState(false);
+  const today = useMemo(() => toISO(new Date()), []);
 
-  const submit = () => {
-    // The fare pipeline isn't wired yet; the seeded Japan trip shows what a first search looks like.
-    if (dest.trim().toLowerCase() === "japan") router.push("/trips/japan/finding");
-    else toast.show(NOT_CONNECTED);
+  const hue = match ? hueFor(match.place.countryCode) : "stone";
+  const hint = match ? seasonHint(dest, goal, len.max, today) : undefined;
+
+  const onDest = (v: string) => {
+    setDest(v);
+    setPicked(findPlace(v)?.preselect ?? []);
+    setProblem(undefined);
+  };
+  const onWhen = (w: "best" | "months") => {
+    setWhen(w);
+    setProblem(undefined);
+    // Start from the best-season months when there are some, so picking is a tweak rather than a blank.
+    if (w === "months" && months.length === 0 && match) setMonths(bestSeason(goal, match.place.countryCode)?.months ?? []);
+  };
+  const toggleMonth = (m: number) => {
+    setMonths((ms) => (ms.includes(m) ? ms.filter((x) => x !== m) : [...ms, m]));
+    setProblem(undefined);
+  };
+
+  const submit = async () => {
+    const r = draftTrip({ dest, picked, activity: goal, when, months, min: len.min, max: len.max }, today);
+    if (!r.ok) {
+      setProblem(r);
+      // No season data: open the month picker, keeping the message that says why.
+      if (r.field === "months" && when === "best") setWhen("months");
+      if (r.field === "dest") document.getElementById("dest")?.focus();
+      return;
+    }
+    setSaving(true);
+    const res = await save(r.draft, editId);
+    if (!res.ok) {
+      setSaving(false);
+      setProblem({ ok: false, field: "dest", error: res.error });
+      return;
+    }
+    router.push(editId ? `/trips/${res.id}` : `/trips/${res.id}/finding`);
   };
 
   return (
-    <div className="lv-page" style={{ paddingLeft: 20, paddingRight: 20, paddingBottom: 170 }}>
+    // One screen: top bar and actions stay put; the form between them is sized to fit and scrolls only if it can't.
+    <div className="lv-page lv-fit lv-add">
       <TopBar
         back={{ href: editId ? `/trips/${editId}` : "/", label: "Cancel", chevron: false }}
         title={editId ? "Edit trip" : "New trip"}
         right={<Link className="sdw-topbar__link" href="/trips/new/chat">Use chat</Link>}
       />
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h1 className="display-l" style={{ margin: 0 }}>Where to?</h1>
+      <div className="lv-fit__body lv-add__body">
+      <section className="lv-add__sec">
+        <h1 className="display-l lv-add__title" style={{ margin: 0 }}>Where to?</h1>
         <div className="sdw-search">
           <Icon name="search" />
           <label htmlFor="dest" className="sdw-sr">Destination</label>
-          <input id="dest" className="sdw-input" value={dest} onChange={(e) => { setDest(e.target.value); setPicked([]); }}
-            placeholder="City, country or region" style={{ background: "var(--surface)", borderColor: "var(--line-strong)" }} />
+          <input id="dest" className="sdw-input" value={dest} onChange={(e) => onDest(e.target.value)} autoComplete="off"
+            aria-invalid={problem?.field === "dest" || undefined} aria-describedby="dest-note"
+            placeholder="Country or city, e.g. Japan or Seoul" style={{ background: "var(--surface)", borderColor: "var(--line-strong)" }} />
         </div>
-        {options.length > 0 && (
-          <div className="sdw-row" style={{ gap: 6 }}>
-            {options.map((o) => picked.includes(o.label) ? (
+        {match ? (
+          <div className="sdw-row lv-chiprow" role="group" aria-label={`Airports in ${match.place.name}`}>
+            {match.place.cities.map((o) => picked.includes(o.label) ? (
               <span key={o.label} className="sdw-chip sdw-chip--remove" style={{ height: 32, background: `var(--sticker-${hue}-fill)`, color: `var(--sticker-${hue}-ink)` }}>
-                {o.label} · {o.codes}
+                {o.label} · {o.codes.join(" ")}
                 <button type="button" aria-label={`Remove ${o.label}`} onClick={() => setPicked(picked.filter((p) => p !== o.label))}>
                   <Icon name="x" size="sm" />
                 </button>
               </span>
             ) : (
-              <button key={o.label} type="button" className="sdw-chip sdw-chip--outline" style={{ height: 32 }} onClick={() => setPicked([...picked, o.label])}>
+              <button key={o.label} type="button" className="sdw-chip sdw-chip--outline" style={{ height: 32 }}
+                onClick={() => { setPicked([...picked, o.label]); setProblem(undefined); }}>
                 <Icon name="plus" size="sm" />{o.label}
               </button>
             ))}
           </div>
-        )}
+        ) : dest.trim() ? (
+          <p id="dest-note" className="caption sdw-muted" style={{ margin: 0 }}>Not in my list yet. Try a country or city, or use chat.</p>
+        ) : null}
       </section>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <section className="lv-add__sec">
         <h2 className="title" style={{ margin: 0 }}>What for?</h2>
         <div className="lv-goals" role="group" aria-label="Trip goal">
           {GOALS.map((g) => (
-            <button key={g.id} type="button" className="lv-goal" aria-pressed={goal === g.id} onClick={() => setGoal(g.id)}
+            <button key={g.id} type="button" className="lv-goal" aria-pressed={goal === g.id} onClick={() => { setGoal(g.id); setProblem(undefined); }}
               style={{ background: `var(--sticker-${ACTIVITY_HUE[g.id]}-fill)`, color: `var(--sticker-${ACTIVITY_HUE[g.id]}-ink)` }}>
-              <Doodle name={g.doodle} size={42} style={{ backgroundColor: "currentColor" }} />
+              <Doodle name={g.doodle} size={42} className="lv-goal__art" style={{ backgroundColor: "currentColor" }} />
               <span>{g.label}</span>
               {goal === g.id && <span className="lv-goal__check"><Icon name="check" size="sm" /></span>}
             </button>
@@ -98,18 +161,22 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
         </div>
       </section>
 
-      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 className="title" style={{ margin: 0 }}>When?</h2>
-        <Segmented label="When" value={when} onChange={setWhen}
-          options={[{ value: "best", label: "Best season for this" }, { value: "months", label: "Pick months" }]} />
+      <section className="lv-add__sec">
+        <div className="lv-add__row">
+          <h2 className="title" style={{ margin: 0 }}>When?</h2>
+          <Segmented label="When" value={when} onChange={onWhen}
+            options={[{ value: "best", label: "Best season" }, { value: "months", label: "Pick months" }]} />
+        </div>
         {when === "best" ? (
           <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
-            {SEASON_HINT[goal] ?? "I'll look across the months that suit this best in the next year."}
+            {hint ?? (match
+              ? `I don't have season data for this in ${match.place.name} yet, so pick the months you'd go.`
+              : "Pick a destination and I'll suggest the months that suit this best.")}
           </Banner>
         ) : (
-          <div className="lv-months" role="group" aria-label="Months">
-            {MONTHS.map((mo) => (
-              <button key={mo} type="button" className="sdw-seg__item" aria-pressed={!!months[mo]} onClick={() => setMonths({ ...months, [mo]: !months[mo] })}>
+          <div className="lv-months" role="group" aria-label="Departure months">
+            {MONTHS.map((mo, i) => (
+              <button key={mo} type="button" className="sdw-seg__item" aria-pressed={months.includes(i + 1)} onClick={() => toggleMonth(i + 1)}>
                 {mo}
               </button>
             ))}
@@ -125,21 +192,22 @@ export function AddTripForm({ initial, editId }: { initial: { dest: string; goal
         <Stepper
           label="Trip length" less="Shorter" more="Longer"
           value={len.min === len.max ? `${len.min} d` : `${len.min}–${len.max} d`}
-          onLess={() => setLen({ min: Math.max(2, len.min - 1), max: Math.max(3, len.max - 1) })}
-          onMore={() => setLen({ min: Math.min(20, len.min + 1), max: Math.min(21, len.max + 1) })}
+          onLess={() => setLen({ min: Math.max(MIN_LENGTH, len.min - 1), max: Math.max(MIN_LENGTH + 1, len.max - 1) })}
+          onMore={() => setLen({ min: Math.min(MAX_LENGTH - 1, len.min + 1), max: Math.min(MAX_LENGTH, len.max + 1) })}
         />
       </section>
+      </div>
 
       <div className="lv-actionbar lv-actionbar--stack">
-        <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit}>
-          {editId ? "Save and re-rank" : "Find my best windows"}
+        {problem && <p className="lv-add__error" role="alert">{problem.error}</p>}
+        <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit} disabled={saving} aria-busy={saving}>
+          {saving ? "Saving…" : editId ? "Save and re-rank" : "Find my best windows"}
         </button>
-        <Link className="sdw-composer sdw-glass" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
+        <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
           <Icon name="message-circle" />
           <span style={{ flex: 1 }}>Or just tell me, e.g. &ldquo;a week of skiing in Feb&rdquo;</span>
         </Link>
       </div>
-      {toast.node}
     </div>
   );
 }

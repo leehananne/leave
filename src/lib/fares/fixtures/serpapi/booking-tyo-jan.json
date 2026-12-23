@@ -1,0 +1,488 @@
+{
+  "search_metadata": {
+    "id": "6b1a65743f3fe85c1b17f6d2",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/OfZtj74TuheZujlDRE_t6Vb9QBZ3NfvsF7j2fvWnKkA/6b1a65743f3fe85c1b17f6d2.md",
+    "created_at": "2026-12-10 08:40:20 UTC",
+    "processed_at": "2026-12-10 08:40:20 UTC",
+    "prettify_html_file": "https://serpapi.com/searches/OfZtj74TuheZujlDRE_t6Vb9QBZ3NfvsF7j2fvWnKkA/6b1a65743f3fe85c1b17f6d2.prettify",
+    "total_time_taken": 5.66
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "HND,NRT",
+    "outbound_date": "2027-01-15",
+    "return_date": "2027-01-20",
+    "travel_class": 1,
+    "adults": 1,
+    "stops": 2,
+    "booking_token": "WyJDalJJYmpod1VtSnhUVFp3UWxWQlJHbEhiM2RDUnkwdExTMHRMUzB0TFMxMmQzUnpOa0ZCUVVGQlIzTmhXbGhSUVhkWmVsVkJFZ1ZVVWpnd05Sb0xDTlNOQXhBQ0dnTlRSMFE0SEhEZnN3ST0iLFtbIlNJTiIsIjIwMjctMDEtMTUiLCJITkQiLG51bGwsIlRSIiwiODA0Il1dLFtbIkhORCIsIjIwMjctMDEtMjAiLCJTSU4iLG51bGwsIlRSIiwiODA1Il1dXQ==",
+    "currency": "SGD"
+  },
+  "selected_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-01-15 17:35"
+          },
+          "arrival_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-01-16 01:00"
+          },
+          "duration": 385,
+          "airplane": "Boeing 787",
+          "airline": "Scoot",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+          "travel_class": "Economy",
+          "flight_number": "TR 804",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Carbon emissions estimate: 305 kg"
+          ]
+        }
+      ],
+      "total_duration": 385,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Haneda Airport",
+            "id": "HND",
+            "time": "2027-01-20 02:15"
+          },
+          "arrival_airport": {
+            "name": "Singapore Changi Airport",
+            "id": "SIN",
+            "time": "2027-01-20 08:40"
+          },
+          "duration": 445,
+          "airplane": "Boeing 787",
+          "airline": "Scoot",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png",
+          "travel_class": "Economy",
+          "flight_number": "TR 805",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Carbon emissions estimate: 331 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 445,
+      "type": "Round trip",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+    }
+  ],
+  "baggage_prices": {
+    "departing": [
+      "1 free carry-on"
+    ],
+    "returning": [
+      "1 free carry-on"
+    ]
+  },
+  "booking_options": [
+    {
+      "together": {
+        "book_with": "Scoot",
+        "airline": true,
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+        ],
+        "marketed_as": [
+          "TR 804",
+          "TR 805"
+        ],
+        "price": 509
+      },
+      "departing": {
+        "book_with": "Scoot",
+        "airline": true,
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+        ],
+        "marketed_as": [
+          "TR 804"
+        ],
+        "price": 265,
+        "baggage_prices": [
+          "1 free carry-on"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS5pSRX-6Ogko-fi7qhW8K2RVsG-VLoPwuy32kU93E2cJhoLLr6Q6i_jD2nw1TjyVSc1xov0YZx-MhNs1y5kf7YDGS89m6gcmHvyfIAb_aq5rohUW5xhREKp814aO376iDJINfeG6vs_HaNoykE15DTlVVko7FWkmdwgCW1OfJDTVrTXDRJIuyxBanB_2HIhtzu-JZw72pVXhzOQiDkk4EK0lDYi-72O6wz2pWU6hTR3S_aNs6XbpqJ_SnUBy3O7W0mqXEq3zmlybLAEvzvPvCoG3ZutfxT9LH7KuJ_fO2ok-HTcUrziYjJPckYjx1IX5mntgoM9XB3tPnxZhpA51asGx7Aysr7_5GwzTqj2liOyyVPyofmYQkZpdqP7-rJWspK1dc9HMOts4m_kfgEJg0y2ZF6faVJQxPrjl9Lie3jcwqJenZRGaLwEkm_dBKmpvoWOhN10muCL8jvSbOg30XbFwUpzIfkuPNIfEBWuLjEIOUdUEHiOVqThtXfNFrV9lz_m0_CZ_s3j5pCSJvK8ESOj-TsYs81lZo5SpaHhpbQy2yM3M9CWK_OxKhisJoA5AdfEV83FbJtDQx8tc8m8731D0ZJvn-cghzF8Xp8HI3INpOibw_K4sTly3raZrXeHGB9UViv273IK8JGe9gBIBpJpH_j740Er7rZzUuBt4jNxAOwweu6h6XAFKhHgp2eFSlrkL4dldfP6XVUpxJrEtW8oZ8TBbsZEqC4DiWR5Pl-7ZPcfOe-h8CQJ7G90rfwcnSny8f2TaTySpLG14zhjFDkSOYaZBh_bUO_EmaHIxk6siaJUfUOlzK5jzgJXMSkNl2xksV381_2SG6-lAncStgkBz9pGjqUFVz2qnR1mNMFGczHJrztcZTShjlu-lG-592frv_G6NKTe1vY_O9q2POxPdwGwlzLBt7YcWtabpyUTgbV6eNWHBIMyq-7Ak2lmp_2-qHewGINY8MXFzwCg9zsIPnSVBh5OyEvzQT7ywzaiXtyGO9SJQUgE8OOGuXg9haQa0NMqcRRKIe9SJ45Qs8oB7yPvuJxl2fTaUQtWHbwm3kP4XIbm8sQ7ddKy8ShCEmIAwA6iwF7QWslljsIYBEZvApUV-4WqEOpub1LWfpcCgUiSVWDfVUPonpG3fgB6fdjODkd9K0pFkMZ09u-HpE1r8pJK_wod4z_fWkNMjvkWWaZqkNmpqV-A4DRwU1ysL0CpFuwy2M5nXq00CE9019zUdcN4pYB8zWzBlgM4_sSSV_qUqsumU3WYw7J96XlBVFjkcyLhzIXgfMyVlawVMp76ZKucj0D7kO87d5JyLkKjs90E6f7MCbWank8Ix5LKdEyj7VFDrnqhgQg02iWgAb73dSFsAfHNAVeKX59yoYA9oVBN71ZNOZQ8XfEbwlEJoV_yRzlkN-915RdDQkTzelmYMJ6-yiZ35uu4iwnAwbImxVZVfzDM0xzX5U8hPQ5RKNRk7omUR3-XCnxQVxVmWWWbsSDbKEifoblOWQBltWwB_EX7Z6JH_CgBhFfcNOPa6Q2l3zp0eKA1SNond7Ga_y7QBDyOzi9_kuYg9BNjc2R31l5rLAnckFaGi1vpPn3IVtDIxHp0DiARqFAY5cVQc4fcpl76OMeLW9iuvrAB_cXDaMRIG0zITOYEon--1cTJjftNrC2Y-M07A0zfM0jx8TVBKZb_Hu80OS76JMCXcuernCSVdx83yO_8dnYNQNruW_XbZv2SE6XbKDA9qo_pD0sArnvLETnja3qSaGpQjJoI3_h0NxQ8dZFSAIFHLi-_u1oTRHM92KM1NpszO3XkYuijqhZeitq41QOEsbS3GqnNJmLwwSSoFz-611l2PfJIVqgFJ3yJ6FU1DQZYCMNYvYOfkLzWHmILPjHSmq3fDtxljXoZqiLCM66iGAHV5iYZOFontjzRyLz2tkVahXVgWOekWoW_14yJgre6OSQhgyDhD0JVSOuZPVyXMsUSOOQ0ZFdxbnaBfgRI3gCeSR8PjytlS7EjrtWXvosFih-uVut5GqC7Ye-FGuGOJkDTHm0q-0XrTJMhZLa30OEMixCf035orklFL1sUhGraNQQjl6uLq0LIKvjB6G6-yj6OvbRdVS48FfZt5HfJObN_6EZHVrlhvL3pdTyRG-iWBSY5CD3QydMx4CKbmZMRpNjif6_VqIZCuyr4IaHm9PFihU_3oGq4fdE3BRaQFiKBNMZYiXmIcM3IsBt8vbPyMzn3Ci6zofXOUoPyVrdPmkcibOXeSIZGF2ER4Q7tDk24f3r3Ww5zeALDwqkuKgiDOU_Di0LWP0OZnXqCsDl6rYSzFKF_r7z5IakziZ4pMSp1aTOi-wbDrILVeDBjZ9W7aFkmHB_lFWD6RyWmhtofzQBo6bTcVgJAgwoLGYKZu5h-cwTTAizmtVZQ-m-my839uDHOUBnYjYzNLMCxEZ0KrulZbTXgS4PoXSu8j2sc826ztIPzPm_sjZu-PbUYYVgxi31PfynGJVUmh-CyG84bL1a_1xR6P9SKZU3QcwFBtt2DqnGmjWOxT_XGI50OkpKwfYZnytI8sloBq0YvyBZR_k5c4H9BbmNOP3B2Cv97Tg"
+        }
+      },
+      "returning": {
+        "book_with": "Scoot",
+        "airline": true,
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+        ],
+        "marketed_as": [
+          "TR 805"
+        ],
+        "price": 244,
+        "local_prices": [
+          {
+            "currency": "JPY",
+            "price": 30390
+          }
+        ],
+        "baggage_prices": [
+          "1 free carry-on"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS4Aki7BLQoOhZ1Eq2UzYmbjShKTAkcHzCg4CglNBQFfCK_WrApIXPL9rpBu2I3PwcHC7ZkAAgs7YJh9oPRGCXMw1HEffYx74npbhEhawUdMMoorOaQu0QG9scaAZLx6NPh-3q6Uuk2Jxi_Cso0eqglCRswJ--hhiKUJazEjH8wCBxJYJD7OoVDFrq-4xhW7_48-iBQpOFxD_70Bv2m76Jfh8bkLFDfv02hThaz5GbJoqYIxF9RQb4VRzTXZ8jkCAMXw1-OehibXBJZBvC4hRmzkjMMDTe8tSOICW1aI__Iy8MkV_cuKFhtvUoZrkgOpRXsQR8k8gVKlBLV0gVmBnm1YnLB9-Se9GWC1FrGw66-vjDp1xx-nIj28zHkwSzmsWLpvm4xIzQuB__TFc17uTEqu-j_zMFl1c0kX8dWYDm5b9s_2SK9EzFTdXXzIJo6cKt__LBP2PmhcvtSDjo4Nh_JtpDV2diW9EuVtIV2UQX-eWHn_Ir1Jxft_GR3co7ZUuMuQSiZ84-b6gwJDYGhFGzOU5cCYijJwinLklSwcGY79KoYLtfGeiHmngcj4LbLnopwJZKCiUdTVkYJ9bxyapfZDVKjbH_krj2B-_jLlntZ9vz7gX0oGjGkAwU3-vPzzgxmxk8BZ-I0TxchQQwM4rZQ4H0yRY7BdHTJmlEKCXntd1slk-cFKjCp9R3ZfheqNEFEX-d3rikViZsLpITQ19jrwrcGbQBWCTsDEN2aoDmEZ3FMfGfA6sv69GA4vPNuoH_tIpKtpSL_ZYT4zgoDYSN6i2HOuG8XI_wkJcQenajB3-CZ4TBVf3Pr3uRX0DXv6zH9TWm1fMhXsVyJYkhnFFxDP9susfWhFCxifgSwqrSDmWzm-2DyUFTrmTyfRy2vD3uDS1m9nOPKAAVhaW-t6aIuk_rQPi_T5-a4dfvPr-SBOZOS2FF_pi_aGD8xAWg8fy4QkRkS2dkO8YgWwv50GBwXsUaayxfs3C4ZH6Pgy59EEh1HpwA4nhUUqitnMMwPfIqjZHJ3uq_qgAHvCCU7vfO9KFG9-_u5rIzcZq0q2Os0jxw2QvIl2rfFREWr24fGfvrh0k4I8n5GIpggFErr0D4GayL6Tv7n_5AEdQYTuq35xMXr6S_qNzsGPiw87Ot3p8EEP78YbemaqDFp9ZAaA8JGb-WT--9C_ylgou6XPQw3CB8uZwr8-brBRnSZ2A0FY2D2nmQvZKaD1mCfhxgt57h2b1sd5ga6Sv_xEnkY8xNEAv7a1A9bX4h83CUrAfeYixhdCqUvIk_xIo27RZzFXRndUdvaRHS7DmEYZGh5f_6UYB9KZrih87YgVMPF4tDQfBIObVvllc24_lPpwM7T9qDFa_4JtrrmPl4Px2HlqWF_CrmkUfHZKEMHp-BEYMRtHTxti4CbMU-ZvpL3zfY97o4Z9DDTw0cSrjWMkvwty6NVBlx-CCkrvSNSQ-yDFUpcrTn2QXr3TapcyWD-5rOsDNvY7TxKGfjGbHiXuL6fMWeNk1gGjP7MwfP0R_Ry6KxiGtX603dpqip7p3v8zeu-TrdW0lhuQGqnO-_glqiXw6nPandyhz68ZpwHIykhPz0tHDkPtUzzsh4_IT2GZftRMYNLxb8lVQFEhO_QCBGVm6uGc8C0W-DaGRNo_fk3T0LKJKwwmWyGEFbSbuQmDv6t8BvBW1gRJ0Twsr0KxOy_ImBxmbLAvx_QCi7uC-C1f-BGMS5RR02jxjmSNyFBpsZiXgZXJS3uHZi7_VTIHdqnZbmlHvhX7PqPXibDr6yyVwpACB5li_mR-CHGV4tEDS80_eMPs8LIZM_IPoJbzr4XKr7aryWLaO5ZweZIkzxzwQaM9Uu0hmo2Pkkk3EHlOXLzV8sAhUCkKnCVzoAhx5GIM3jbNwLEjW9sJ49LDRRR4yR-fXkETIdfZj-vphdCohbBBVT3wcREbwaCxKq-uUFMFZrLtPYdW4X4UOaFhcSCZIToIWyTPRCwWNOj9LUw7tuTsgrh2p2ptD890EP03zCKcpVV1l-xpYDYKMmpTezn1zpIownvpyBLnArFSHDFUzmjSZYqhacOPQACxwI9pwBnaykT_wDi_sl4xdX2gPvMunYeUO8QITN-KH8WTaEkme_MO0fL9k8P5PZ_HQlg7ITtyCjMx_GEeJ3nTEbgrDv3OrZCMwjE8VCvpDhtAPm271kXQ_uxqbn3R75BqO-bdo9JgdKQMavOST_BQR1WHeSso10uHYJou5b7k5CrsBKsm1tkcZfnX7D9TxlGYZluyATJSi90Dl58A7YD4-69eMolLP96OiydSDGZsVmSnxcSGP1ptdwVxUKsY8VCBx_ttEwFn_TNGEoUHpJGckvM8TmZ8LXgtTwg4AqbPYQODun7IGFVz4aHoTYMUmQbrK2CIXuw49un9kP7rBRSrV--FQH2gmC_1f9WxQi3M-eokAfrxsQ1ecM6O1mMSXSh9kySlmOQLERz3SNLGvBFAgswUy49x2KnOKjtgG46jq0bkwRogF75B6ByUgy5Gs-zP0cnOshSwh1FUW3HrDOhKGARpfs7rnjgBBVhujaYTtBACEWNuftwK5NSdazK0Lf2a0Wd5KZre7f-hbfh7nLl40ZjnToSB7bYWkATk7Gw97jCZ75Fd"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Scoot",
+        "airline": true,
+        "airline_logos": [
+          "https://www.gstatic.com/flights/airline_logos/70px/TR.png"
+        ],
+        "marketed_as": [
+          "TR 804",
+          "TR 805"
+        ],
+        "price": 617,
+        "baggage_prices": [
+          "1 free carry-on"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS7N65G3n-kjSeKgljC6-2TVxgrudIg6uJhdVc5NhDJ1kEIwUjP1tBEWFaTNPZxU7t7tjNtp8LPDD6vglD7pYNIY_s8Y3JnGCqnSdXUBhNbcFspHDmTrLFQeYa53gWqsynTb9miULRjFWppRusNxatAvbCRxr37kQqbuG1OUb1zQTfXMn6c6hBqgnXexn6TYprrw1AxxUm86jkP0YfEGhJtY47sEeIZ0MRpEbnLgNeykBgGmnoairYedM7afLwCJuEV0s3sCe2YeiUKrIcKRr8G-V9M8Uz5q-lHTzOMOiZFF0XI1v993LYnXPYnZiIIcGn9BJFcZo4D_mA3Zrb0W8VyLB5Cm0ybLmgNHShS9V32UabuqZ3NFQYXteNIOGkCwc9pujv_3RGlkFsOLZcBjMsfGoLOpE2rJ6HJQ9XfQhlD7DYks2OG1XVuUgpDf074TzXDZDN55-fyF0_DdH228Of0wEEkKgi9CYU58XG4iufp2OxoYCXnUeDYLSPyWsBSw8AS9ljRR2KI-mYAnqVx5M2UXSbo1k5Lq06CASTpPu9ZHoMEaTbt0NljK0zUXH6B6wFQMDl19FnvxydH95BLoXtbvLk1I0YpDaMFDbGC9M3qLgkEmTTz8XnP-sj5_M89mltg6GjHyZod1BwsdxpjHMQgWpuVFoTJ7iWMKGCkYcTnSWpVJ94FyxOhniM18_h6zQWb-oojEzOzMX1HfyD9EKO8wv6afiSpcY_aPtbIl-F7ACjh3gis_pkmNEX78jfG4tBm4l-UOoC_OXSXODL_N3mpf-Kh6RS5-j7AR9kmyzLqQzC3_-AzhSztUcLBC4vxBGx63x8SGrkzFFon-tlr0BBJHIDpsnLEqL-1MBUCFgZf-QbKDqpewhqjJJ2TFGzRF_-xLMHpZccB3EkPaZRizNrGyx3DkwjOxGU3XGoGaq68fPn4IMh5KEKkza5Ye6LqK1E1emXLi-hfi_z4qcSefJ9XRa9dPVketFmYmo9VZyPmo5ai2fMrGodrLP8oQengOj4QHP33rYaQ5ZauZKZuwf1_794ItUFuSqn06h2XvnTC5iLpoem0E_LglsHQNr2-bGpV4L0wkZkctVXswohaGa7reHbWu1-crsk394KIbQtVFiEhX7Ny8JRFJ7nS0I1FhJvx_UVANh2QeERHpKBQty2prKwkncGXG-C7o7Fh8nl46L739VtQblHtxGhb0Pb8VnxF5tXFhL8hyrRQIzTGDkx6IcOzAIHWj-J-PSPmgIPPtmwPeRfVuu7Brgv7WkAgZo4XsWe7C5A2_Fq24cI076Bj9mUcH6AKzsWbfiIVsBiRDHclA2r1JQamGqpU2YBwQJYQpQUN6yNPIXf86VT9D7B7owyFyKSMpfVQDKaRxy6XNXRHy3pftfh66zTxY2WY48gTRYuxWtfpGy3LmLBjgaKwT7WRy8DcfIJxPAuaY43HoNPJtQkfbUm95CPX4X50B2-eeFeAWD8k0vFKz0TMrnBWXLKqitON6J3z4Ao_EZGxeIOThcJbCnq1lAe9tkGvHoKoMcXKH72beBNU-C_f1gFCH3W8p0BzBKgoXLlR2YvED66EviMzSfYyc7f5Qb9nEhuJ9tByYGYB-pbjWCrOszhx6yCWHD1u3Gvt_9RJDRm3bXjl7jlP8o2YwghJwVZr-nBOm_eZTmNc66qyODj1doVwgZeM40JrUtOFFCtywuGBd8-V1tBVY_TkXrEk_kU1tqvOhNZCY1cIW6tl1Y8TbFKPe0rr8YRC3UvTQtonBcNrpMokAEoz3Y1h8ttOVSfvDjTuxEwyDlo3t6Vaf5A5_7VTNg7dSUXVodQEaRI9gW_tt_2wGwaaOe9mlaebAJFv97l1DMRgx-qzH4UOEEGPkpwxv1HQamw6OZqxNVNuY7eRCjzEUlpRrDKeQ8glDeqmFDa-ze3dXv9-Cu3bGDLVN9YTL_3aHYOntqsCwrwUjpJsR3cNxWAYsNKGAFufmezZN3LTAmix4fWIdmsT5jmCTdI2dH5Aq-0EkWQpQxkBzkVYLOLF6-P4ov2qoYN5QsLXPW3qx8-GBfkt2nJkZ2Rxvewb1vcRST7fqz-1mfuNUkW8W8Qlrd36a_XiS1ogOjoGgue9Zu06G5Ug1ebceLFfFVq4q8pphkmI0PU5H609ztB1IFf2f-fEykMxVQu_j-lI5LntcovIYyeLzA4MrkeTVuPfAGsfO7UJ1xvail_ELmUjAEDqeIRNEtwfaEb1AfpoQ6Z8HMG365I3YNY32esrafhh9Z0HOJx3OMPNFIDLaSHnOYCwU5mlEbq1dc7n128B70_lUTlh-6yNkbjZNxN0myR82V8PT3H2EgN7Z3BuSg99CuXAa1XB1kFHMARSQx-nnlCDzRL94sKgF9f_-jjrcreZTmQQjDszUnqHson6LgGH_z08a7JiL-x7uFuOnvkbjSd9Iz-116c__Ttr0ERtDTEwZuNqe7EtFcTlCv_VJjy89rIk0nVcTfGTW9vDyaAUY0VIWJrc2nYHgcQnyDuMEkTbU0dkXelItbhfwDVg8lO1cKnvODRQYd9eHlwXdiq0XgTLGEtAYPCA0Okj5U_pC8ncqw9voaRijOsxlRSnYHKUZbSN4bIrC6xn0CjYj-2aH0K3ZR4DJIEYsWAsJgUpJUPvVahmHJd3R8HObtm433S3pr2BPBOHz51UJkQssnx_zkBM1UzTCqFchib2Cfua_DH5DTBI9X4QRAA"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Gotogate",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ETRAVELI_Gotogate.png"
+        ],
+        "marketed_as": [
+          "TR 804",
+          "TR 805"
+        ],
+        "price": 512,
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS50V_PJi9TSLrc2wtuoyg8eOElW-spwdMDoRDRxfv1sKH10wfiw_u8qXRpUZrEQros-279mHk12UjEcnS5Dth9uOOJgEGhYyiYD-woWBGd7xl7kDJxpShsx4gXDqtInDnomMCBABGl8wsyAGlSQmJiPm9poySjAX_ZdubP5PjS8d4llfTIiNp3_sI7LDDDNGjkCcRFjaB64e11FQ6iExAjQ01UtlNASokV-9rRPvBNNXH5HNPP9yOQ4hthhxSOMQ57umlxEFDwu9r9jjnnioy7vYIEHmDgpEHuD6UNB07hwn3sFG69DQr3crDX1aSm9-Wu94wVyewuQ_CAakyftqA8TV8Tm_FAPG2_WtYcb5TVeVjXHtP7_OBzOnBnBKr2XvlsLBQY7cZTHcmRvlofb6T0vQPoTpy1GoDc3SSrSM3o8Q-BefARZprb0d8jV-7DMb7hnzG_VMuKiSZbUcPbqMWogFfVX6HT0M64Pnlr3LlxDg15XuTE_EJdv72YavMp5L6AXomsdF90lYikmdMY6CWHKxCbLZEFGzDmIaVTQvei63bTeK2nGH3uPK24p5GsIzW5R85qE66kTbev3kK4uJbbtMjQZadwOkHFaC1v3IcIPFu5QBPekvIX6oflVDvfMMlk2KHn1hkHVrnYK4D5mPVQPFMhpOyqIJLogn8AKBjN5571kpHkUrx7RAVZmvYln7SyUa6aYKBwiXNFwcBnBKiiPQxk0u30VS-3oas-KjquTV2bAvFNCg0_zzSnktRK6nN_3WqBbbQ10G_fiDb73KpCDEQln3nK2RwfqtXGT3MXW9OX4Vam4yMmdtvtaJ6-MbGTyh6rw2tmkPmASrhQxklHcTtxQRCog6QTlYNMbWjk7IET3WGEl_aA1FOIX20AdOA7UYA_QxameKjMNl7Gr0jG_46AjxetGIo4D4Nqntgm1k6nrdm_N4d9A09UeV0D5m4X4pOhRRBq3D_5-LIiaA_AM6Jzw63r-VOkyufJoQBZdYsFhxNngVayGgv_ZTJTKe1xr-Fs6NlM6cmJuYPgQYLC58W6Y-834DxtNUQe0ECDfgm10MCoU3L7sWX88LND6BPMVTcbZhMgrLqfiFWhBDglNXdecWuX73Nq0QRc9AivmGlYXoTbJYBdDfKlZjskEE27FanDuLHht-dQjBDlnnkhjyb1d2votNon_imXYT3C2X47aIFEhYrh5RF8AbcbyS4MhYnUd3HqslVlRDikHMnTLbelrTdYNh_lE-8E97qLwWEloh_SLFtLj0kw4O2QwBYgarEGhtsfHzUcqpnYstft7IElZnPH-wiKF64buEhd-1p24oLwWjNBrXuFZ9MUmxGP1dKlkcnwLHsi1vdkgkh81y4eiozUcGbEhb7DmQ4AKJzxVzEGMBUhJOd2qhWAUAKFccB6BEbuIHdINDI5Va5LKGMdi1ZwP9FgyeR9A2y1QkCrdMtOlAS2K4Z7HCn9FuV-pgPG81QPaQKNL4blCaLinQsqCVGIAPRg4Ir-Wxb9duLTXaxjo-TSGbNiV5mmVSJRMqQsrrWd2qEMEzTuxIH-OnsiGfcSj5BaMKL0uch_kPBsIcS-ECpYrASChpcruWNAGp63l1aMY0Mi35pixibcqPyFOFu_7TIEmKwixM4Y4dykRoycJAXuN0CNdg7b4KJJyIewPYY67ciS-W3WasM03Txvzn_jU0YzHx2ossDjPyP1UiX6KAvJ448XfccdsDZE1FAxwbHr0w8gguwkaPwC-LtNUCAtj536CMxZSAOXTjz0-rAXaiFtcjAzzp2VuKXmQKagwxvaWV-YuoPt3tTClk5ggxLSPtl42HuGejpTl1qbaMag0AkCQBjKQrY9fBFo5rqHHWv2STVMGGpWku-8uXp2PA47tU-A3hNWO_SxK8n3Vz5As0GwFT0XaUwcA2L7AlPANNwNhx5S66i5tRmUeXAUGaEexxsF-WU3KlA1FzJWDKFqfxtcJPwShVf5fi2pNK4eoxD7FIZjkwN5qeZ-nxSE1bCIzZE44wgsrkvloesO0p8pwXWaDh8ZNnwC6OIoBRg5fgQ_Sy6DdRH8fXi3Xw1xx6Re5-1aSMDR-N6GysG9Z-qjLYHLYptDEWdMikO-T67eVSG4jLdERQvqq_kdj1KlzP6WO6VH1OVkRCAmD8bNLDK3CMyOwlZxtXlOmXkdrQrWeqh3o0kw94WCMPyGeJ9KT9oDJLn9hqWgkKnpGDq8p5q5wYhCRd61irjPhp25lHgfhynJBlf6Gg8WtbIBPxgV_yLfgJe8zf7axI3Efvt0Wm7uDuCJzx0jdsbUN0y1lCm31q3H9enTHe4bFDOUAzCOi5DlsmQ-qIR_gLuY37WIPX_p65qJJn0ZCECv66-dgJ_OtWPRrM7Q4Gvay9YdDVwbCcEgfdyEpIKEJqLPkHs8dhplo2Ge_-EXN9LlH1kK0Fgm7CDdCebupZFVc2sdamYSCIhsGV6wee5LI0U1bBFPX38HsErD1B19DV7Z_579FG2RY2f0f1l9XbSOccGjDM4S329ONM9I6_Rhol6nongHOmWMvHwnzZ6Kkp_lEm5ZMR6ATmkd6jjfyHlcfUE92WmQsGptnJZWOAG1U22nyqKwsG9-rDt865U_cPlRaYBCV2Zofm76B3HW0Uw8W6AidtNBYua_XhtWTpyRz5Gq9EJvqNaXVXwXm_gINibjKkgFlKUe-cR3MoDTViQJJvMIORlc"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Flightnetwork",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/ETRAVELI_Flightnetwork.png"
+        ],
+        "marketed_as": [
+          "TR 804",
+          "TR 805"
+        ],
+        "price": 512,
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS7qOx53cq-Q82TTUe19wkyfr2A8qLOYsMSm05lICpQN3P0VR4UIX5zz0BXYeBO_2AE-gbVLSi56LxVQsdng0grNAIIlxQ_pflOcWjd23OWk5C6HeTuLjAcYgHR8xRcALjjjMH3k12eriSBa49g5nvquJl5fxEONpvxaMNnBzBt7sA0RyjxKjrI03LmiBObWXcFHgsPYc7H7QJQMQFwG7EPUuv8VbMllHCPFMdjrtcP0-GTOk_jVy2z4qwbnZKw94vcOkrMK9HwvYB6KvIWcdOE0IXpbkc792PdTUg6RwF2-KWjeXQx1vqipwnkhg9G5cBClRzlwyJ2QBmq7tfSlAnTTyP0ICUEKMcTbx8kTnsGOAeljTt1pvcfzbjqMDQTWjuNaCZuHpJTiTn5JcGektqH-E0GFxQ9n5CVngGq92XjGdpYwr8XIWp6MuwLHAd_ejSGKAq-cC9GCJdXPqFFNXXqGFWFx-VoAanVugkKtn0sT3H292Tu6pOiiAkavzYFnetb3TTXXTNjDCLCz7zduqaeWzFNHNIlPEKGzznJInbgZzako3_b6mjDxkXx1vGRNDjg-4mxLYqYvBPt7cIllVnlVLE_7RcS2TqJfpyR8o1ydqO2cLcX1lUybiHK7PtOt_zpXCRSeK9DAG3matrlPXKwE4y3FxjSJHZHhLlte3uDdn8E7KFjZa3iTnDEJbfJ1SU6He5Ns3Bc1WTXWYGhGvkoTjsHpC0WCz6q4kBfmoc5iKkmM6YF7jRKAFQXyp0ZMhIndMCjqLfqfU34GQuv63P0zEak6v321JNq9fikhkMwYFEkczkz0HCpLRfhm1QN0QxlSyYQoICMn6O1vwXL_l_Ou5RLzId0kNC1d8pWdcXVkxtczGl37_b75sMiy3AHKZr0u8UpWrh5mMK45QKVJPSYsWGctJj9s6Emnk0bCNG-w2c0j9Qqhwwje4ixMy9EH-AFfRxhA-ANSNlmpUKYDyNAqy4kI3MoUrftzoBxGVIO5ByLgPitFEfI86B3k0uxlQwdh9k9SeaFJ-X3s3M45vtaZptyHdvGU3yhvvPoUrcvjN2zqHdmAm34Q2M9JlgqQfKyWtvnpH5ZYMcHKaHYCLnmt01ZLO69BXs35PduXKAE3jVdmQDHyO4E6tFMqF50guFmUFIjtdHpZfo0tT8j0VqUT500q4oo1o0Ro1jpfAidYvV7fPDeDGvnCN5S6WPruUf6KdtD1apvqGGOkp7k6pp-lOljuScD9Y_kGGC_rL2-N0euyX5RVqE16slGcd1MH8xglvSEyhdq8gNtiAU7HNuLwKochlS2-xxAoe96I-35XQc4UbUuHjMURAlk6p3C8mvL7smg9mhdK1STPM9NlTWPklBATsGqUYJNFay5E4rbasYGuxvtcC7UVTbDI6cZx_AEz4Tr72IVoLkHRvZM6-yKKY7Y8hFeX5DxR04FFXKNgc4cvmi3NFyC8oJBi4jVbJYS7wMMFqOmBW89t3EU-KXcV4WkagWQXhxXD4BYrJBazetB951ULBsBB-BYtP-vSCqM62qUlm1nmO_QSfUiRHtSAzX9AZSoHxYlRXL0nvGaQ4dnaNPif5UNC0Y51X3tpSByKaCLBlZvlLUAm8P5s0JueugSsrv2K5QHIJ3V8KZ_CJz947cIUnbJ-tftHr7rLjEyVLa-sF8KUkTR5ovBuYDjtLFAKXCIrChwVx2f4pasZZ0tsmTlGtLP_TZQdaIeILTDNjbSyfT5g-NXjFBmJOPFqlsOcKZiTp0BbezjrTNItgY75lgk1PVPdV72YMvDgYtguZasGUgnq2uLP0n_W5nfXkyuDA4p4GyAHfZpozG0rN4LChctF5lLY5zYzQTpYgNCULnXYry8yl6ao6lU9gmIJXeQupcGUp1xdjebE7g4luPNspNg25bB_5fv9V6ehxAulzjqzI_JgzllSNHSULXMaU2d0ANi8AKBUJCL6TmimmByNNcmpg1r5z_siLyhkeeLXbWP4hpqSQBr6QPVUmXDpd89X-AL43vL-0enEzm4tN6c9qgOXoeudHPCiwcKWcxExmZW81bOFY5crATkHB3WmS8wm9RDTo4HusiafuGKQKa3JIgrWGewHUpHGsyEmSe3Igku_h1VFqn7Gf2nFZo5X7S6PfGp570ZDwtP7oEKu26wq0IIsrhCYRzlXKUiUlmHfTM1IlbwQuVTLHEvTcMsYbx_4Ma28vzkeGfuDHcNDIf5Dd4H9OP78X-BVPgWtrNEvAmVclWLyB8l1KIk8hQ-iH1Xy6mclRk9bmb9z0LqAq1tqdpBdkHsqqI3joUpHUwwRDF5k_lP6V9E5rHcb8P0bYOqgOL9h1hr3HvBBbSDuUpKV27Fdt8wwknvbQzii-nKH8plpOMizGxy9GhvXUwrtOLi1ouCldtjbxNhKiVdtovqNXMWKU8lv_Ij1qPGbNxdgaUhfRrWaTj4-hwmu16ZbTPf8tXppispiJmtAtO8obLI2-DBPBzkwBkYTDM2Y7kwFnBkVcGnyzT-TkMzHcnPZeTS3sHf1nlMqVc7piCBUsig_DswzODlUcf-DxkixWR6ej0WG9yvXTud15Kgdd-PZORBy5GhMyFkHxDElVSNyzhI9eL100EDMQ8FLEoVtM9esqhECTlN09EC24HxYA_NYCD_o29qag-49UO2Onyl_8cG-QnELval6IHuXD8q1CN_s-FJ1rbLMg7FNh4XkYFcYMbdDwBO9BQ"
+        }
+      }
+    },
+    {
+      "together": {
+        "book_with": "Jettzy",
+        "airline_logos": [
+          "https://www.gstatic.com/flights/partner_logos/70px/JETTZY.png"
+        ],
+        "marketed_as": [
+          "TR 804",
+          "TR 805"
+        ],
+        "price": 630,
+        "baggage_prices": [
+          "1 free carry-on"
+        ],
+        "booking_request": {
+          "url": "https://www.google.com/travel/clk/f",
+          "post_data": "u=ABtZKS4ltqLSRPdlkIjr4oEatKfIuHKO6uSBiGuOi-58hCHP5MOJhECbJBY0o1kZEiDOGW8zncRsESxP7k2LoisV3riWKkO0rM2TaYVPNdaX6xFioj7PSlPkmI-c1jOlPOePmDyCIY-i-6pIE64Lab968vUYX03IjuVsPDZ7AM4Mz7t1YmgWLo_RXixg_oOTCoBmw0zwa4LilW7pIIP2ldRUcczU8uMZHiqu6qTRQ4mJDBeDVCVYt1kZOucS1wOuKsK9svT89DWXuOeEn19JRlxJSVKBah0aXTc9J-VQKeEVZyfZqElPWfhCVb9uRAHpUWNAQ6ZeZbYOHbBv8OA5w0UQzDuNYTJAjoP9nKlJP_IJ-iNaZIYjYnwlRiQNsZC0kI143dBCr19JP5N3X88SEl79-eDwguE84h5A7XaygDrm3V-NSTE8sVA8-EV6zKOeRrpGHiuRt2ORpRhu2GPApUsSLCvIsd0ikVeXYGOnb_plZsduxSfCLVkPB1nRdWZJfMqS0ozCS8pZYW85rTO6tgnQe2T6juJP3TTdE0_F2_ynsSIRiGiCwWEuU6FIThKJwE8q_oJY1qlCpEuKXtCxPKmnkATVwEBrtZMoYF3eBle2eqZPTEWkCdcZu1Dthvz1DgvsEY7VyUV0LDkHYqUCGxAvR8lrTmS7rt7T6_aLW_F2i1kG6ebmTv_fs5pojiUB8Pb_cdsLd1w27bh6UfxuAuqroaPN-GdNFK5AN1rEBNTNkNcdyGhzmddxZVOnlfQdVEyqk5e5eYY-ybOKuqCo6z9fFW5yl486GUBcwHFv92hZ3qq_HVeYWaeitpFfvJMYgqcsDUpFzVtcO6H1mv9i-3bpv1DKKbNjs9fzRkA3BpOS0K6ptaMm974fQjlKlDt3FmBdyO5pluAiFz6k3FTMR5oE-fjDlQ8tJ_CRXDXpCXRdYutZrn0FkDMyZr8gQXCOWqaj-3SPYFljxx7miMGRGcSsmGJBlUQTmzDOIOyE5m1ktfcCKYzfBQeBtRb2HZUQ8MGhsp41JKAeyTbPsOKtJ0bKTnHVcn5b5dleFrOfYzqKzAev0wJtD30bF_QHGIi2NaE0ReuKK5E0c1uSrgpkIm33NEPC9fyVbDzAylh018uRyC6Ts6Js6AyN_uu0Lj47734G3w-kc6TEC2lf3xskcPdIQNWxIAA4Xn0DKLlOIziptuAg-33YCiFJwJt4Er6j2W0sV07kKCoWMEYrImEy40bAvyuenJfyCDgbds5w46jP-tzlJkCPt3CHQ_aaZEBTsM8LwwCQHFfHn8mn2B7H32dWnnw01bV4vI7QfuiVqfbx5EJCTE-SH7GnkUyb8BPrCv22mhk570ynXaZxIrdyHo0dkV4lrc1VKkGEONdoRpVAndtazxi7xwiRN-OuMhMwS7VKcsAhIGNJWm_mh1k8LRhc5tdZLjMumx9en_m4XfxMS0W6yjbCWMgz-dwQmISDgbMTpGKFck6huTJ624Liz5WKrAMOpIgBopYyP9wXH5nwk9FGkSZ0fMXMKcYJjOOaceURRzXUo6e4WmifsSfaf-n703dBlb11LoVxxjnwX-jLyCEGY0-qFheV2kZJUUkYC4vIhJnGPW3c7ScPpZyb9X2skIJbstjJW4iZwVdkNhuWm916UVAlx6Vmrq5PB-L1zi_mBpHm-hvqHtZjroN0Wxk6QnF79nqH9WmeEmc_y7vDfTAA_nByb6t_9169A-G5bDkotZCKmrUNOcTZcaZezq252_3xuXSIAfQlTjwhNydewKkgv6sQwrTDKyxdFkDnrK8vVB9PUuKs4bxTnja9RglS_1TQS5g6X8X-Cj-kAkV3TASRNq5WotpvFEOt9SieIUxbXyQXMc8Nv96LtZhYm7938QbZ6iOErAcflQF1weTimcBYzbQrBYJPdpzP2syiA7u0od_bLP4l8UD-YN0lDFh_lYkIc6kjQVlcKcnU9vXjQcI9i2b89BW5mKQfXoTKZoiPP7y4AXJP_RI7dDwiuaaLVuMLwJA0BETRoTGgEp9WWy0I965dIOABf_hMwHRevPGNpAhi6mjVeiEeo4MEkMDf7e7wfBHkDNvA9bY52itQMGOlDvrBCe-gkxNN6XIFNsHu-2BBp05ajZyOVII06tkQrA_d7kJtWwE-mbtmAuaq9vSX5TSRmHdIOFIQlS0VeH5Figxj7t-1H_N4oxGKpoXT2gYiALEBI9WgBF-kG5h0p7FnoCfpc1D4KtRmXUEgrfodCFcEdVEKbKsNoRDDcfPucV1sa5zwYjocf9IyZ0T6vJ8x_0wsuYk6-7g9d8QdLKHrj_Svv8jfCuv6u2S1_1it2RutLXW3siYTyThY0j2ZeeSsjdted6OXk-iYlolBq9gQTr3-f6U7zB4F8etNnwmPuWhiMEsHhDa9pwq0CbNU91ir_nEm12q1nxMGaDcrHk2fAH811r6KXAnVAAhmxzEvIJrWMpFAAxhVpP1xxSWkgd5bqzJRi89XhNmlbiTrDXnwgoPto4nX4E9_9t0hBGPxqHW1PffaPWDZTjc9gPdjlUAdbY5y8BALSqxeFTN7CT3pSimfqgQC2FKeR3rLgbpuWKiWUx0rp-vJAl5vSDOOYGF3XTR5ArxjP6ZtLNl-0uBdOdkWXKlfy16YbvLPde6XnJcsi5z8oZ7tkCaGzDBSPPLVl0KFPbes26-DtCxfnm_a7S5VpNxJBS52DLYCTqlC7CiPKyezcbEycqxKoD4"
+        }
+      }
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 509,
+    "price_level": "low",
+    "typical_price_range": [
+      910,
+      2500
+    ],
+    "price_history": [
+      [
+        1791648000,
+        628
+      ],
+      [
+        1791734400,
+        656
+      ],
+      [
+        1791820800,
+        656
+      ],
+      [
+        1791907200,
+        641
+      ],
+      [
+        1791993600,
+        657
+      ],
+      [
+        1792080000,
+        656
+      ],
+      [
+        1792166400,
+        657
+      ],
+      [
+        1792252800,
+        657
+      ],
+      [
+        1792339200,
+        617
+      ],
+      [
+        1792425600,
+        602
+      ],
+      [
+        1792512000,
+        617
+      ],
+      [
+        1792598400,
+        617
+      ],
+      [
+        1792684800,
+        619
+      ],
+      [
+        1792771200,
+        604
+      ],
+      [
+        1792857600,
+        619
+      ],
+      [
+        1792944000,
+        565
+      ],
+      [
+        1793030400,
+        564
+      ],
+      [
+        1793116800,
+        522
+      ],
+      [
+        1793203200,
+        522
+      ],
+      [
+        1793289600,
+        537
+      ],
+      [
+        1793376000,
+        537
+      ],
+      [
+        1793462400,
+        537
+      ],
+      [
+        1793548800,
+        537
+      ],
+      [
+        1793635200,
+        537
+      ],
+      [
+        1793721600,
+        536
+      ],
+      [
+        1793808000,
+        535
+      ],
+      [
+        1793894400,
+        537
+      ],
+      [
+        1793980800,
+        536
+      ],
+      [
+        1794067200,
+        536
+      ],
+      [
+        1794153600,
+        536
+      ],
+      [
+        1794240000,
+        536
+      ],
+      [
+        1794326400,
+        485
+      ],
+      [
+        1794412800,
+        501
+      ],
+      [
+        1794499200,
+        501
+      ],
+      [
+        1794585600,
+        529
+      ],
+      [
+        1794672000,
+        562
+      ],
+      [
+        1794758400,
+        562
+      ],
+      [
+        1794844800,
+        497
+      ],
+      [
+        1794931200,
+        511
+      ],
+      [
+        1795017600,
+        510
+      ],
+      [
+        1795104000,
+        536
+      ],
+      [
+        1795190400,
+        537
+      ],
+      [
+        1795276800,
+        538
+      ],
+      [
+        1795363200,
+        537
+      ],
+      [
+        1795449600,
+        537
+      ],
+      [
+        1795536000,
+        512
+      ],
+      [
+        1795622400,
+        512
+      ],
+      [
+        1795708800,
+        511
+      ],
+      [
+        1795795200,
+        511
+      ],
+      [
+        1795881600,
+        511
+      ],
+      [
+        1795968000,
+        511
+      ],
+      [
+        1796054400,
+        511
+      ],
+      [
+        1796140800,
+        510
+      ],
+      [
+        1796227200,
+        510
+      ],
+      [
+        1796313600,
+        510
+      ],
+      [
+        1796400000,
+        510
+      ],
+      [
+        1796486400,
+        510
+      ],
+      [
+        1796572800,
+        510
+      ],
+      [
+        1796659200,
+        510
+      ],
+      [
+        1796745600,
+        509
+      ],
+      [
+        1796832000,
+        509
+      ]
+    ]
+  }
+}

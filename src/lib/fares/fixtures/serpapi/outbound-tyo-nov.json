@@ -1,0 +1,29 @@
+{
+  "search_metadata": {
+    "id": "6b1a65604a99b7f524ab9511",
+    "status": "Success",
+    "markdown_endpoint": "https://serpapi.com/searches/biEz4v6rfvFIIJO5Vo0ufV2Qj3Y5OQOvqQ5elpR9_yU/6b1a65604a99b7f524ab9511.md",
+    "created_at": "2026-12-10 08:40:00 UTC",
+    "processed_at": "2026-12-10 08:40:00 UTC",
+    "prettify_html_file": "https://serpapi.com/searches/biEz4v6rfvFIIJO5Vo0ufV2Qj3Y5OQOvqQ5elpR9_yU/6b1a65604a99b7f524ab9511.prettify",
+    "total_time_taken": 10.36
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "sg",
+    "type": "1",
+    "departure_id": "SIN",
+    "arrival_id": "HND,NRT",
+    "outbound_date": "2027-11-19",
+    "return_date": "2027-11-25",
+    "travel_class": 1,
+    "adults": 1,
+    "stops": 2,
+    "currency": "SGD"
+  },
+  "search_information": {
+    "flights_results_state": "Fully empty"
+  },
+  "error": "Google Flights hasn't returned any results for this query."
+}
