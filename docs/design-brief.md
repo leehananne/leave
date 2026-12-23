@@ -71,6 +71,16 @@ Mobile window cards use the same order: dates → key stats → signal and arche
 | 640–1024 px | Two columns: trip list + detail; table with horizontal scroll if needed |
 | > 1024 px | Trip list · detail with full 3-column table · chat as side panel |
 
+## Typing on a phone (D-024)
+When the keyboard opens, nothing zooms or moves sideways, and the page doesn't shift. Only what sits at the bottom moves, and only up.
+- **Text in a field is at least 16px.** iOS zooms the page into anything smaller. Never turn off pinch zoom to avoid this.
+- **One-screen pages stay put.** The header keeps its place, the page shrinks to the part above the keyboard, and the middle scrolls if it has to.
+- **Sheets sit on the keyboard.** Their title and main button stay in view.
+- **Fields near the bottom** (the chat box) rest just above the keyboard. The last message stays just above the field.
+- **Closing the keyboard** puts everything back.
+
+Pages that scroll, such as Settings, scroll to the field as Safari normally does. A new screen gets all this by using `lv-fit` or `Sheet`, and `sdw-input` or `sdw-select` for fields. Check it in Safari on an iPhone or the iOS simulator, using a production build: a narrow desktop window has no keyboard.
+
 ## Tokens
 Defined in the design system: neutral ramp (canvas / surface / sunken / inverse), one accent (terracotta), semantic pairs (good = teal, typical, high = orange-red, stale, error, info), six sticker hues, heat ramp (single-hue, colour-blind safe), breakdown palette, type scale with tabular numerals, 4px spacing, generous radii (cards 24px, pills), flat elevation (shadow only on floating layers), glass, minimal motion.
 
