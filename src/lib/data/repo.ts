@@ -1,10 +1,10 @@
 import { SG_HOLIDAYS, hueFor, type Hue } from "@/lib/domain";
-import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, INTAKE_TRIP, TRIP_CHAT } from "./fixtures";
+import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, INTAKE_TRIP } from "./fixtures";
 import type { Activity, Trip } from "./types";
 
 /**
  * Sample data. Saved trips come from the trips store (lib/trips-store.tsx); these seed fixtures back sample-data mode,
- * the Settings ranking preview, and the Updates feed until the fare job writes real updates.
+ * the Settings ranking preview, and that mode's Updates and past trips.
  */
 export function getSampleTrip(id: string, now = new Date()): Trip | undefined {
   return buildTrips(now).find((t) => t.id === id);
@@ -14,7 +14,6 @@ export const getUpdates = buildUpdates;
 export const getPastTrips = () => PAST_TRIPS;
 export const getIntakeChat = () => INTAKE_CHAT;
 export const getIntakeTrip = () => INTAKE_TRIP;
-export const getTripChat = (id: string) => TRIP_CHAT[id] ?? [];
 
 export function tripHue(t: Pick<Trip, "hue" | "countryCode">): Hue {
   return t.hue ?? hueFor(t.countryCode);

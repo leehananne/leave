@@ -4,6 +4,7 @@ import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
 import { ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { DestinationStamp } from "./identity";
+import { Chip } from "@/components/ui";
 import { BookingSignal, KeyStats, StaleChip } from "./data";
 
 export function lengthLabel(t: Pick<Trip, "lengths">): string {
@@ -34,9 +35,16 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 }
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
-  if (!best) return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. No windows yet.`;
-  const tail = stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
+  if (!best) return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No windows yet.`;
+  const tail = t.status === "paused" ? "Paused." : stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
   return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
+}
+
+/** The one chip a card has room for: paused, then old prices, then whether to book. */
+function TripState({ trip, best, stale }: { trip: Trip; best?: RankedWindow; stale?: string }) {
+  if (trip.status === "paused") return <Chip icon="circle-pause">Paused</Chip>;
+  if (stale) return <StaleChip label={stale} />;
+  return best ? <BookingSignal signal={best.signal} /> : null;
 }
 
 /** Hero trip card on Home: the trip with a good price or the next one up (TripCard README, expanded). */
@@ -53,7 +61,7 @@ export function TripCardExpanded({ trip, best, stale, change }: { trip: Trip; be
           </p>
           <h3 className="sdw-trip__title">{trip.name}</h3>
           <div className="sdw-row" style={{ marginTop: 10 }}>
-            {stale ? <StaleChip label={stale} /> : best && <BookingSignal signal={best.signal} />}
+            <TripState trip={trip} best={best} stale={stale} />
           </div>
           {change != null && change !== 0 && (
             <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>
@@ -88,7 +96,7 @@ export function TripCardCompact({ trip, best, stale }: { trip: Trip; best?: Rank
           {ACTIVITY_LABEL[trip.activity]} · {best ? fmtRange(best.depart, best.ret) : trip.noFaresReason ? "No allowed flights" : rangeLabel(trip)}
         </div>
       </div>
-      {stale ? <StaleChip label={stale} /> : best && <BookingSignal signal={best.signal} />}
+      <TripState trip={trip} best={best} stale={stale} />
       {best && <div style={{ width: "100%" }}><KeyStats w={best} subs={false} size={20} people={peopleOn(trip)} /></div>}
     </Link>
   );
