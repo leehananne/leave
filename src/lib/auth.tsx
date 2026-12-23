@@ -61,7 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendCode = useCallback(async (email: string) => {
     // shouldCreateUser: false — invite-only, so an unknown email gets an error instead of a new account.
-    const { error } = await supabaseBrowser().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    // The link comes back to the address it was asked from, if Supabase's redirect list allows it (previews, localhost).
+    const { error } = await supabaseBrowser().auth.signInWithOtp({
+      email, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/confirm` },
+    });
     return error ? classify(error) : null;
   }, []);
 

@@ -30,8 +30,11 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (!signedIn && !isPublicPath(path) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();
-    to.pathname = "/welcome";
-    to.search = "";
+    // Supabase falls back to the Site URL when a link's own address isn't on its allow list, so a sign-in link
+    // can land on any page. Hand it over instead of dropping it.
+    const fromLink = to.searchParams.has("code") || to.searchParams.has("error_code");
+    to.pathname = fromLink ? "/auth/confirm" : "/welcome";
+    if (!fromLink) to.search = "";
     const redirect = NextResponse.redirect(to);
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
