@@ -6,15 +6,25 @@ import { Banner, Button } from "@/components/ui";
 
 const MESSAGES: Record<SignInError, string> = {
   "not-invited": "Leave is invite-only, and that email isn't on the list.",
-  "rate-limited": "Too many codes asked for. Wait a minute, then try again.",
+  "rate-limited": "Too many emails asked for. Wait a minute, then try again.",
   "bad-code": "That code didn't work. Check it, or send a new one.",
   network: "Couldn't reach the server. Check your connection.",
   other: "Something went wrong. Try again.",
 };
 const RESEND_AFTER_S = 60;
 
-/** Sign in with a 6-digit code sent by email (Supabase email OTP). Invite-only: no new accounts are made here. */
-export function SignIn({ linkExpired }: { linkExpired?: boolean }) {
+/** Why a sign-in link didn't work: used or too old, or opened in a browser that didn't ask for it. */
+export type LinkProblem = "expired" | "browser";
+const LINK_MESSAGES: Record<LinkProblem, string> = {
+  expired: "That sign-in link has expired or was already used. Ask for a new one.",
+  browser: "Open the link in the same browser you asked for it from. Ask for a new one here.",
+};
+
+/**
+ * Sign in by email (Supabase): the link in it, or its code. Supabase's own email has only the link; the code needs
+ * our template (D-019). Invite-only: no new accounts are made here.
+ */
+export function SignIn({ linkProblem }: { linkProblem?: LinkProblem }) {
   const { sendCode, verifyCode } = useAuth();
   const [stage, setStage] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -55,8 +65,8 @@ export function SignIn({ linkExpired }: { linkExpired?: boolean }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
-      {linkExpired && !error && stage === "email" && (
-        <Banner kind="stale" icon="clock">That sign-in link has expired or was already used. Ask for a new code.</Banner>
+      {linkProblem && !error && stage === "email" && (
+        <Banner kind="stale" icon="clock">{LINK_MESSAGES[linkProblem]}</Banner>
       )}
       {error && <Banner kind="error" icon="info">{MESSAGES[error]}</Banner>}
 
@@ -68,17 +78,17 @@ export function SignIn({ linkExpired }: { linkExpired?: boolean }) {
               value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
           </label>
           <Button type="submit" variant="primary" size="lg" block icon="mail" disabled={busy || !email.includes("@")}>
-            {busy ? "Sending…" : "Email me a code"}
+            {busy ? "Sending…" : "Email me a sign-in link"}
           </Button>
         </form>
       ) : (
         <form onSubmit={verify} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <p style={{ margin: 0, font: "400 15px/22px var(--font-sans)" }}>
-            We sent a code to <strong>{email}</strong>. If it isn&apos;t there in a minute, check spam.
+            Check <strong>{email}</strong> and open the link in this browser. If it isn&apos;t there in a minute, check spam.
           </p>
           <label className="sdw-field">
-            <span className="sdw-field__label">Code</span>
-            <input className="sdw-input lv-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={10} required autoFocus
+            <span className="sdw-field__label">Or type the code, if the email has one</span>
+            <input className="sdw-input lv-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={10} required
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-invalid={error === "bad-code" || undefined} />
           </label>
           <Button type="submit" variant="primary" size="lg" block disabled={busy || code.length < 6}>
@@ -87,7 +97,7 @@ export function SignIn({ linkExpired }: { linkExpired?: boolean }) {
           <div className="sdw-row" style={{ justifyContent: "space-between", gap: 8 }}>
             <Button type="button" variant="ghost" size="sm" onClick={() => { setStage("email"); setError(null); }}>Use another email</Button>
             <Button type="button" variant="ghost" size="sm" disabled={busy || wait > 0} onClick={() => send()}>
-              {wait > 0 ? `Send again in ${wait} s` : "Send a new code"}
+              {wait > 0 ? `Send again in ${wait} s` : "Send a new link"}
             </Button>
           </div>
         </form>

@@ -192,7 +192,7 @@ export function buildUpdates(now: Date): Update[] {
   ];
 }
 
-/** Example intake transcript (requirements.md "Chat flow"). Replaced by the Claude tool-use route. */
+/** Example intake transcript (requirements.md "Chat flow"). Shown in sample-data mode only. */
 export const INTAKE_CHAT: ChatMessage[] = [
   { role: "me", text: "Somewhere in Japan for the autumn leaves, about a week" },
   { role: "claude", text: "Foliage in Japan, 5–8 days. Peak is usually mid-Nov to early Dec. Which airports?", quickReplies: ["Tokyo", "Osaka", "Both"] },

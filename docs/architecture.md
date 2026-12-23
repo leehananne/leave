@@ -3,8 +3,8 @@
 ## 1. Pipeline
 
 ```
-Chat (Claude API, tool use)
-   │ create/update trip
+Chat (Claude API, structured output)
+   │ trip draft, saved once confirmed
    ▼
 Trip store ──► Window generator ◄── SG holidays (data.gov.sg)
                      │ windows + leave days
@@ -30,7 +30,7 @@ Principles:
 | Frontend | Next.js (App Router) + TypeScript, installable PWA | Known stack; server routes for the chat and API keys |
 | Data | Supabase Postgres + Row Level Security | Known stack; single user, but RLS keeps keys and data safe |
 | Scheduling | Vercel Cron → Next.js route (D-017) | One runtime with the app; Supabase pg_cron was the alternative |
-| LLM | Claude API with tool use | Intake chat, season-table drafting, ranking explanations |
+| LLM | Claude API with structured output (D-018) | Intake chat, season-table drafting, ranking explanations |
 | Fare data | SerpApi Google Flights (Calendar + Flights engines); Duffel (P1 confirmation) | See §3 |
 | Holidays | data.gov.sg MOM public holiday datasets | Official source |
 | Hosting | Vercel | Free tier is enough for one user |
@@ -110,7 +110,7 @@ Example: 3 active trips × 1 destination × (2 + 10) ≈ 36 calls/day ≈ 1,100/
 
 ## 7. Security and ops
 - API keys only server-side (route handlers / Edge Functions); never in the client.
-- Invite-only sign-in with a 6-digit email code (Supabase email OTP), session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
+- Invite-only sign-in by email (Supabase): the link in the email, or a 6-digit code once custom SMTP allows our template (D-019); session in cookies refreshed by `src/proxy.ts` (D-014); RLS on all tables.
 - Log every external call with cost tags to monitor quota.
 - Raw source payloads kept in `raw jsonb` for 30 days for debugging, then pruned.
 

@@ -30,7 +30,10 @@ export interface TripRow {
 export const TRIP_COLUMNS =
   "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, created_at";
 
-/** What the form writes. Owner comes from the session (column default auth.uid()), never from the client. */
+/**
+ * What the form and the chat write. Owner comes from the session (column default auth.uid()), never from the client.
+ * Cabin and leave cap are left out unless the draft sets them, so editing a trip in the form keeps the ones it has.
+ */
 export function toRow(d: TripDraft, s: { origin: string; maxStops: number }) {
   return {
     name: d.name,
@@ -43,7 +46,9 @@ export function toRow(d: TripDraft, s: { origin: string; maxStops: number }) {
     latest: d.latest,
     months: d.months,
     activity: d.activity,
-    max_stops: s.maxStops,
+    max_stops: d.maxStops ?? s.maxStops,
+    ...(d.cabin && { cabin: d.cabin }),
+    ...(d.maxLeave != null && { max_leave: d.maxLeave }),
   };
 }
 

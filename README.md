@@ -58,16 +58,16 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 
 1. **Authentication → Sign In / Providers:** Email on; turn **off** "Allow new users to sign up". The app never creates accounts either.
 2. **Authentication → Users → Add user → Create new user:** your email, tick **Auto Confirm User**. Repeat for anyone else.
-3. **Authentication → URL Configuration:** Site URL = the production address (e.g. `https://leave-….vercel.app`). Redirect URLs: the same, plus `https://*-<team-slug>.vercel.app/**` for previews.
-4. **Authentication → Emails → Magic Link** template, so the email carries the code (and a same-device link):
+3. **Authentication → URL Configuration:** Site URL = the production address (e.g. `https://leave-….vercel.app`). Redirect URLs: the production address with `/**` after it, `https://*-<team-slug>.vercel.app/**` for previews and `http://localhost:3000/**` for local work. A link asked for from an address that isn't listed opens production instead.
+4. **Signing in:** Supabase's own email has a link and no code. Open it in the browser you asked for it from (D-019).
+5. **Before inviting anyone:** add custom SMTP (Authentication → Emails → SMTP). Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. New Free-plan projects can't edit the email templates without it.
+6. **With SMTP on, Authentication → Emails → Magic Link** template, so the email carries a code that works on any device:
 
 ```html
 <h2>Your Leave code</h2>
 <p style="font-size:28px;letter-spacing:4px"><strong>{{ .Token }}</strong></p>
 <p>Or <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">sign in on this device</a>.</p>
 ```
-
-5. Supabase's built-in email only delivers to addresses on your Supabase organisation's team, and only a few an hour. Sign in with your Supabase account's email, or add custom SMTP (Authentication → Emails → SMTP) before inviting anyone else.
 
 Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0006 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
 
@@ -82,13 +82,13 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. Destinations from a built-in list (`src/lib/data/places.ts`), "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
+| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. The form takes destinations from a built-in list (`src/lib/data/places.ts`), the chat takes anywhere; "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
 | Fares | Fare refresh job (D-017): screen with the SerpApi calendar, price the top 3, keep the best itinerary per window, save snapshots and rankings. Runs when a trip is saved or its search changes, on "Check prices", and daily via Vercel Cron for trips that are due (weekly; every 3 days in the 6 weeks before departure). Stops before a run that would exceed the month's SerpApi searches. Sample trips keep their sample prices |
 | Supabase schema | `supabase/migrations/0001`–`0006` (apply with `npm run db:push`, or the SQL Editor files) |
-| Sign-in | Done (D-014): 6-digit email code, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
+| Sign-in | Done (D-014, D-019): link by email (a code too, once custom SMTP is on), invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
-| Chat intake (Claude tool use) | UI built; replies are a stub until the route exists |
+| Chat intake (Claude) | Add trip in chat works (D-018): `/api/chat` returns a reply and a checked draft, saved when confirmed. Needs `ANTHROPIC_API_KEY` and sign-in; otherwise it says it isn't connected. The chat panel on a saved trip is still a stub |
 | Persisted writes | Save, edit and delete trip: done. Booked, pause and alerts: not yet; those buttons say so in a toast |
 
 ## Structure
@@ -99,13 +99,15 @@ design-system/                Leave design system v1: README, tokens.json, compo
 public/doodles/               Doodle Icons (CC0) + original travel doodles, drawn as CSS masks
 supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
 scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
+scripts/airports.mjs          Rebuilds the airport list the chat checks codes against (src/lib/data/airports.json)
 scripts/sql-editor.mjs        Bundles them into one file for Supabase's SQL Editor (supabase/sql-editor/)
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
                               (only the Google Fonts @import is removed; next/font loads the fonts)
   proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
-  app/auth/confirm/route.ts   The sign-in email's same-device link
+  app/auth/confirm/route.ts   Where the sign-in email's link lands
   app/api/trips/[id]/refresh  POST: start a fare refresh for one of your trips (returns the run id at once)
+  app/api/chat                POST: one turn of the add-trip chat (reply, trip so far, draft); stores nothing
   app/api/cron/refresh        GET: Vercel Cron, daily 03:17 SGT (vercel.json); refreshes trips that are due
   lib/
     domain/                   Pure, deterministic rules. No React, no I/O.
@@ -126,6 +128,7 @@ src/
     fares/serpapi.ts          SerpApi adapter: queries, parsers, operating carrier, Account API
     fares/refresh.ts          The refresh pipeline, pure: plan → screen → choose → price → rank; isDue()
     fares/refresh-db.ts       The job's database side (secret key): runs, windows, snapshots, rankings
+    intake/intake.ts          The add-trip chat, pure: prompt, schema, trip checks → draft; claude.ts makes the call
     trips-store.tsx           Trips context: rows + latest prices (trip_fares); save starts a refresh
     fare-run.ts               useFareRun(): follows a run in fare_refreshes for the finding screen
     settings-store.tsx        Settings context: Supabase when signed in, localStorage in sample mode; useRanking()
@@ -177,8 +180,8 @@ src/
 
 ## Next steps
 
-1. ~~Data spike~~ done (`docs/spike-serpapi.md`); next: the refresh job that screens, prices the top 3 and stores snapshots.
-2. Save trips to Supabase once the fare pipeline can price them.
-3. `/api/chat` route with Claude tool use (`create_trip`, `update_trip`, `list_trips`, `explain_ranking`, `set_setting`).
+1. ~~Data spike, fare refresh job~~ done (`docs/spike-serpapi.md`, D-017).
+2. ~~Save trips to Supabase~~ done (D-016).
+3. ~~Add a trip in chat~~ done (D-018); next: travellers (who is going, by age group) and the chat on a saved trip (what-ifs, explain the ranking, change the trip). Both are in `docs/requirements.md`.
 4. Scheduled jobs: `refresh_holidays`, `screen_fares`, `price_shortlist`, `rank`.
 5. PWA icons and offline caching (R10).

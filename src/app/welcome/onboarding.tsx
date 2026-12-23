@@ -9,14 +9,14 @@ import { Banner, Button, Doodle, Icon, Switch } from "@/components/ui";
 import { OnboardingLeave } from "@/components/leave/balance";
 import { SaturdayPolicyField } from "@/components/leave/days-off";
 import { DestinationStamp } from "@/components/leave/identity";
-import { SignIn } from "@/components/leave/sign-in";
+import { SignIn, type LinkProblem } from "@/components/leave/sign-in";
 import { LAST } from "./steps";
 
 /** The ten carriers shown first; the rest of the allowlist lives under Settings. */
 const PICKS = ["CX", "TR", "TK", "BR", "CI", "KE", "OZ", "SQ", "NH", "JL"];
 
 /** Screen 5 · First-run setup: welcome (and sign-in), your leave, how leave counts, airlines you'll fly. */
-export function Onboarding({ initialStep, linkExpired }: { initialStep: number; linkExpired?: boolean }) {
+export function Onboarding({ initialStep, linkProblem }: { initialStep: number; linkProblem?: LinkProblem }) {
   const router = useRouter();
   const { auth } = useAuth();
   const { settings: s, update, status, onboarded, finishOnboarding, retry } = useSettings();
@@ -127,7 +127,7 @@ export function Onboarding({ initialStep, linkExpired }: { initialStep: number; 
 
       <div className="lv-onb-foot">
         <div className="lv-dots" aria-hidden="true">{Array.from({ length: LAST + 1 }, (_, i) => <span key={i} data-on={i === step} />)}</div>
-        {step === 0 && auth.status === "out" && <SignIn linkExpired={linkExpired} />}
+        {step === 0 && auth.status === "out" && <SignIn linkProblem={linkProblem} />}
         {step === 0 && (auth.status === "loading" || (auth.status === "in" && status === "loading")) && <p className="caption sdw-muted" style={{ margin: 0 }}>Signing you in…</p>}
         {step === 0 && auth.status === "in" && status === "error" && (
           <Banner kind="error" icon="cloud-off" title="Couldn't load your settings" action={<Button variant="secondary" size="sm" onClick={retry}>Try again</Button>}>
