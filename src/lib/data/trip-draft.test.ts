@@ -122,7 +122,7 @@ describe("trip rows", () => {
     const row: TripRow = {
       ...toRow(r.draft, { origin: "SIN", maxStops: 1 }),
       id: "t1", hue: null, cabin: "economy", max_leave: "4.5", status: "paused", country_code: "JP",
-      fetched_at: null, refresh_error: null, no_fares_reason: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
+      fetched_at: null, refresh_error: null, no_fares_reason: null, airline_ideas: null, widened_stops: null, created_at: "2026-12-16T00:00:00Z", local_name: "日本",
       people: ["mum", "kai"], adults: 2, children: 1, infants_seat: 0, infants_lap: 0, school_holidays: true, mild_months: false,
       length_days: [8, 5, 6, 7],
     };

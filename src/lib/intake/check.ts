@@ -1,6 +1,7 @@
 import {
   AGE_GROUP, defaultPreferences, letterPicture, monthShort, nextHue, toDate, toISO, type ISODate, type Person,
 } from "@/lib/domain";
+import { searchPoints } from "@/lib/data/metros";
 import { PLACES } from "@/lib/data/places";
 import { draftTrip, type TripDraft } from "@/lib/data/trip-draft";
 import type { PersonInput } from "@/lib/supabase/people-db";
@@ -12,7 +13,10 @@ import type { TripSoFar } from "./intake";
  * the 4,000-code list.
  */
 
-/** Airports per trip at most: each one is a calendar search on every refresh (docs/spike-serpapi.md). */
+/**
+ * Airports per trip at most: each one is a calendar search on every refresh (docs/spike-serpapi.md). All the airports
+ * of one big city count as one (metros.ts).
+ */
 export const MAX_AIRPORTS = 4;
 
 export interface IntakeContext {
@@ -84,7 +88,7 @@ export function checkTrip(t: TripSoFar, ctx: IntakeContext, countryOf: CountryOf
     if (a.code === ctx.homeAirport) return bad(`${a.code} is where you leave from. Where would you like to go?`);
     if (countryCode && country !== countryCode) return bad(`${a.code} is in ${countryName(country)}, not ${countryName(countryCode)}. A trip's airports must all be in one country.`);
   }
-  if (airports.length > MAX_AIRPORTS) return bad(`I can compare up to ${MAX_AIRPORTS} airports in one trip. Which ones matter most?`);
+  if (searchPoints(airports.map((a) => a.code)).length > MAX_AIRPORTS) return bad(`I can compare up to ${MAX_AIRPORTS} airports in one trip. Which ones matter most?`);
 
   if (!name || !countryCode) return missing("place");
   if (!t.activity) return missing("activity");

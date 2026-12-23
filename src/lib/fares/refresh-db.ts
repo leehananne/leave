@@ -85,7 +85,7 @@ export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip
   try {
     const plan = planRefresh(trip, deps.today);
     await run({ windows: plan.windows.length });
-    const refused = plan.maxSearches > 0 ? await deps.allowance?.(plan.maxSearches) : null;
+    const refused = plan.maxSearches > 0 && settings.allowlist.length ? await deps.allowance?.(plan.maxSearches) : null;
     if (refused) throw new Refused(refused);
 
     const out = await runRefresh(trip, settings, deps.source, deps.today, {
@@ -104,6 +104,8 @@ export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip
       fetched_at: new Date().toISOString(),
       refresh_error: null,
       no_fares_reason: out.noFaresReason ?? null,
+      airline_ideas: out.airlineIdeas ?? null,
+      widened_stops: out.widenedStops ?? null,
     }).eq("id", trip.id).then(check);
     await run({
       status: "done", stage: "done", finished_at: new Date().toISOString(),

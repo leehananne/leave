@@ -15,9 +15,10 @@ export const maxDuration = 60;
 const REUSE_MS = 10 * 60_000;
 
 /**
- * POST /api/trips/{id}/refresh  { reason?: "saved" | "manual" }
+ * POST /api/trips/{id}/refresh  { reason?: "saved" | "manual", fresh?: boolean }
  * Starts a fare refresh for one of the signed-in person's trips and answers at once with the run's id; the run
- * continues in the background and the finding screen follows it in `fare_refreshes`.
+ * continues in the background and the finding screen follows it in `fare_refreshes`. `fresh` skips a recent run with
+ * the same dates and places: the person's airlines changed, which the search key doesn't cover.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -39,14 +40,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { trip } = loaded;
   if (trip.status !== "watching") return NextResponse.json({ error: "not_watching" }, { status: 409 });
 
-  const body = (await req.json().catch(() => ({}))) as { reason?: string };
+  const body = (await req.json().catch(() => ({}))) as { reason?: string; fresh?: boolean };
   const reason: RefreshReason = body.reason === "saved" ? "saved" : "manual";
 
-  const recent = await admin.from("fare_refreshes").select("id")
+  const recent = body.fresh ? null : await admin.from("fare_refreshes").select("id")
     .eq("trip_id", id).eq("status", "done").eq("search_key", searchKey(trip))
     .gt("finished_at", new Date(Date.now() - REUSE_MS).toISOString())
     .order("finished_at", { ascending: false }).limit(1).maybeSingle<{ id: string }>();
-  if (recent.data) return NextResponse.json({ id: recent.data.id, started: false });
+  if (recent?.data) return NextResponse.json({ id: recent.data.id, started: false });
 
   const settings = (await fetchSettings(sb))?.settings ?? DEFAULT_SETTINGS;
   const people = await fetchPeople(sb);

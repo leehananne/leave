@@ -36,10 +36,13 @@ interface Ctx {
   remove: (id: string) => Promise<boolean>;
   /** Whether this trip weighs the weather for whoever favours milder months. Re-ranks; prices stay. */
   setMildMonths: (id: string, on: boolean) => Promise<boolean>;
+  /** Allows more (or fewer) stops on this trip, and checks prices again. */
+  setMaxStops: (id: string, stops: number) => Promise<boolean>;
   retry: () => void;
   /** The latest refresh asked for in this session, per trip. */
   kicks: Record<string, FareKick>;
-  checkPrices: (id: string, reason?: "saved" | "manual") => Promise<FareKick>;
+  /** `fresh` runs even if this search ran minutes ago, for when the person's airlines have changed since. */
+  checkPrices: (id: string, reason?: "saved" | "manual", fresh?: boolean) => Promise<FareKick>;
   /** Re-reads one trip and its prices, after a run finishes. */
   reload: (id: string) => Promise<void>;
 }
@@ -51,6 +54,7 @@ const TripsContext = createContext<Ctx>({
   save: async () => ({ ok: false, error: "Not ready" }),
   remove: async () => false,
   setMildMonths: async () => false,
+  setMaxStops: async () => false,
   retry: () => {},
   kicks: {},
   checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
@@ -89,7 +93,7 @@ function sampleTrip(d: TripDraft, id: string, maxStops: number, before?: Trip): 
 
 /** Prices go when what they were searched for changes. */
 const keepPrices = (next: Trip, before: Trip): Trip =>
-  searchKey(next) === searchKey(before) ? next : { ...next, priced: [], screen: undefined, fetchedAt: undefined, refreshError: undefined, noFaresReason: undefined };
+  searchKey(next) === searchKey(before) ? next : { ...next, priced: [], screen: undefined, fetchedAt: undefined, refreshError: undefined, noFaresReason: undefined, airlineIdeas: undefined, widenedStops: undefined };
 
 /** What the database works out from a trip's people (migration 0007), for sample-data mode. */
 function withParty(t: Trip, people: Person[]): Trip {
@@ -149,7 +153,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   }, [sample, version]);
 
   const [kicks, setKicks] = useState<Record<string, FareKick>>({});
-  const checkPrices = useCallback(async (id: string, reason: "saved" | "manual" = "manual"): Promise<FareKick> => {
+  const checkPrices = useCallback(async (id: string, reason: "saved" | "manual" = "manual", fresh = false): Promise<FareKick> => {
     const set = (k: FareKick) => {
       setKicks((ks) => ({ ...ks, [id]: k }));
       return k;
@@ -157,7 +161,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     if (sample) return set({ state: "unavailable", message: "Fare checks aren't connected on this deploy." });
     set({ state: "starting" });
     try {
-      const res = await fetch(`/api/trips/${id}/refresh`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) });
+      const res = await fetch(`/api/trips/${id}/refresh`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason, fresh }) });
       const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string; message?: string };
       if (res.ok && body.id) return set({ state: "started", runId: body.id });
       if (res.status === 503) return set({ state: "unavailable", message: body.message ?? "Fare checks aren't connected yet." });
@@ -220,11 +224,22 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     return !error;
   }, [sample]);
 
+  const setMaxStops = useCallback(async (id: string, stops: number) => {
+    const show = () => setTrips((ts) => ts.map((t) => (t.id === id ? keepPrices({ ...t, maxStops: stops }, t) : t)));
+    if (!sample) {
+      const { error } = await supabaseBrowser().from("trips").update({ max_stops: stops }).eq("id", id);
+      if (error) return false;
+    }
+    show();
+    void checkPrices(id, "saved");
+    return true;
+  }, [sample, checkPrices]);
+
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   const value = useMemo(
-    () => ({ trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload }),
-    [trips, status, sample, save, remove, setMildMonths, retry, kicks, checkPrices, reload],
+    () => ({ trips, status, sample, save, remove, setMildMonths, setMaxStops, retry, kicks, checkPrices, reload }),
+    [trips, status, sample, save, remove, setMildMonths, setMaxStops, retry, kicks, checkPrices, reload],
   );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

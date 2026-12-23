@@ -12,6 +12,23 @@ export interface Segment {
   operating: string;
   departs: string; // ISO datetime, local
   arrives: string;
+  /** Flight time. */
+  minutes?: number;
+  /** The airline's name as Google gives it, only when the catalogue doesn't have the airline. */
+  airline?: string;
+}
+
+/** Airlines to turn on for a trip the person's own don't reach (D-021). */
+export interface AirlineIdea {
+  /** To turn on, all of them: the journey needs each one. */
+  codes: string[];
+  /** Already on, and part of the same journey. */
+  with: string[];
+  /** Set when one alliance flies every leg. */
+  alliance?: Alliance;
+  /** The lowest fare seen, for everyone going. */
+  price: number;
+  stops: number;
 }
 
 /** A saved list as the picker shows it: merged airlines under one code, no repeats, nothing the catalogue doesn't have. */

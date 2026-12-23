@@ -1,4 +1,5 @@
 import { diffDays, type ISODate } from "./dates";
+import type { Segment } from "./allowlist";
 import { countLeave, type LeaveResult } from "./leave";
 import { leaveOptions } from "./days-off";
 import type { Party } from "./party";
@@ -35,6 +36,8 @@ export interface PricedWindow {
   stops: number;
   via?: string;
   flightMinutes: number;
+  /** The flights out, for a journey worth spelling out. Unset on older prices. */
+  segments?: Segment[];
   bagsExtra?: boolean;
   /** Season fit S ∈ [0,1]: mean daily score from the season table. */
   season: number;

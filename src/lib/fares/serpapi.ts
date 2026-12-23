@@ -1,4 +1,5 @@
 import { AIRLINES, flightCodes, itineraryAllowed, SOLO, type ISODate, type Segment } from "@/lib/domain";
+import { mainAirport } from "@/lib/data/metros";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
 /**
@@ -40,7 +41,8 @@ const airlineFilter = ({ allowlist }: Constraints): Record<string, string> => (a
 
 /**
  * One destination airport per calendar search: with two ("HND,NRT") the Calendar API returned no results in the spike,
- * while each airport alone priced every date. (The Flights API takes several.)
+ * while each airport alone priced every date. (The Flights API takes several.) A city's ID counts as one, and covers all
+ * its airports: "/m/04jpl" (London) priced every date (23 Dec 2026).
  * `nights` is SerpApi's round_trip_days: return date minus departure date. A 7-day window (Mon–Sun) is 6 nights.
  */
 export function calendarQuery(origin: string, destination: string, from: ISODate, to: ISODate, nights: number, c: Constraints): Record<string, string> {
@@ -114,7 +116,11 @@ export class SerpApiError extends Error {}
 
 const norm = (name: string) =>
   name.toLowerCase().replace(/\b(airlines?|airways|air lines|international)\b/g, "").replace(/[^a-z0-9]/g, "");
-const BY_NAME = new Map(Object.entries(AIRLINES).map(([code, name]) => [norm(name), code]));
+const BY_NAME = new Map([
+  ...Object.entries(AIRLINES).map(([code, name]) => [norm(name), code] as const),
+  // Where Google's name for an airline isn't the catalogue's.
+  ...Object.entries({ allnippon: "NH", juneyao: "HO", xiamen: "MF", vietjet: "VJ", lot: "LO", ita: "AZ", tap: "TP", scandinavian: "SK", southafrican: "SA" }),
+]);
 
 /** "NH 962" → "NH". */
 export const carrierOf = (flightNumber: string) => flightNumber.trim().split(/\s+/)[0].toUpperCase();
@@ -123,7 +129,10 @@ export const carrierOf = (flightNumber: string) => flightNumber.trim().split(/\s
  * Wholly owned subsidiaries that fly under their parent's flight numbers and brand: treated as the parent, so
  * allowlisting ANA covers ANA flights flown by Air Japan. Only applies when the flight number is the parent's.
  */
-export const SUBSIDIARIES: Record<string, string> = { airjapan: "NH", anawings: "NH", jair: "JL" };
+export const SUBSIDIARIES: Record<string, string> = {
+  airjapan: "NH", anawings: "NH", jair: "JL", bacityflyer: "BA", baeuroflyer: "BA", euroflyer: "BA", klmcityhopper: "KL", hop: "AF", airfrancehop: "AF",
+  lufthansacityline: "LH", lufthansacity: "LH", iberiaexpress: "IB", aircanadarouge: "AC",
+};
 
 /**
  * Who flies the plane (D-004). Seen in live responses (10 Dec 2026, SIN–Japan, 80 segments): a codeshare is listed
@@ -186,6 +195,8 @@ export function parseFlights(json: SerpFlightsResponse, depart: ISODate, ret: IS
         operating: operatorOf(s),
         departs: s.departure_airport.time.replace(" ", "T"),
         arrives: s.arrival_airport.time.replace(" ", "T"),
+        ...(s.duration && { minutes: s.duration }),
+        ...(!(carrierOf(s.flight_number) in AIRLINES) && { airline: s.airline }),
       }));
       return {
         depart,
@@ -250,15 +261,17 @@ export function serpApiSource(key = process.env.SERPAPI_KEY, fetcher: Fetch = fe
    */
   const calendar = async (q: Record<string, string>) => {
     const days = parseCalendar(await get(q));
-    if (days.length || !q.include_airlines) return days;
+    const airport = mainAirport(q.arrival_id);
+    if (days.length || (!q.include_airlines && airport === q.arrival_id)) return days;
+    // A city's second try is its main airport, in case Google doesn't take that city's ID.
     const { include_airlines: _, ...unfiltered } = q;
-    return parseCalendar(await get(unfiltered));
+    return parseCalendar(await get({ ...unfiltered, arrival_id: airport }));
   };
   const source = {
     id: "serpapi" as const,
     searches: 0,
     /**
-     * Departure dates [from, to], one search per destination airport per trip length (days, counting both travel
+     * Departure dates [from, to], one search per destination (airport or city) per trip length (days, counting both travel
      * days); the cheapest airport wins each date pair.
      */
     async screen(route: Route, [from, to]: [ISODate, ISODate], tripLength: number[], c: Constraints) {
@@ -277,6 +290,10 @@ export function serpApiSource(key = process.env.SERPAPI_KEY, fetcher: Fetch = fe
       const json = await get<SerpFlightsResponse>(flightsQuery(route, depart, ret, c));
       const history = priceHistory(json);
       return keepAllowed(parseFlights(json, depart, ret), c).map((i) => (history.length ? { ...i, history } : i));
+    },
+    async anyAirline(route: Route, depart: ISODate, ret: ISODate, c: Constraints) {
+      const its = parseFlights(await get<SerpFlightsResponse>(flightsQuery(route, depart, ret, { ...c, allowlist: [] })), depart, ret);
+      return its.filter((i) => i.stops <= c.maxStops);
     },
   };
   return source;

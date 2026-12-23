@@ -1,9 +1,9 @@
 import type { Activity, Trip, TripStatus } from "@/lib/data/types";
 import type { TripDraft } from "@/lib/data/trip-draft";
 import { windowFacts } from "@/lib/data/season";
-import { isSolo, type Hue, type PriceLevel, type PricedWindow } from "@/lib/domain";
+import { bagsExtra, isSolo, type AirlineIdea, type Hue, type PriceLevel, type PricedWindow, type Segment } from "@/lib/domain";
 
-/** A `trips` row (migrations 0001 + 0005 + 0007) as PostgREST returns it. */
+/** A `trips` row (migrations 0001 + 0005 + 0007 + 0008) as PostgREST returns it. */
 export interface TripRow {
   id: string;
   name: string;
@@ -24,6 +24,8 @@ export interface TripRow {
   fetched_at: string | null;
   refresh_error: string | null;
   no_fares_reason: string | null;
+  airline_ideas: AirlineIdea[] | null;
+  widened_stops: number | null;
   people: string[];
   adults: number;
   children: number;
@@ -35,7 +37,7 @@ export interface TripRow {
 }
 
 export const TRIP_COLUMNS =
-  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, created_at";
+  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, airline_ideas, widened_stops, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, created_at";
 
 /**
  * What the form and the chat write. Owner comes from the session (column default auth.uid()), never from the client.
@@ -91,6 +93,8 @@ export function fromRow(r: TripRow): Trip {
     fetchedAt: r.fetched_at ?? undefined,
     refreshError: r.refresh_error ?? undefined,
     noFaresReason: r.no_fares_reason ?? undefined,
+    airlineIdeas: r.airline_ideas ?? undefined,
+    widenedStops: r.widened_stops ?? undefined,
     priced: [],
   };
 }
@@ -102,7 +106,7 @@ export function searchKey(t: Pick<Trip, "origin" | "airports" | "lengths" | "ear
     ...(isSolo(t.seats) && !t.schoolHolidays ? [] : [t.seats, Boolean(t.schoolHolidays)])]);
 }
 
-/** A row of the `trip_fares` view (migration 0006): one snapshot from the trip's latest refresh. */
+/** A row of the `trip_fares` view (migrations 0006 + 0008): one snapshot from the trip's latest refresh. */
 export interface FareRow {
   trip_id: string;
   stage: "screen" | "detail" | "confirm";
@@ -118,10 +122,11 @@ export interface FareRow {
   price_level: string | null;
   depart_time: string | null;
   price_history: { date: string; price: number }[] | null;
+  segments: Segment[] | null;
 }
 
 export const FARE_COLUMNS =
-  "trip_id, stage, depart, ret, fetched_at, price_sgd, marketing_carriers, operating_carriers, stops, via, duration_min, price_level, depart_time, price_history";
+  "trip_id, stage, depart, ret, fetched_at, price_sgd, marketing_carriers, operating_carriers, stops, via, duration_min, price_level, depart_time, price_history, segments";
 
 const LEVELS: PriceLevel[] = ["low", "typical", "high"];
 
@@ -152,6 +157,8 @@ export function withFares(trip: Trip, rows: FareRow[]): Trip {
       stops: r.stops ?? 0,
       via: r.via?.length ? r.via.join(", ") : undefined,
       flightMinutes: r.duration_min ?? 0,
+      segments: r.segments ?? undefined,
+      bagsExtra: (r.segments && bagsExtra(r.segments)) || undefined,
       priceLevel: LEVELS.includes(r.price_level as PriceLevel) ? (r.price_level as PriceLevel) : undefined,
       history: r.price_history ?? undefined,
       ...windowFacts(trip, r.depart, r.ret),

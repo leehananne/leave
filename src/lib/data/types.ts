@@ -1,4 +1,4 @@
-import type { ISODate, Hue, PricedWindow, Seats } from "@/lib/domain";
+import type { AirlineIdea, ISODate, Hue, PricedWindow, Seats } from "@/lib/domain";
 
 /** Activity tags used by the season model; each maps to a fixed Lucide motif. */
 export type Activity = "foliage" | "skiing" | "beach" | "food" | "city" | "hiking";
@@ -54,8 +54,12 @@ export interface Trip {
   priced: PricedWindow[];
   /** Cheapest screened (calendar) price per departure date — drives the heat-strip. */
   screen?: Record<ISODate, number>;
-  /** Why no window could be priced, e.g. no allowlisted airline flies the route. */
+  /** Why no window could be priced, e.g. none of the person's airlines fly the route. */
   noFaresReason?: string;
+  /** With no prices: airlines that do fly there, to turn on (D-021). */
+  airlineIdeas?: AirlineIdea[];
+  /** The stops these prices have, when nothing fitted the trip's own limit (D-021). */
+  widenedStops?: number;
   booking?: Booking;
 }
 

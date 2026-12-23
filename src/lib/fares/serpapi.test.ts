@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isAllowed } from "@/lib/domain";
 import { SAMPLE_AIRLINES } from "@/lib/data/fixtures";
 import calendar from "./fixtures/serpapi-calendar.json";
 import flights from "./fixtures/serpapi-flights.json";
+import { airlineIdeas } from "./airline-ideas";
 import type { Constraints } from "./source";
 import {
   calendarQuery, carrierOf, flightsQuery, includeAirlines, keepAllowed, operatorOf, parseCalendar, parseFlights,
@@ -71,13 +73,13 @@ describe("parsing", () => {
     expect(its).toHaveLength(7); // the empty one is dropped
     const sq = its[0];
     expect(sq).toMatchObject({ priceSgd: 1180, stops: 0, durationMin: 425, departTime: "22:35", priceLevel: "typical", departureToken: "dep-sq12" });
-    expect(sq.segments[0]).toEqual({ from: "SIN", to: "NRT", marketing: "SQ", operating: "SQ", departs: "2027-11-19T22:35", arrives: "2027-11-20T06:40" });
+    expect(sq.segments[0]).toEqual({ from: "SIN", to: "NRT", marketing: "SQ", operating: "SQ", departs: "2027-11-19T22:35", arrives: "2027-11-20T06:40", minutes: 425 });
     expect(its.find((i) => i.priceSgd === 620)!.stops).toBe(1);
   });
 
   it("keeps only allowlisted operators within the stop cap", () => {
     const kept = keepAllowed(its, C).map((i) => i.segments.map((s) => s.marketing).join("+"));
-    // MU (excluded), JL operated by Jetstar Japan (unknown), and the 2-stop Cathay trip are dropped.
+    // MU (not picked), JL operated by Jetstar Japan (unknown), and the 2-stop Cathay trip are dropped.
     expect(kept).toEqual(["SQ", "NH", "TR+TR", "SQ"]);
   });
 
@@ -134,6 +136,23 @@ describe("adapter", () => {
     expect(days.length).toBeGreaterThan(0);
   });
 
+  it("tries a city's main airport when the city's own calendar is empty, filtered or not", async () => {
+    for (const allowlist of [["SQ"], []]) {
+      const { urls, fetcher } = fake([{ error: "Google Flights Calendar hasn't returned any results for this query." }, calendar]);
+      await serpApiSource("k", fetcher).screen({ origin: "SIN", destinations: ["/m/04jpl"] }, ["2027-03-01", "2027-03-31"], [9], { ...C, allowlist });
+      const qs = urls.map((u) => new URL(u).searchParams);
+      expect(qs.map((q) => q.get("arrival_id"))).toEqual(["/m/04jpl", "LHR"]);
+      expect(qs[1].has("include_airlines")).toBe(false);
+    }
+  });
+
+  it("searches any airline within the stops when asked for suggestions", async () => {
+    const { urls, fetcher } = fake([flights]);
+    const its = await serpApiSource("k", fetcher).anyAirline(ROUTE, "2027-11-19", "2027-11-25", { ...C, maxStops: 2 });
+    expect(new URL(urls[0]).searchParams.has("include_airlines")).toBe(false);
+    expect(its).toHaveLength(7);
+  });
+
   it("doesn't search dates beyond the sale horizon", async () => {
     const { urls, fetcher } = fake([calendar]);
     const far = new Date(Date.now() + (SALE_HORIZON_DAYS + 10) * 86_400_000).toISOString().slice(0, 10);
@@ -183,7 +202,7 @@ describe("live responses", () => {
     const its = parseFlights(rec("outbound-tyo-jan"), "2027-01-15", "2027-01-20");
     const dropped = new Set(its.filter((i) => !keepAllowed([i], C).length).flatMap((i) => i.segments.map((s) => s.operating)));
     expect([...dropped]).toEqual(expect.arrayContaining(["ZG"]));
-    expect(keepAllowed(its, C).every((i) => i.segments.every((s) => C.allowlist.includes(s.operating)))).toBe(true);
+    expect(keepAllowed(its, C).every((i) => i.segments.every((s) => isAllowed(s.operating, C.allowlist)))).toBe(true);
   });
 
   it("reads Google's price level and history", () => {
@@ -204,6 +223,26 @@ describe("live responses", () => {
     expect(days).toHaveLength(92);
     expect(days[0]).toMatchObject({ depart: "2027-03-01", ret: "2027-03-07" });
     expect(r.search_parameters.round_trip_days).toBe(6); // a 7-day window
+  });
+
+  it("prices every day for a whole city searched by its ID (London, 23 Dec 2026)", () => {
+    const r = rec("calendar-london-mar");
+    expect(r.search_parameters.arrival_id).toBe("/m/04jpl");
+    expect(parseCalendar(r)).toHaveLength(31);
+  });
+
+  it("suggests the airlines that reach St Lucia, and names the ones it doesn't have (23 Dec 2026)", () => {
+    const its = parseFlights(rec("outbound-stlucia-mar"), "2027-03-06", "2027-03-15");
+    const { ideas, unlisted } = airlineIdeas(its, SAMPLE_AIRLINES);
+    expect(ideas).toEqual([
+      { codes: ["BA"], with: [], alliance: "Oneworld", price: 2568, stops: 1 },
+      { codes: ["B6"], with: ["QR"], alliance: undefined, price: 2261, stops: 2 },
+      { codes: ["UA", "AA"], with: [], alliance: undefined, price: 10180, stops: 2 },
+    ].sort((a, b) => a.codes.length - b.codes.length || a.price - b.price));
+    expect(unlisted).toEqual(["InterCaribbean Airways"]);
+    // British Airways changes airport in London on the way: both ends are kept, so the app can say so.
+    const ba = its.find((i) => i.priceSgd === 2568)!;
+    expect([ba.segments[0].to, ba.segments[1].from]).toEqual(["LHR", "LGW"]);
   });
 
   it("treats dates not on sale yet, and the two-airport calendar, as empty", () => {

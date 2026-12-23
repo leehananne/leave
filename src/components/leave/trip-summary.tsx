@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { fmtRange, nameList, num } from "@/lib/domain";
 import { ACTIVITY_LABEL } from "@/lib/data/repo";
+import { searchPoints } from "@/lib/data/metros";
 import { PLACES } from "@/lib/data/places";
 import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Activity, Trip } from "@/lib/data/types";
@@ -90,7 +91,7 @@ export function TripSummaryCard({ trip, check, maxStops, onChange, error, busy, 
         return pill(`${a.city} ${a.code}`, on, () => {
           if (on) setDropped([...dropped, a]);
           set({ airports: on ? trip.airports.filter((x) => x.code !== a.code) : [...trip.airports, a] });
-        }, { stay: "airports", off: !on && trip.airports.length >= MAX_AIRPORTS });
+        }, { stay: "airports", off: !on && searchPoints([...trip.airports, a].map((x) => x.code)).length > MAX_AIRPORTS });
       }),
     },
     {

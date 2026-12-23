@@ -53,6 +53,8 @@ describe("checkTrip", () => {
     expect(error(at("LIS", "MAD"))).toBe("MAD is in Spain, not Portugal. A trip's airports must all be in one country.");
     expect(error({ ...at("SIN"), countryCode: "SG" })).toContain("where you leave from");
     expect(error(at("LIS", "OPO", "FAO", "FNC", "PDL"))).toContain("up to 4 airports");
+    const london = ["LHR", "LGW", "STN", "LTN", "LCY", "SEN"].map((code) => ({ city: "London", code }));
+    expect(checkTrip({ ...LISBON, name: "London", countryCode: "GB", airports: london }, ctx)).toMatchObject({ state: "ready" });
     // A wrong code is caught before the rest is filled in.
     expect(error({ ...EMPTY, airports: [{ city: "Nowhere", code: "QQQ" }] })).toContain("Nowhere");
   });
