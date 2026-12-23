@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "@/lib/domain";
+import { SAMPLE_AIRLINES } from "@/lib/data/fixtures";
 import calendar from "./fixtures/serpapi-calendar.json";
 import flights from "./fixtures/serpapi-flights.json";
 import type { Constraints } from "./source";
@@ -9,7 +9,7 @@ import {
   priceHistory, SALE_HORIZON_DAYS, SerpApiError, searchesLeft, serpApiSource, stopsParam,
 } from "./serpapi";
 
-const C: Constraints = { cabin: "economy", maxStops: 1, allowlist: DEFAULT_SETTINGS.allowlist };
+const C: Constraints = { cabin: "economy", maxStops: 1, allowlist: SAMPLE_AIRLINES };
 const ROUTE = { origin: "SIN", destinations: ["HND", "NRT"] };
 
 describe("SerpApi queries", () => {
@@ -21,10 +21,11 @@ describe("SerpApi queries", () => {
     });
   });
 
-  it("builds the flights search and never sends excluded airlines", () => {
+  it("builds the flights search and filters by the airlines picked", () => {
     const q = flightsQuery(ROUTE, "2027-11-19", "2027-11-25", { ...C, allowlist: ["SQ", "MU", "NH"] });
-    expect(q).toMatchObject({ engine: "google_flights", outbound_date: "2027-11-19", return_date: "2027-11-25", include_airlines: "SQ,NH" });
-    expect(includeAirlines(["QF", "CX"])).toBe("CX");
+    expect(q).toMatchObject({ engine: "google_flights", outbound_date: "2027-11-19", return_date: "2027-11-25", include_airlines: "SQ,MU,NH" });
+    expect(includeAirlines(["KE"])).toBe("KE,OZ"); // Asiana is part of Korean Air, and still flies under its own code
+    expect(flightsQuery(ROUTE, "2027-11-19", "2027-11-25", { ...C, allowlist: [] })).not.toHaveProperty("include_airlines");
   });
 
   it("searches for everyone going, one adult when nobody else is", () => {

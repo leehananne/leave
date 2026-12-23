@@ -4,6 +4,7 @@ export * from "./settings";
 export * from "./leave";
 export * from "./balance";
 export * from "./days-off";
+export * from "./airlines";
 export * from "./allowlist";
 export * from "./windows";
 export * from "./people";

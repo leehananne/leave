@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   countLeave,
   itineraryAllowed,
+  cleanAllowlist,
+  sharedAlliance,
   enumerateWindows,
   rank,
   bookingSignal,
@@ -58,11 +60,24 @@ describe("allowlist (domain-rules.md §3)", () => {
     from: "SIN", to: "HND", marketing, operating, departs: "", arrives: "",
   });
   it("filters on the operating carrier of every segment", () => {
-    const allow = DEFAULT_SETTINGS.allowlist;
+    const allow = ["SQ", "JL", "NH"];
     expect(itineraryAllowed([seg("SQ", "SQ")], allow)).toBe(true);
     expect(itineraryAllowed([seg("JL", "BA")], allow)).toBe(false); // JL-numbered, BA-operated
     expect(itineraryAllowed([seg("SQ", "SQ"), seg("SQ", "MU")], allow)).toBe(false);
-    expect(itineraryAllowed([seg("QF", "QF")], [...allow, "QF"])).toBe(false); // hard-excluded
+    expect(itineraryAllowed([seg("QF", "QF")], allow)).toBe(false); // not picked
+    expect(itineraryAllowed([seg("QF", "QF")], [...allow, "QF"])).toBe(true); // nothing is blocked once it's picked
+  });
+  it("starts with every airline off", () => {
+    expect(DEFAULT_SETTINGS.allowlist).toEqual([]);
+    expect(itineraryAllowed([seg("SQ", "SQ")], DEFAULT_SETTINGS.allowlist)).toBe(false);
+  });
+  it("counts a merged airline as the one that bought it", () => {
+    expect(itineraryAllowed([seg("OZ", "OZ")], ["KE"])).toBe(true);
+    expect(cleanAllowlist(["SQ", "OZ", "KE", "ZZ", "SQ"])).toEqual(["SQ", "KE"]);
+  });
+  it("knows when one alliance covers the whole journey", () => {
+    expect(sharedAlliance([seg("SQ", "SQ"), seg("SQ", "NH")])).toBe("Star Alliance");
+    expect(sharedAlliance([seg("SQ", "SQ"), seg("SQ", "TR")])).toBeUndefined();
   });
 });
 

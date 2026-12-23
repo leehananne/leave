@@ -1,4 +1,4 @@
-import { AIRLINES, EXCLUDED, itineraryAllowed, SOLO, type ISODate, type Segment } from "@/lib/domain";
+import { AIRLINES, flightCodes, itineraryAllowed, SOLO, type ISODate, type Segment } from "@/lib/domain";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
 /**
@@ -33,8 +33,10 @@ export function passengers({ seats = SOLO }: Pick<Constraints, "seats">): Record
 /** Google Flights' `stops` filter: 1 nonstop, 2 one stop or fewer, 3 two or fewer, 0 any. */
 export const stopsParam = (maxStops: number) => (maxStops <= 0 ? "1" : maxStops === 1 ? "2" : maxStops === 2 ? "3" : "0");
 
-/** Allowlisted airlines Google may return. The operating-carrier check still runs on every segment afterwards. */
-export const includeAirlines = (allowlist: string[]) => allowlist.filter((c) => !EXCLUDED.has(c)).join(",");
+/** The person's airlines, as Google should filter by them. The operating-carrier check still runs on every segment afterwards. */
+export const includeAirlines = (allowlist: string[]) => flightCodes(allowlist).join(",");
+/** No list, no filter: Google takes an empty one as "nothing matches". */
+const airlineFilter = ({ allowlist }: Constraints): Record<string, string> => (allowlist.length ? { include_airlines: includeAirlines(allowlist) } : {});
 
 /**
  * One destination airport per calendar search: with two ("HND,NRT") the Calendar API returned no results in the spike,
@@ -54,7 +56,7 @@ export function calendarQuery(origin: string, destination: string, from: ISODate
     round_trip_days: String(nights),
     travel_class: CABIN[c.cabin],
     stops: stopsParam(c.maxStops),
-    include_airlines: includeAirlines(c.allowlist),
+    ...airlineFilter(c),
   };
 }
 
@@ -70,7 +72,7 @@ export function flightsQuery(route: Route, depart: ISODate, ret: ISODate, c: Con
     return_date: ret,
     travel_class: CABIN[c.cabin],
     stops: stopsParam(c.maxStops),
-    include_airlines: includeAirlines(c.allowlist),
+    ...airlineFilter(c),
   };
 }
 

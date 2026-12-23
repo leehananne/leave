@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, itineraryAllowed, rank } from "@/lib/domain";
-import { buildTrips } from "./fixtures";
+import { buildTrips, SAMPLE_AIRLINES } from "./fixtures";
 
 /** Golden test: fixed snapshots → fixed top 3 (ranking-algorithm.md §9). */
 describe("seeded Japan trip", () => {
@@ -30,6 +30,6 @@ describe("seeded Japan trip", () => {
 
   it("only uses allowlisted carriers", () => {
     const segs = japan.priced.map((w) => [{ from: "SIN", to: "HND", marketing: w.carrier, operating: w.operatingCarrier ?? w.carrier, departs: "", arrives: "" }]);
-    expect(segs.every((s) => itineraryAllowed(s, DEFAULT_SETTINGS.allowlist))).toBe(true);
+    expect(segs.every((s) => itineraryAllowed(s, SAMPLE_AIRLINES))).toBe(true);
   });
 });

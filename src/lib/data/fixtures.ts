@@ -9,6 +9,9 @@ import type { ChatMessage, PastTrip, Trip, Update } from "./types";
  * Shapes follow architecture.md §4. Timestamps are relative to `now` so freshness labels stay meaningful.
  */
 
+/** The airlines sample mode has on, and a typical set for tests. Someone new has none until they pick. */
+export const SAMPLE_AIRLINES = ["SQ", "TR", "CX", "BR", "CI", "KE", "NH", "JL", "QR", "EK", "EY", "TK", "KL", "AF", "LH", "LX", "OS", "AY"];
+
 const hoursAgo = (now: Date, h: number) => new Date(now.getTime() - h * 3_600_000).toISOString();
 
 /** 30 daily snapshots ending today, drifting linearly from `from` to `to` with a small deterministic wobble. */

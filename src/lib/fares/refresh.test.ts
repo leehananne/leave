@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { addDays, DEFAULT_SETTINGS, diffDays, missesNoSchool, partyOf, windowsOverlap, type ISODate } from "@/lib/domain";
-import { SAMPLE_PEOPLE } from "@/lib/data/fixtures";
+import { SAMPLE_AIRLINES, SAMPLE_PEOPLE } from "@/lib/data/fixtures";
 import { seasonFit } from "@/lib/data/season";
 import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, runRefresh, toPriced } from "./refresh";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
 const TODAY = "2026-12-16";
-const S = DEFAULT_SETTINGS;
+const S = { ...DEFAULT_SETTINGS, allowlist: SAMPLE_AIRLINES };
 
 const japan = {
   name: "Japan", countryCode: "JP", activity: "foliage" as const, airports: ["HND", "NRT", "KIX"],

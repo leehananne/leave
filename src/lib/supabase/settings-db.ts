@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_SETTINGS, type ExtraDayOff, type LeaveYearEntry, type Settings, type UserHoliday } from "@/lib/domain";
+import { cleanAllowlist, DEFAULT_SETTINGS, type ExtraDayOff, type LeaveYearEntry, type Settings, type UserHoliday } from "@/lib/domain";
 
 /**
  * Settings ↔ the `settings`, `leave_years`, `extra_days_off` and `user_holidays` tables
@@ -139,7 +139,7 @@ export function fromRows(
         reserve: n(row.leave_reserve, d.leave.reserve),
       },
       leaveYears,
-      allowlist: row.allowlist ?? d.allowlist,
+      allowlist: cleanAllowlist(row.allowlist ?? d.allowlist),
       lambda: n(row.lambda, d.lambda),
       mu: n(row.mu, d.mu),
       rho: n(row.rho, d.rho),
