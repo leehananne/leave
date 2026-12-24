@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { fmtRange, nameList, num } from "@/lib/domain";
+import { ACTIVITIES, MAX_GOALS } from "@/lib/data/goals";
 import { ACTIVITY_LABEL } from "@/lib/data/repo";
 import { searchPoints } from "@/lib/data/metros";
 import { PLACES } from "@/lib/data/places";
@@ -81,8 +82,12 @@ export function TripSummaryCard({ trip, check, maxStops, onChange, error, busy, 
       ),
     },
     {
-      id: "activity", label: "For", value: trip.activity && activityLabel(trip.activity),
-      edit: (Object.keys(ACTIVITY_LABEL) as Activity[]).map((a) => pill(activityLabel(a), trip.activity === a, () => set({ activity: a }))),
+      id: "activity", label: "For", value: trip.activities.map(activityLabel).join(", "),
+      edit: ACTIVITIES.map((a) => {
+        const on = trip.activities.includes(a);
+        return pill(activityLabel(a), on, () => set({ activities: on ? trip.activities.filter((x) => x !== a) : [...trip.activities, a] }),
+          { stay: "activity", off: !on && trip.activities.length >= MAX_GOALS });
+      }),
     },
     {
       id: "airports", label: "Fly into", value: trip.airports.map((a) => a.code).join(", "),

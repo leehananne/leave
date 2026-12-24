@@ -115,3 +115,37 @@ describe("in words", () => {
     expect(noSeason("beach", place("New Zealand", "Queenstown"))).toBe("It's never really beach weather in Queenstown. Pick your months.");
   });
 });
+
+describe("several goals", () => {
+  const both = (alsoFor: Activity[], activity: Activity, airports: string[]) => ({ ...trip(activity, airports), alsoFor });
+  const at = (t: Parameters<typeof seasonFit>[0], landing?: string[]) => seasonFit(t, "2027-11-24", "2027-11-30", landing);
+
+  it("averages them, whichever comes first", () => {
+    const foliage = at(trip("foliage", TOKYO)).season, food = at(trip("food", TOKYO)).season;
+    expect(at(both(["food"], "foliage", TOKYO)).season).toBeCloseTo((foliage + food) / 2, 1);
+    expect(at(both(["foliage"], "food", TOKYO)).season).toBe(at(both(["food"], "foliage", TOKYO)).season);
+  });
+
+  it("gives the first two reasons", () => {
+    const why = (activity: Activity) => at(trip(activity, TOKYO)).seasonWhy;
+    expect(at(both(["food", "skiing"], "foliage", TOKYO)).seasonWhy).toBe(`${why("foliage")} · ${why("food")}`);
+  });
+
+  it("leaves out a goal with no season there", () => {
+    expect(at(both(["beach"], "food", ["KEF"])).season).toBe(at(trip("food", ["KEF"])).season);
+    expect(monthScores(["hiking", "beach"], ["KEF"])).toEqual(monthScores("hiking", ["KEF"]));
+  });
+
+  it("uses the landing airport for each goal that has a season there", () => {
+    const t = both(["food"], "foliage", [...TOKYO, "CTS"]);
+    expect(at(t, ["HND"]).season).toBe(at(both(["food"], "foliage", TOKYO)).season);
+  });
+
+  it("says when they're best together, and which goal that doesn't suit", () => {
+    const tokyo = place("Japan", "Tokyo"), taipei = place("Taiwan", "Taipei");
+    expect(seasonWords(["foliage", "food"], tokyo)).toBe("For foliage and food, Tokyo is best in Nov and Dec.");
+    expect(seasonWords(["skiing", "beach"], tokyo)).toMatch(/^For skiing, Tokyo is best .+ That's out of season for beaches\.$/);
+    expect(seasonWords(["food", "foliage"], taipei)).toMatch(/ There's no season for foliage there\.$/);
+    expect(noSeason(["foliage", "skiing"], taipei)).toBe("There's no best season for foliage or skiing in Taipei. Pick your months.");
+  });
+});

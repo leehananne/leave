@@ -2,7 +2,8 @@ import Link from "next/link";
 import { addDays, fmtRange, headcount, monthShort, num, sgd, SOLO, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
 import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
-import { ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
+import { goalsOf } from "@/lib/data/goals";
+import { ACTIVITY_ICON, ACTIVITY_LABEL, goalsLabel, tripHue } from "@/lib/data/repo";
 import { DestinationStamp } from "./identity";
 import { Chip } from "@/components/ui";
 import { BookingSignal, KeyStats, StaleChip } from "./data";
@@ -35,9 +36,9 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 }
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
-  if (!best) return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No windows yet.`;
+  if (!best) return `${t.name}, ${goalsLabel(t).toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No windows yet.`;
   const tail = t.status === "paused" ? "Paused." : stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
-  return `${t.name}, ${ACTIVITY_LABEL[t.activity].toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
+  return `${t.name}, ${goalsLabel(t).toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
 }
 
 /** The one chip a card has room for: paused, then old prices, then whether to book. */
@@ -96,7 +97,7 @@ export function TripCardCompact({ trip, best, stale }: { trip: Trip; best?: Rank
           <TripState trip={trip} best={best} stale={stale} />
         </div>
         <div className="sdw-trip__meta">
-          {ACTIVITY_LABEL[trip.activity]} · {best ? fmtRange(best.depart, best.ret) : trip.noFaresReason ? "No flights found" : rangeLabel(trip)}
+          {ACTIVITY_LABEL[trip.activity]}{goalsOf(trip).length > 1 && ` +${goalsOf(trip).length - 1}`} · {best ? fmtRange(best.depart, best.ret) : trip.noFaresReason ? "No flights found" : rangeLabel(trip)}
         </div>
       </div>
       {best && <div style={{ width: "100%" }}><KeyStats w={best} subs={false} size={20} people={peopleOn(trip)} /></div>}

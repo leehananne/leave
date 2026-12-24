@@ -48,7 +48,7 @@ npm run db:check    # what db:push would apply; changes nothing
 npm run db:push     # apply the missing ones (asks y/n first)
 ```
 
-**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Then run `supabase/sql-editor/0005-0006.sql` (saved trips and the fare job) the same way. If 0005 is already applied, that file stops with "already applied": run `0006.sql` instead. Then `0007.sql` (travellers), `0008.sql` (airlines) and `0009.sql` (booking and Updates), in that order. `node scripts/sql-editor.mjs 0010` makes the next one.
+**No terminal? Use the SQL Editor.** Open `supabase/sql-editor/0001-0004.sql` on GitHub (Raw → select all → copy), paste it into Supabase → SQL Editor → New query, and press Run. It applies the migrations in one transaction and records them the way the CLI does, so `db:push` later treats them as applied; running it twice stops with "already applied" and changes nothing. Then run `supabase/sql-editor/0005-0006.sql` (saved trips and the fare job) the same way. If 0005 is already applied, that file stops with "already applied": run `0006.sql` instead. Then `0007.sql` (travellers), `0008.sql` (airlines) `0009.sql` (booking and Updates), `0010.sql` and `0011.sql` (several goals per trip), in that order. `node scripts/sql-editor.mjs 0012` makes the next one.
 
 **Run a new migration before deploying the code that needs it.** Until 0005 to 0009 are applied, loading and saving trips fails for signed-in users.
 
@@ -67,7 +67,7 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 
 Signing in uses the code only (D-028), so the app and the template have to go live together.
 
-Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0010 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0011 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
 
 `SERPAPI_BASE_URL` exists only for end-to-end tests (it points the adapter at a stand-in server); never set it on Vercel.
 
@@ -84,7 +84,7 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Fares | Fare refresh job (D-017): screen with the SerpApi calendar, price the top 3, keep the best itinerary per window, save snapshots and rankings. Runs when a trip is saved or its search changes, on "Check prices", and daily via Vercel Cron for trips that are due (weekly; every 3 days in the 6 weeks before departure). Stops before a run that would exceed the month's SerpApi searches. Sample trips keep their sample prices |
 | Travellers | Done (D-020): people saved in Settings with an age group, preferences and a letter or doodle; who's going on each trip, in the form and the chat; group fares, ranked per person; school holidays and weather. Needs migration 0007 |
 | Airlines | Done (D-021): 64 to pick from, all off to start, with logos and alliances; a trip none of yours reach lists the ones that do. Needs migration 0008 |
-| Supabase schema | `supabase/migrations/0001`–`0010` (apply with `npm run db:push`, or the SQL Editor files) |
+| Supabase schema | `supabase/migrations/0001`–`0011` (apply with `npm run db:push`, or the SQL Editor files) |
 | Sign-in | Done (D-014, D-028): code by email, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |

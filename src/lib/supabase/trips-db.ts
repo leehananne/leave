@@ -3,7 +3,7 @@ import type { TripDraft } from "@/lib/data/trip-draft";
 import { landingOf, windowFacts } from "@/lib/data/season";
 import { bagsExtra, isSolo, type AirlineIdea, type Hue, type PriceLevel, type PricedWindow, type Segment } from "@/lib/domain";
 
-/** A `trips` row (migrations 0001 + 0005 + 0007 + 0008 + 0009) as PostgREST returns it. */
+/** A `trips` row (migrations 0001 + 0005 + 0007 + 0008 + 0009 + 0011) as PostgREST returns it. */
 export interface TripRow {
   id: string;
   name: string;
@@ -17,6 +17,7 @@ export interface TripRow {
   latest: string;
   months: number[] | null;
   activity: string;
+  also_for: string[];
   cabin: string;
   max_stops: number;
   max_leave: number | string | null;
@@ -38,7 +39,7 @@ export interface TripRow {
 }
 
 export const TRIP_COLUMNS =
-  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, airline_ideas, widened_stops, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, booking, created_at";
+  "id, name, country_code, local_name, hue, origin, destinations, length_days, earliest, latest, months, activity, also_for, cabin, max_stops, max_leave, status, fetched_at, refresh_error, no_fares_reason, airline_ideas, widened_stops, people, adults, children, infants_seat, infants_lap, school_holidays, mild_months, booking, created_at";
 
 /**
  * What the form and the chat write. Owner comes from the session (column default auth.uid()), never from the client.
@@ -57,6 +58,7 @@ export function toRow(d: TripDraft, s: { origin: string; maxStops: number }) {
     latest: d.latest,
     months: d.months,
     activity: d.activity,
+    also_for: d.alsoFor ?? [],
     max_stops: d.maxStops ?? s.maxStops,
     ...(d.cabin && { cabin: d.cabin }),
     ...(d.maxLeave != null && { max_leave: d.maxLeave }),
@@ -77,6 +79,7 @@ export function fromRow(r: TripRow): Trip {
     origin: r.origin,
     airports: r.destinations,
     activity: r.activity as Activity,
+    alsoFor: r.also_for.length ? (r.also_for as Activity[]) : undefined,
     hue: (r.hue as Hue | null) ?? undefined,
     lengths: [...r.length_days].sort((a, b) => a - b),
     earliest: r.earliest,

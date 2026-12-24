@@ -27,6 +27,7 @@ Detailed pricing can show that a cheap screened window has no valid itinerary on
 ## 3. Season fit
 
 `S(w) ∈ [0, 1]` is the average, over the window's days, of how good each day of a usual year is for the activity at that airport. The daily scores are fixed rules over climate averages and a hand-kept table of dates (`domain-rules.md` §7, D-026); no LLM is involved.
+- A trip with several goals uses their average (D-030).
 - A trip to several cities uses their average until a window's flights are known, then the airport it lands at.
 - When the person picks their own months, only those months are searched, and `S(w)` still ranks the dates inside them.
 - With no data for a place and activity, `S(w)` is the share of the window inside the months picked.

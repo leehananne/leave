@@ -41,11 +41,12 @@ export function DestinationStamp({ name, localName, motif, codes, hue, size, fil
 }
 
 /** Arch-shaped activity sticker. */
-export function ActivitySticker({ label, icon, hue, small = true }: { label: string; icon: string; hue: Hue; small?: boolean }) {
+/** `iconOnly` when a trip has several, so they take the room of one. */
+export function ActivitySticker({ label, icon, hue, small = true, iconOnly }: { label: string; icon: string; hue: Hue; small?: boolean; iconOnly?: boolean }) {
   return (
-    <span className={`sdw-arch ${small ? "sdw-arch--sm" : ""} sdw-hue-${hue}`}>
+    <span className={`sdw-arch ${small ? "sdw-arch--sm" : ""} sdw-hue-${hue} ${iconOnly ? "lv-goal-icon" : ""}`} title={iconOnly ? label : undefined}>
       <Icon name={icon} />
-      <span className="sdw-arch__label">{label}</span>
+      <span className={iconOnly ? "sdw-sr" : "sdw-arch__label"}>{label}</span>
     </span>
   );
 }

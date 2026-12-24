@@ -149,6 +149,18 @@ describe("trip rows", () => {
     });
   });
 
+  it("keeps every goal, and clears the others when an edit drops them", () => {
+    const row = (alsoFor?: TripInput["alsoFor"]) => {
+      const r = draftTrip({ ...base, alsoFor }, TODAY);
+      if (!r.ok) throw new Error(r.error);
+      return { ...toRow(r.draft, { origin: "SIN", maxStops: 1 }), country_code: "JP", people: [] as string[] } as TripRow;
+    };
+    expect(row(["food"])).toMatchObject({ activity: "foliage", also_for: ["food"] });
+    expect(fromRow(row(["food"])).alsoFor).toEqual(["food"]);
+    expect(row().also_for).toEqual([]);
+    expect(fromRow(row()).alsoFor).toBeUndefined();
+  });
+
   it("reads what was booked", () => {
     const r = draftTrip(base, TODAY);
     if (!r.ok) throw new Error(r.error);

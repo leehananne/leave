@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { addDays, AGE_GROUP, AGE_GROUPS } from "@/lib/domain";
 import { countryOfAirport } from "@/lib/data/airports";
+import { ACTIVITIES, MAX_GOALS } from "@/lib/data/goals";
 import { PLACES } from "@/lib/data/places";
 import { bestMonths } from "@/lib/data/season";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/data/trip-draft";
@@ -24,7 +25,7 @@ export const TripSoFar = z.object({
   name: z.string().nullable(),
   countryCode: z.string().nullable().describe("ISO 3166-1 alpha-2, of the airports"),
   airports: z.array(z.object({ city: z.string(), code: z.string().describe("IATA airport code") })),
-  activity: z.enum(["foliage", "skiing", "beach", "food", "city", "hiking"]).nullable(),
+  activities: z.array(z.enum(["foliage", "skiing", "beach", "food", "city", "hiking"])).describe("What the trip is for, most important first; empty when unknown"),
   minDays: z.number().int().nullable(),
   maxDays: z.number().int().nullable(),
   months: z.array(z.number().int()).describe("Departure months, 1-12; empty when unknown or when dates is set"),
@@ -107,7 +108,7 @@ export function toModelMessages(history: Pick<ChatMessage, "role" | "text">[], t
 
 export function systemPrompt({ today, homeAirport, maxStops, people }: IntakeContext): string {
   const places = PLACES.map((p) => `- ${p.name} (${p.countryCode}): ${p.cities.map((c) => `${c.label} ${c.codes.join("/")}`).join(", ")}`).join("\n");
-  const seasons = TripSoFar.shape.activity.unwrap().options.map((activity) => `- ${activity}: ${PLACES.flatMap((p) => p.cities).flatMap((c) => {
+  const seasons = ACTIVITIES.map((activity) => `- ${activity}: ${PLACES.flatMap((p) => p.cities).flatMap((c) => {
     const months = bestMonths(activity, c.codes);
     return months ? [`${c.label} ${monthList(months)}`] : [];
   }).join("; ")}`).join("\n");
@@ -123,9 +124,9 @@ Every turn, return the whole trip as it now stands. Start from <trip_so_far> whe
 # The trip
 - name: the place as the person would say it: a country, region or city ("Japan", "Hokkaido", "Lisbon"). A trip is in one country. Several places in the same country make one trip, named after the country, with an airport for each; the app flies in and out of whichever works out best. If they name several countries, ask which to start with; each can be its own trip.
 - airports: the airports with scheduled flights that suit the place, as airport codes, never city codes (HND and NRT, not TYO). Choose them yourself: usually 1 to 3, at most ${MAX_AIRPORTS}, because each one costs fare searches. All the airports of one big city (London, New York, Tokyo) count as one, so for a city like that give all of them unless the person prefers some. For a place without an airport, use the nearest practical one. countryCode is the country those airports are in.
-- activity: the closest of the six. Null if they haven't hinted at one.
+- activities: what the trip is for, as the closest of the six, most important first, at most ${MAX_GOALS}. "Nature" is hiking, plus foliage in autumn; "city" is wandering around a place. Only what they said or clearly implied: the app looks for dates that suit all of them, so an extra one blurs the result. Empty if they haven't hinted at any.
 - minDays and maxDays: days away, counting the first and last day, from ${MIN_LENGTH} to ${MAX_LENGTH}. A plain number ("7 days", "10 days") sets both. Loose wording gets a small range, which gives the app more dates to compare: "a week" is 6 to 8, "about 10 days" is 9 to 11, "a long weekend" is 3 to 4.
-- months: the months they could leave in, as numbers. "The next 6 months" is six months. If they want the best time, don't mind when, or haven't said but the activity has a clear season, fill in the best months, four at most, and say so in the reply: a wider range costs more fare searches, so only use one they ask for. Use the season table where it has an entry, otherwise your own knowledge.
+- months: the months they could leave in, as numbers. "The next 6 months" is six months. If they want the best time, don't mind when, or haven't said but the activities have a clear season, fill in the best months for all of them together, four at most, and say so in the reply: a wider range costs more fare searches, so only use one they ask for. Use the season table where it has an entry, otherwise your own knowledge.
 - dates: only when they give actual dates: the first day they could leave and the last day they could be back. Leave months empty then.
 - cabin, maxStops (0 is direct only, at most 2), maxLeave (most leave days they'd use): only when they say so, otherwise null. The defaults are economy, up to ${maxStops} stop${maxStops === 1 ? "" : "s"} and no leave limit.
 - people: everyone going besides the person themselves, one entry each. Empty when they're going alone or haven't said; don't ask. Use the saved people below when they fit, copying the id, name and ageGroup: "my parents" can be Mum and Dad. For someone who isn't saved, id is null, name is what the person calls them (null if they didn't say, as in "two friends") and ageGroup is the closest of ${ages}. If you guessed an age that matters (a child, a teen or a senior), say so in the reply. The app already searches only school holidays when someone who needs them is going, and ranks milder dates and easier journeys higher for those who like them, so leave the months alone unless the person changes them.

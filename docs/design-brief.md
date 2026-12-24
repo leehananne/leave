@@ -40,7 +40,7 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 | Comparison table | Desktop: 3 columns × attribute rows. Mobile: 3 stacked or swipeable window cards with the same order |
 | Window column/card | Dates, rank seal, key stats, signal, archetype badges (Cheapest, Least leave, Best season, Best value) |
 | Price cell | Price, confidence state (indicative / detailed / confirmed), staleness, trend arrow |
-| Leave meter | Days off and Leave as two tiles, then a pip per day (leave / weekend or free evening / public holiday) and holiday chips |
+| Leave meter | Days off and Leave as two tiles, then a pip per day (leave / weekend or free evening / public holiday) with a key under it, and holiday chips |
 | Season indicator | 0–1 as a 5-step scale, the reason under it ("1 week after peak colour") and a note for crowded weeks |
 | Calendar heat-strip | Days coloured by window cost; public holidays and weekends marked; tap a day to see windows starting then |
 | Sparkline | 30-day price history for a window |

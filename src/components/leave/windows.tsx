@@ -64,7 +64,7 @@ export function WindowCard({ w, windows, whyHref, stale, party = SOLO_PARTY }: {
         <span className="sdw-window__label">Leave days</span>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
           <LeavePips days={w.leave.days} />
-          {w.leave.special.length > 0 && <PipLegend days={w.leave.days} />}
+          <PipLegend days={windows.flatMap((x) => x.leave.days)} />
           {w.leave.holidaysPending && <Chip kind="stale" icon="clock">Holidays not out yet</Chip>}
         </span>
       </div>

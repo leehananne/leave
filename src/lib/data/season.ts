@@ -1,5 +1,6 @@
 import { eachDay, monthShort, type ISODate, type Segment, type Weather } from "@/lib/domain";
 import { climateOn, onDay, weatherFor, type ClimateDay } from "./climate";
+import { goalsOf } from "./goals";
 import { searchPoints } from "./metros";
 import { CROWDS, FOLIAGE, SKI, TRAILS, type MonthDay, type Range, type Ski, type Trails } from "./season-dates";
 import type { Place } from "./places";
@@ -101,14 +102,39 @@ function yearOf(activity: Activity, airports: string[]): Year | undefined {
 
 /** Below this on its best day, a place has no season for an activity at all: a beach in Iceland. */
 const NO_SEASON = 0.2;
-const seasonYear = (activity: Activity, airports: string[]) => {
+const seasonOf = (activity: Activity, airports: string[]) => {
   const y = yearOf(activity, airports);
   return y && y.best >= NO_SEASON ? y : undefined;
 };
 
+/** One goal, or several with the main one first. */
+type Goals = Activity | Activity[];
+const listOf = (goals: Goals) => (Array.isArray(goals) ? goals : [goals]);
+
+/** A place's year for a trip's goals: `parts` has each goal's own. */
+interface TripYear {
+  days: number[];
+  best: number;
+  parts: (Year & { activity: Activity })[];
+}
+
+/**
+ * Several goals together: their average, so the best dates suit all of them (D-030). Goals with no season here are left
+ * out. `landing` is the airport flown into when that's known; a goal with no season there keeps the trip's average.
+ */
+function seasonYear(goals: Goals, airports: string[], landing: string[] = []): TripYear | undefined {
+  const parts = listOf(goals).flatMap((activity) => {
+    const y = (landing.length && seasonOf(activity, landing)) || seasonOf(activity, airports);
+    return y ? [{ ...y, activity }] : [];
+  });
+  if (parts.length < 2) return parts[0] && { days: parts[0].days, best: parts[0].best, parts };
+  const days = DAYS.map((_, i) => mean(parts.map((p) => p.days[i])));
+  return { days, best: Math.max(...days), parts };
+}
+
 /** The best two weeks of each month, averaged: 12 scores. What the bars under the month buttons show. */
-export function monthScores(activity: Activity, airports: string[]): number[] | undefined {
-  const y = seasonYear(activity, airports);
+export function monthScores(goals: Goals, airports: string[]): number[] | undefined {
+  const y = seasonYear(goals, airports);
   return y && Array.from({ length: 12 }, (_, m) => {
     const days = daysOfMonth(y.days, m).sort((a, b) => b - a);
     return round2(mean(days.slice(0, 14)));
@@ -117,7 +143,7 @@ export function monthScores(activity: Activity, airports: string[]): number[] | 
 const daysOfMonth = (days: number[], m: number) => days.filter((_, i) => Number(DAYS[i].slice(5, 7)) === m + 1);
 
 /** Which months have a few days close to the year's best. */
-const goodMonths = (y: Year) => Array.from({ length: 12 }, (_, m) => daysOfMonth(y.days, m).filter((s) => s >= 0.8 * y.best).length >= 3);
+const goodMonths = (y: Pick<Year, "days" | "best">) => Array.from({ length: 12 }, (_, m) => daysOfMonth(y.days, m).filter((s) => s >= 0.8 * y.best).length >= 3);
 
 /** Months to search at most: each adds fare searches. */
 const MONTHS_MAX = 4;
@@ -126,8 +152,8 @@ const MONTHS_MAX = 4;
  * The months to leave in, 1–12 in calendar order round the year ([12, 1, 2]): the run of months with a few days close
  * to the year's best, around the best month. Undefined when there's no season data.
  */
-export function bestMonths(activity: Activity, airports: string[]): number[] | undefined {
-  const y = seasonYear(activity, airports), scores = monthScores(activity, airports);
+export function bestMonths(goals: Goals, airports: string[]): number[] | undefined {
+  const y = seasonYear(goals, airports), scores = monthScores(goals, airports);
   if (!y || !scores) return undefined;
   const good = goodMonths(y);
   let first = scores.indexOf(Math.max(...scores)), length = 1;
@@ -149,7 +175,7 @@ export interface SeasonFit {
   season: number;
   /** "In season", "Edge of season", … */
   seasonNote: string;
-  /** Why: "1 week before peak colour". */
+  /** Why: "1 week before peak colour". With several goals, the first two reasons. */
   seasonWhy?: string;
 }
 
@@ -157,9 +183,9 @@ export interface SeasonFit {
  * How well a window's dates suit the trip. `landing` is the airport it flies into, when that's known: a trip to Tokyo
  * or Sapporo has two autumns. Without season data it's the share of days in the months the person picked.
  */
-export function seasonFit(trip: Pick<Trip, "activity" | "airports" | "months">, depart: ISODate, ret: ISODate, landing: string[] = []): SeasonFit {
+export function seasonFit(trip: Pick<Trip, "activity" | "alsoFor" | "airports" | "months">, depart: ISODate, ret: ISODate, landing: string[] = []): SeasonFit {
   const dates = eachDay(depart, ret);
-  const y = (landing.length && seasonYear(trip.activity, landing)) || seasonYear(trip.activity, trip.airports);
+  const y = seasonYear(goalsOf(trip), trip.airports, landing);
   if (!y) {
     if (!trip.months?.length) return { season: 0.5, seasonNote: "" };
     const season = round2(dates.filter((d) => trip.months!.includes(Number(d.slice(5, 7)))).length / dates.length);
@@ -168,9 +194,11 @@ export function seasonFit(trip: Pick<Trip, "activity" | "airports" | "months">, 
   const days = dates.map((d) => dayOfYear(d.slice(5)));
   const season = mean(days.map((i) => y.days[i]));
   // The score compares places; the words are about this one: Bangkok's best weeks are in season, though never above 0.5.
-  const state = season >= 0.75 * y.best ? "In season" : season >= 0.25 * y.best ? "Edge of season" : "Out of season";
-  return { season: round2(season), seasonNote: state, seasonWhy: whyOf(trip.activity, y.airports, days, state) };
+  const why = y.parts.map((p) => whyOf(p.activity, p.airports, days, stateOf(mean(days.map((i) => p.days[i])), p.best)));
+  return { season: round2(season), seasonNote: stateOf(season, y.best), seasonWhy: [...new Set(why)].slice(0, 2).join(" · ") };
 }
+
+const stateOf = (season: number, best: number) => (season >= 0.75 * best ? "In season" : season >= 0.25 * best ? "Edge of season" : "Out of season");
 
 const weeks = (days: number) => {
   const n = Math.max(1, Math.round(Math.abs(days) / 7));
@@ -222,7 +250,7 @@ export function crowdsIn(countryCode: string, depart: ISODate, ret: ISODate): st
 export const landingOf = (segments?: Segment[]): string[] => (segments?.length ? [segments[segments.length - 1].to] : []);
 
 /** Everything about a window that doesn't depend on its fare: season fit, crowds, and what the weather is usually like. */
-export function windowFacts(trip: Pick<Trip, "activity" | "countryCode" | "months" | "airports">, depart: ISODate, ret: ISODate, landing: string[] = []): SeasonFit & { crowds?: string; weather?: Weather } {
+export function windowFacts(trip: Pick<Trip, "activity" | "alsoFor" | "countryCode" | "months" | "airports">, depart: ISODate, ret: ISODate, landing: string[] = []): SeasonFit & { crowds?: string; weather?: Weather } {
   return {
     ...seasonFit(trip, depart, ret, landing),
     crowds: crowdsIn(trip.countryCode, depart, ret),
@@ -250,17 +278,26 @@ const codesOf = (place: Place) => place.cities.flatMap((c) => c.codes);
 const NOUN: Record<Activity, string> = { foliage: "foliage", skiing: "skiing", beach: "beaches", food: "food", city: "wandering", hiking: "hiking" };
 const dayMonth = (md: MonthDay) => `${Number(md.slice(3))} ${month(Number(md.slice(0, 2)))}`;
 
+const inList = (goals: Activity[], word: "and" | "or") => {
+  const nouns = goals.map((g) => NOUN[g]);
+  return nouns.length < 2 ? nouns.join("") : `${nouns.slice(0, -1).join(", ")} ${word} ${nouns[nouns.length - 1]}`;
+};
+
 /** Why the form can't suggest months. */
-export function noSeason(activity: Activity, place: Place): string {
+export function noSeason(goals: Goals, place: Place): string {
   const { text } = cityNames(place, ""), there = text ? `in ${text}` : "there";
+  const [activity, ...more] = listOf(goals);
+  if (more.length) return `There's no best season for ${inList([activity, ...more], "or")} ${there}. Pick your months.`;
   if (!yearOf(activity, codesOf(place))) return `No season data for ${NOUN[activity]} ${there} yet. Pick your months.`;
   return activity === "beach" ? `It's never really beach weather ${there}. Pick your months.` : `The weather ${there} is never great. Pick your months.`;
 }
 
 /** When a place is at its best, in a sentence or two. Undefined when there's no season data. */
-export function seasonWords(activity: Activity, place: Place): string | undefined {
-  const airports = codesOf(place), y = seasonYear(activity, airports), months = bestMonths(activity, airports);
-  if (!y || !months) return undefined;
+export function seasonWords(goals: Goals, place: Place): string | undefined {
+  const airports = codesOf(place), all = seasonYear(goals, airports), months = bestMonths(goals, airports);
+  if (!all || !months) return undefined;
+  if (listOf(goals).length > 1) return goalsWords(listOf(goals), all, place, months);
+  const [y] = all.parts, { activity } = y;
   const { text, plural } = cityNames(place, place.name, y.airports), when = monthsInWords(months);
   if (activity === "foliage") {
     const peaks = y.airports.map((a) => FOLIAGE[a]);
@@ -274,6 +311,22 @@ export function seasonWords(activity: Activity, place: Place): string | undefine
   if (goodMonths(y).every(Boolean)) return `${text} ${is} good all year, and best ${when}.`;
   const worst = worstTime(activity, y, months);
   return `${text} ${is} best ${when}.${worst ? ` ${worst}` : ""}`;
+}
+
+/** The same for several goals, saying which of them those months don't suit and which weren't counted. */
+function goalsWords(goals: Activity[], { parts }: TripYear, place: Place, months: number[]): string {
+  const { text, plural } = cityNames(place, place.name, parts.flatMap((p) => p.airports));
+  const suits = (p: TripYear["parts"][number]) => {
+    const scores = monthScores(p.activity, p.airports)!;
+    return Math.max(...months.map((m) => scores[m - 1])) >= 0.25 * p.best;
+  };
+  const suited = parts.filter(suits).map((p) => p.activity), missed = parts.filter((p) => !suits(p)).map((p) => p.activity);
+  const without = goals.filter((g) => !parts.some((p) => p.activity === g));
+  return [
+    `For ${inList(suited, "and")}, ${text} ${plural ? "are" : "is"} best ${monthsInWords(months)}.`,
+    missed.length > 0 && `That's out of season for ${inList(missed, "and")}.`,
+    without.length > 0 && `There's no season for ${inList(without, "or")} there.`,
+  ].filter(Boolean).join(" ");
 }
 
 /** "Oct to Dec is the wettest time", when the worst of the year is much worse than the best. */

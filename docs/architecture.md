@@ -79,7 +79,7 @@ people(id, owner, is_me, name null, age_group /*baby|child|teen|adult|senior*/,
        on_lap, mild_months, easy_journeys, school_holidays, picture jsonb)
 
 trips(id, name, origin, destinations text[], length_days int[],
-      earliest date, latest date, activity text, intent_text,
+      earliest date, latest date, activity text, also_for text[] /*other goals, D-030*/, intent_text,
       cabin, max_stops, max_leave, status /*watching|paused|booked|past*/, booking jsonb null, created_at,
       people uuid[], mild_months,
       adults, children, infants_seat, infants_lap, school_holidays /*set by a trigger from people*/,

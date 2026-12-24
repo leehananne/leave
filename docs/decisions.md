@@ -135,6 +135,13 @@ Why: on an iPhone, a link in an email opens Safari, and an app on the home scree
 The cards say how windows are ranked, where trips are kept, and that fares get checked again. The search's progress shows along the top, the last button opens the top 3 once they're ready, and Skip is always there. It shows once per browser, for someone whose only trip is the one just added (`leave.first-trip` in localStorage). The way back to the list is now a pill button with a house, not a back arrow, matching the guide and the tab bar.
 Why: after a first search it wasn't clear that home is where watched trips are kept, and the search takes about a minute anyway. Alt: a tour before the first trip — rejected, there's nothing to point at yet. Alt: pointers over the real screens — they'd have to follow every layout change. Alt: remember it in the database — a migration, to save one repeat on a second device.
 
+**D-030 · 2026-12-24 · Accepted — A trip can be for up to three things, and the way home is pointed out on the real page.**
+- *Goals:* pick up to three; the rest fade once three are picked. The first is the main one and gives the trip its stamp. Season fit is the average of the goals, leaving out any with no season there. Nothing is picked to start with.
+- *Way home:* the first time someone with one trip sees its results, the page dims around the Trips button, with an arrow and a note. Once per browser (`leave.home-pointer`). The button still works while it's lit. This goes with the guide's second card and changes D-029, which ruled out pointing at real screens: this measures the one button it points at, so it follows the layout.
+- *Words:* the key for the leave strip always shows, not only with special leave. Trip length "includes both travel days", instead of "days away, door to door".
+
+Why: the first people to try Leave wanted nature and food together, took the strip and the length for something else, and still didn't find the way back. Alt: one goal, with the other tiles faded — doesn't let them say what they want. Alt: the best of the goals, not the average — then dates that suit only one look as good as dates that suit both. Alt: no limit — with every goal picked, every month looks the same.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

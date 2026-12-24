@@ -151,15 +151,17 @@ export function LeavePips({ days }: { days: LeaveDay[] }) {
   );
 }
 
-/** What the pips mean. Shown with special leave, whose pip nobody has seen before. */
+/** What the pips mean, for the kinds in `days`: all of a trip's windows, so it stays the same from one to the next. */
 export function PipLegend({ days }: { days: LeaveDay[] }) {
+  const has = (...kinds: LeaveDay["kind"][]) => days.some((d) => kinds.includes(d.kind));
   const names = [...new Set(days.filter((d) => d.kind === "special").map((d) => d.holidayName!))];
-  const items: [LeaveDay["kind"], string][] = [
-    ["leave", "Annual leave"], ["special", names.length === 1 ? names[0] : "Special leave"], ["free", "No leave"], ["holiday", "Public holiday"],
+  const items: [LeaveDay["kind"], string, boolean][] = [
+    ["leave", "Leave day", has("leave")], ["holiday", "Public holiday", has("holiday")],
+    ["special", names.length === 1 && names[0].length <= 14 ? names[0] : "Special leave", has("special")], ["free", "No leave", has("free", "weekend")],
   ];
   return (
     <span className="lv-piplegend" aria-hidden="true">
-      {items.map(([kind, label]) => <span key={kind}><i className={`sdw-pip sdw-pip--${kind}`} /><span>{label}</span></span>)}
+      {items.filter(([, , shown]) => shown).map(([kind, label]) => <span key={kind}><i className={`sdw-pip sdw-pip--${kind}`} /><span>{label}</span></span>)}
     </span>
   );
 }
@@ -182,7 +184,8 @@ export function SeasonLine({ w }: { w: Pick<PricedWindow, "season" | "seasonNote
   return (
     <span className="lv-season">
       <SeasonIndicator score={w.season} note={w.seasonNote} />
-      {w.seasonWhy && <small>{w.seasonWhy}</small>}
+      {/* One line per goal, so none breaks in the middle. */}
+      {w.seasonWhy?.split(" · ").map((why) => <small key={why}>{why}</small>)}
       {w.crowds && <small className="lv-season__crowds"><Icon name="users" size="sm" />{w.crowds} crowds</small>}
     </span>
   );

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hueFor, toISO } from "@/lib/domain";
 import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
+import { goalsOf, MAX_GOALS } from "@/lib/data/goals";
 import { loadPlaces, pick, picksOf, placeFor, searchPlaces, type Destination, type PlaceIndex } from "@/lib/data/place-search";
 import { airportsFor, findPlace, PLACES } from "@/lib/data/places";
 import { searchPoints } from "@/lib/data/metros";
@@ -36,7 +37,8 @@ interface Initial {
   query?: string;
   /** Who else is going, by id. */
   people?: string[];
-  goal: Activity;
+  /** The main one first. */
+  goals: Activity[];
   when?: "best" | "months";
   months?: number[];
   min: number;
@@ -58,12 +60,12 @@ export function AddTripPage({ editId, dest, preset }: { editId?: string; dest: s
 
 /** The form as it was filled in, rebuilt from a saved trip. */
 function fromTrip(t: Trip): Initial {
-  const best = bestMonths(t.activity, t.airports);
+  const best = bestMonths(goalsOf(t), t.airports);
   const sameMonths = !!t.months && !!best && t.months.length === best.length && t.months.every((m) => best.includes(m));
   return {
     dest: { countryCode: t.countryCode, codes: t.airports, name: t.name, localName: t.localName },
     people: t.people,
-    goal: t.activity,
+    goals: goalsOf(t),
     when: t.months && !sameMonths ? "months" : "best",
     months: t.months,
     min: Math.min(...t.lengths),
@@ -85,7 +87,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const { others, status: peopleStatus } = usePeople();
   const [going, setGoing] = useState<string[]>(initial.people ?? []);
   const people = others.filter((p) => going.includes(p.id));
-  const [goal, setGoal] = useState<Activity>(initial.goal);
+  const [goals, setGoals] = useState<Activity[]>(initial.goals);
   const [when, setWhen] = useState<"best" | "months">(initial.when ?? "best");
   const [months, setMonths] = useState<number[]>(initial.months ?? []);
   const [len, setLen] = useState({ min: initial.min, max: initial.max });
@@ -100,14 +102,18 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const results = useMemo(() => index && searchPlaces(index, query, settings.homeAirport), [index, query, settings.homeAirport]);
 
   const hue = dest ? hueFor(dest.countryCode) : "stone";
-  const best = dest && bestMonths(goal, dest.codes);
+  const best = dest && bestMonths(goals, dest.codes);
   // Without season data only months can be picked. `when` stays, so the next place or goal with data shows its best season again.
-  const mode = dest && !best ? "months" : when;
-  const scores = dest && monthScores(goal, dest.codes);
-  const hint = place ? seasonHint(place.place, goal, len.max, today, people, len.min) : undefined;
-  const pickedHint = place && !best ? noSeason(goal, place.place)
+  const mode = dest && goals.length > 0 && !best ? "months" : when;
+  const scores = dest && monthScores(goals, dest.codes);
+  const hint = place ? seasonHint(place.place, goals, len.max, today, people, len.min) : undefined;
+  const pickedHint = place && goals.length > 0 && !best ? noSeason(goals, place.place)
     : monthsHint(months, len.max, today, people, len.min) ?? (scores && "The longer the bar, the better the month.");
 
+  const toggleGoal = (g: Activity) => {
+    setGoals((gs) => (gs.includes(g) ? gs.filter((x) => x !== g) : [...gs, g]));
+    setProblem(undefined);
+  };
   const onDest = (next: Destination | undefined) => {
     if (next && searchPoints(next.codes).length > MAX_AIRPORTS && next.codes.length > (dest?.codes.length ?? 0)) {
       setProblem({ ok: false, field: "dest", error: `I can compare up to ${MAX_AIRPORTS} places in one trip.` });
@@ -140,12 +146,17 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       search.current?.focus();
       return;
     }
+    const [activity, ...alsoFor] = goals;
+    if (!activity) {
+      setProblem({ ok: false, field: "activity", error: "What's it for? Pick at least one." });
+      return;
+    }
     // Saving now would quietly take them off the trip.
     if (going.length > 0 && peopleStatus !== "ready") {
       setProblem({ ok: false, field: "people", error: "Couldn't load the people you travel with. Try again in a moment." });
       return;
     }
-    const r = draftTrip({ dest: place.name, place: place.place, picked: place.place.cities.map((c) => c.label), people, activity: goal, when: mode, months, min: len.min, max: len.max }, today);
+    const r = draftTrip({ dest: place.name, place: place.place, picked: place.place.cities.map((c) => c.label), people, activity, alsoFor, when: mode, months, min: len.min, max: len.max }, today);
     if (!r.ok) {
       setProblem(r);
       // Its best season can't be searched yet: open the month picker, keeping the message that says why.
@@ -223,14 +234,18 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       </section>
 
       <section className="lv-add__sec">
-        <h2 className="title" style={{ margin: 0 }}>What for?</h2>
-        <div className="lv-goals" role="group" aria-label="Trip goal">
+        <div className="lv-add__row">
+          <h2 className="title" style={{ margin: 0 }}>What for?</h2>
+          <span className="caption sdw-muted">Pick up to {MAX_GOALS}</span>
+        </div>
+        <div className="lv-goals" role="group" aria-label="Trip goals">
           {GOALS.map((g) => (
-            <button key={g.id} type="button" className="lv-goal" aria-pressed={goal === g.id} onClick={() => { setGoal(g.id); setProblem(undefined); }}
+            <button key={g.id} type="button" className="lv-goal" aria-pressed={goals.includes(g.id)} onClick={() => toggleGoal(g.id)}
+              disabled={goals.length >= MAX_GOALS && !goals.includes(g.id)}
               style={{ background: `var(--sticker-${ACTIVITY_HUE[g.id]}-fill)`, color: `var(--sticker-${ACTIVITY_HUE[g.id]}-ink)` }}>
               <Doodle name={g.doodle} size={42} className="lv-goal__art" style={{ backgroundColor: "currentColor" }} />
               <span>{g.label}</span>
-              {goal === g.id && <span className="lv-goal__check"><Icon name="check" size="sm" /></span>}
+              {goals.includes(g.id) && <span className="lv-goal__check"><Icon name="check" size="sm" /></span>}
             </button>
           ))}
         </div>
@@ -245,8 +260,8 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         {/* Both fill the same space, so nothing below moves. */}
         <div className="lv-whenbox">
           {mode === "best" ? (
-            <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
-              {hint ?? "Pick a place to see its best months."}
+            <Banner kind="info" icon={goals.length ? ACTIVITY_ICON[goals[0]] : "calendar"}>
+              {hint ?? (!goals.length ? `Pick ${dest ? "" : "a place and "}what it's for to see the best months.` : "Pick a place to see its best months.")}
             </Banner>
           ) : (
             <>
@@ -267,7 +282,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       <section style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div>
           <h2 className="title" style={{ margin: 0 }}>How long?</h2>
-          <p className="caption sdw-muted" style={{ margin: "2px 0 0" }}>Days away, door to door</p>
+          <p className="caption sdw-muted" style={{ margin: "2px 0 0" }}>Includes both travel days</p>
         </div>
         <Stepper
           label="Trip length" less="Shorter" more="Longer"
