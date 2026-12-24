@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SG_HOLIDAYS, amount, num, partyOf, totalPrice, windowsFor } from "@/lib/domain";
+import { SG_HOLIDAYS, amount, num, partyOf, toISO, totalPrice } from "@/lib/domain";
 import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
@@ -9,6 +9,8 @@ import { usePeople } from "@/lib/people-store";
 import { useRanking } from "@/lib/use-trips";
 import { Button, Doodle, Icon, LinkButton } from "@/components/ui";
 import { useFareRun } from "@/lib/fare-run";
+import { windowsOnSale } from "@/lib/fares/refresh";
+import { useNow } from "@/lib/use-now";
 import { useTripStore } from "@/lib/trips-store";
 import { DestinationStamp } from "@/components/leave/identity";
 import { Key } from "@/components/leave/data";
@@ -53,7 +55,7 @@ function Finding({ trip }: { trip: Trip }) {
     : 2;
   const stuck = mode === "waiting" || mode === "unpriced" || mode === "failed";
 
-  const windows = windowsFor(trip).length;
+  const windows = windowsOnSale(trip, toISO(useNow())).length;
   const holidays = SG_HOLIDAYS.filter((h) => h.observed >= trip.earliest && h.observed <= trip.latest).length;
   const screenedNote = run.screened != null && stage > 2 ? `${num(run.screened)} departure dates priced (indicative)` : `Calendar prices into ${trip.airports.join(", ")} for every departure date (indicative)`;
   const pricedNote = run.priced != null && stage > 3 ? `${run.priced} window${run.priced === 1 ? "" : "s"} priced on your airlines` : "Real itineraries, only on your airlines";

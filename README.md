@@ -27,7 +27,7 @@ Nothing here is needed to run the app on sample data. Real values go in Vercel (
 | `SUPABASE_DB_PASSWORD` | The database password for that URL; the script percent-encodes it, so type it as is | The password you set when creating the project (Project Settings → Database to reset it) | `.env.local` on your machine **only**, not Vercel | No | Now (`npm run db:push`) |
 | `CRON_SECRET` | Proves a call to `/api/cron/refresh` came from Vercel Cron (Vercel sends it as a bearer token) | Generate it: `openssl rand -hex 32` | Vercel project variable, **Secret** type | No | Weekly refresh |
 | `SERPAPI_KEY` | Fare search (calendar + flights) | serpapi.com → Dashboard → Your Private API Key | Vercel project variable, **Secret** type | No | Fare checks |
-| `ANTHROPIC_API_KEY` | Add-trip chat and season scores | console.anthropic.com → API Keys | Vercel project variable, **Secret** type | No | Live chat |
+| `ANTHROPIC_API_KEY` | Add-trip chat | console.anthropic.com → API Keys | Vercel project variable, **Secret** type | No | Live chat |
 
 - **Preview deployments** get none of these for now: they run on sample data until a separate preview Supabase project exists.
 - **Names matter.** Next.js only sends variables starting with `NEXT_PUBLIC_` to the browser, and sign-in runs in the browser, so the two public Supabase values must keep that prefix.
@@ -68,7 +68,7 @@ Re-running `db:push` is safe: applied migrations are recorded in `supabase_migra
 <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
 ```
 
-Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0009 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
+Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` at build time, and migrations 0001–0010 applied **before** this code deploys. Fare checks also need `SUPABASE_SECRET_KEY` and `SERPAPI_KEY`; without them a saved trip says fare checks aren't connected. The weekly refresh needs `CRON_SECRET`.
 
 `SERPAPI_BASE_URL` exists only for end-to-end tests (it points the adapter at a stand-in server); never set it on Vercel.
 
@@ -81,11 +81,11 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Leave balance (per-person rules, carry-over, "days left now") | Done, tested (`balance.ts`); Settings, onboarding, Home and sidebar use it |
 | Ranking (cost, Pareto, diversified top 3, archetypes, signal, "why") | Done, tested, runs live in the browser so settings re-rank instantly (R9) |
 | Screens 1–13 from the "Leave — example screens" canvas | Built, responsive (< 640 / 640–1024 / > 1024 px), light + dark |
-| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. The form searches every airport by country, city or name (`src/lib/data/place-search.ts`); the chat takes anywhere too; "best season" from a small table. Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
+| Trips | Saved to Supabase (D-016): add, edit and delete from the tiles form, row-level security per person. The form searches every airport by country, city or name (`src/lib/data/place-search.ts`); the chat takes anywhere too; "best season" from climate averages and published dates (D-026). Signed out of Supabase (preview deploys) the sample trips show and new ones live only in memory |
 | Fares | Fare refresh job (D-017): screen with the SerpApi calendar, price the top 3, keep the best itinerary per window, save snapshots and rankings. Runs when a trip is saved or its search changes, on "Check prices", and daily via Vercel Cron for trips that are due (weekly; every 3 days in the 6 weeks before departure). Stops before a run that would exceed the month's SerpApi searches. Sample trips keep their sample prices |
 | Travellers | Done (D-020): people saved in Settings with an age group, preferences and a letter or doodle; who's going on each trip, in the form and the chat; group fares, ranked per person; school holidays and weather. Needs migration 0007 |
 | Airlines | Done (D-021): 64 to pick from, all off to start, with logos and alliances; a trip none of yours reach lists the ones that do. Needs migration 0008 |
-| Supabase schema | `supabase/migrations/0001`–`0009` (apply with `npm run db:push`, or the SQL Editor files) |
+| Supabase schema | `supabase/migrations/0001`–`0010` (apply with `npm run db:push`, or the SQL Editor files) |
 | Sign-in | Done (D-014, D-019, D-022): link by email, invite-only, stays signed in; settings and leave saved to Supabase. Off without the Supabase variables (sample data) |
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
@@ -102,7 +102,7 @@ public/airlines/              Airline logos by IATA code (D-021)
 supabase/migrations/          Postgres schema from architecture.md §4, with RLS (npm run db:push)
 scripts/db.mjs                Runs those migrations with the Supabase CLI and SUPABASE_DB_URL
 scripts/airports.mjs          Rebuilds the airport list the chat checks codes against (src/lib/data/airports.json)
-scripts/climate.mjs           Rebuilds average temperatures per airport (src/lib/data/climate.json)
+scripts/climate.mjs           Rebuilds average temperatures and rain per airport (src/lib/data/climate.json)
 scripts/sql-editor.mjs        Bundles them into one file for Supabase's SQL Editor (supabase/sql-editor/)
 src/
   styles/leave/               tokens.css + bundle.css, vendored from the design system unchanged
@@ -200,6 +200,7 @@ src/
 
 ## Data credits
 
-- Temperatures: [Meteostat](https://meteostat.net), [CC BY 4.0](https://dev.meteostat.net/license), averaged by month and matched to airports by `scripts/climate.mjs`.
+- Temperatures and rain: [Meteostat](https://meteostat.net), [CC BY 4.0](https://dev.meteostat.net/license), averaged by month and matched to airports by `scripts/climate.mjs`. Where it has no station: [NASA POWER](https://power.larc.nasa.gov), public domain.
+- Foliage, ski, trail and crowded-week dates: sources are listed beside them in `src/lib/data/season-dates.ts`.
 - Airports: [OurAirports](https://ourairports.com/data/), public domain.
 - School terms and holidays: Ministry of Education, Singapore. Public holidays: Ministry of Manpower, Singapore.

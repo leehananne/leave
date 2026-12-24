@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
   ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, oneDp, sgd,
-  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricePoint, type RankedWindow,
+  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricedWindow, type PricePoint, type RankedWindow,
   type Signal, type Weather, type WeatherFeel,
 } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -156,13 +156,24 @@ export function PipLegend({ days }: { days: LeaveDay[] }) {
 
 /* ---------- Season fit: 5 steps, count readable without colour ---------- */
 export function SeasonIndicator({ score, note }: { score: number; note: string }) {
-  const on = Math.max(1, Math.ceil(score * 5));
+  const on = Math.ceil(score * 5);
   return (
     <span className="sdw-season">
       <span className="sdw-season__steps" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`sdw-season__step ${i <= on ? "sdw-season__step--on" : ""}`} />)}
       </span>
       <span><span className="sdw-season__score">{score.toFixed(2)}</span> · {note}</span>
+    </span>
+  );
+}
+
+/** The season score with its reason, and a note when everyone else is travelling too. */
+export function SeasonLine({ w }: { w: Pick<PricedWindow, "season" | "seasonNote" | "seasonWhy" | "crowds"> }) {
+  return (
+    <span className="lv-season">
+      <SeasonIndicator score={w.season} note={w.seasonNote} />
+      {w.seasonWhy && <small>{w.seasonWhy}</small>}
+      {w.crowds && <small className="lv-season__crowds"><Icon name="users" size="sm" />{w.crowds} crowds</small>}
     </span>
   );
 }

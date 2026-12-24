@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, windowsFor, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
+import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
 import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { isPast, isWatched } from "@/lib/data/bookings";
 import { BookingSheet } from "@/components/leave/booking-sheet";
@@ -11,6 +11,7 @@ import { Ticket } from "@/components/leave/ticket";
 import { TripGate } from "@/components/leave/trip-gate";
 import { useTripStore } from "@/lib/trips-store";
 import { useFareRun, type FareRun } from "@/lib/fare-run";
+import { windowsOnSale } from "@/lib/fares/refresh";
 import type { Trip } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
@@ -248,7 +249,7 @@ function noFaresTitle(reason?: string) {
 
 /** Saved, but not priced yet: a run is going, failed, can't run here, or hasn't been asked for. */
 function AwaitingFares({ trip, run, onCheck }: { trip: Trip; run: FareRun; onCheck: () => void }) {
-  const windows = windowsFor(trip).length;
+  const windows = windowsOnSale(trip, toISO(useNow())).length;
   const searching = `${num(windows)} date windows${trip.schoolHolidays ? " in the school holidays" : ""}, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
   const busy = run.phase === "starting" || run.phase === "running";
   const [title, body] =
@@ -299,7 +300,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
   const canFavour = partyOf({ ...trip, mildMonths: true }, others).mild;
   if (c.deltas.price > 0) reasons.push(`its fare is ${c.deltas.price > 200 ? "much " : ""}lower`);
   if ((c.deltas.weather ?? 0) >= 0.5) reasons.push(`it's ${milder} for ${mild}`);
-  if (c.deltas.season > 0) reasons.push(a.season >= 0.9 ? `it lands in ${a.seasonNote.toLowerCase()}` : "the season suits it better");
+  if (c.deltas.season > 0) reasons.push(a.seasonNote === "In season" ? "it lands in season" : "the season suits it better");
   if (dL > 0) reasons.push(`it saves ${group ? "you " : ""}${num(dL)} leave day${dL === 1 ? "" : "s"}`);
   const cost = dL < 0 ? `No.${a.rank} costs ${num(-dL)} more leave day${dL === -1 ? "" : "s"}, but ` : `No.${a.rank} wins because `;
   const leaveWord = group ? "Your leave" : "Leave";
@@ -351,7 +352,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
         {row("weather", `${heat && !cold ? "Heat" : cold && !heat ? "Cold" : "Weather"} for ${mild}`)}
         {row("stops", `Stops${easyFor} · ${a.stops === b.stops ? `both ${a.stops}` : `${a.stops} vs ${b.stops}`}`)}
         {row("duration", `Flight time${easyFor}`)}
-        {party.mild.length > 0 && <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>Weather is the usual climate, not a forecast. Data: Meteostat.</p>}
+        <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>Season and weather are a usual year, not a forecast. Climate data: Meteostat and NASA POWER.</p>
       </div>
 
       {canFavour.length > 0 && (

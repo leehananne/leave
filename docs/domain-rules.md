@@ -192,15 +192,53 @@ Dates include the weekends on either side. Schools are also off on 5 Jul (Youth 
 
 ### 6.2 Weather
 
-For people who favour milder months. It uses each airport's average daily low and high by month (`src/lib/data/climate.json`, from [Meteostat](https://meteostat.net), CC BY 4.0), averaged over the window. This is the usual climate, not a forecast.
+For people who favour milder months. It uses each airport's average daily low and high by month (`src/lib/data/climate.json`, §7.1), averaged over the window. This is the usual climate, not a forecast.
 
 ```
 heat      = clamp01(max((high − 27) / 8, (low − 20) / 8))
 cold      = clamp01((2 − low) / 10)
 harshness = max(heat, cold)            # 0 mild … 1 harsh
 ```
-Warm nights stand in for humidity, which the table doesn't have. An airport with no figures (KBV and ZQN among the built-in places) isn't weighed. A trip can switch the weather off, for a ski trip say.
+Warm nights stand in for humidity, which the table doesn't have. An airport with no figures isn't weighed. A trip can switch the weather off, for a ski trip say.
 
 ### 6.3 Easier journeys
 
 When someone going favours easier journeys, a stop and an extra hour each cost twice as much (`ranking-algorithm.md` §4).
+
+## 7. Season (D-026)
+
+How good each day of a usual year is for an activity at an airport, from 0 to 1. Implemented in `src/lib/data/season.ts`; the dates are in `season-dates.ts`, each with its source. The fare job and the app use the same functions.
+
+### 7.1 Climate table
+
+`climate.json` has average daily low, high and rain by month for 1,147 airports: [Meteostat](https://meteostat.net) (CC BY 4.0) from the nearest suitable station, and [NASA POWER](https://power.larc.nasa.gov) daily data for 2016–2025 where no station has figures. Values slide between the middles of the months. Rebuild with `node scripts/climate.mjs`.
+
+### 7.2 One day's score
+
+```
+wet     = clamp01((rain mm/day − 2) / 7)
+beach   = (1 − wet) · clamp01((high − 20) / 6)
+city    = clamp01(1 − max(0, 16 − high) / 14 − max(0, high − 28) / 8) · (1 − 0.5 · wet)
+foliage = clamp01((21 − days from peak) / 14)          # full within a week, gone at three
+skiing  = 0 when lifts are shut, else snow depth / deepest month
+hiking  = full while trails are open, fading over two weeks either side
+```
+
+- **Food and wander** use `city`. So does **hiking** where there's no trail season on file (Japan Alps, Nepal and New Zealand have one).
+- **Foliage** covers Japan, Korea except Busan, Beijing and Queenstown. Japan is the 2016–2025 average, because the official 1991–2020 normals now run early. Korea is the 1991–2020 normal for the nearest mountain, as quoted in the news.
+- **Skiing** covers Hokkaido, Tokyo and Niigata (Yuzawa), Nagoya (Hakuba), Seoul and Yangyang (Pyeongchang), Queenstown, Christchurch, Sydney and Canberra (Snowy Mountains), Melbourne and Avalon. With no depth figures (Korea, New Zealand, Victoria), snow builds to a date when most runs are open and thins after it.
+- **Estimates of ours:** when most runs are open in New Zealand and Victoria, and Nepal's spring counting 0.8 of its autumn.
+- **Beach** is weather only. It doesn't know whether a city has a beach.
+
+### 7.3 What follows from it
+
+- **Several cities:** the average, each city once, leaving out those without data. Once a window's flights are known, the airport it lands at.
+- **Words:** in season at 75% or more of the place's best day, out of season under 25%, edge of season between. They're relative to the place: Bangkok's best weeks are in season though they never score above 0.5.
+- **Best months:** the run of months around the best one with at least three days at 80% of the place's best, four at most.
+- **No season:** a place whose best day is under 0.2, or with no data. The form then asks for months and says why.
+
+### 7.4 Crowded weeks
+
+New Year, Golden Week and Obon in Japan; Lunar New Year in China, Hong Kong, Korea, Taiwan and Vietnam; Labour Day and National Day weeks in China; Chuseok; Songkran. A window touching one says "Golden Week crowds". The score doesn't change. **Lunar dates are typed in for 2027 only: add 2028 with the 2028 holidays.**
+
+**Test cases** (`season.test.ts`): peaks and fades, windows over the new year, several cities, the landing airport, places with no data, crowded weeks, and the sentences the form shows.

@@ -1,5 +1,3 @@
-import type { Activity, Trip } from "./types";
-
 /**
  * Countries a short or medium hop from Singapore, with the airports each city resolves to. Hand-kept: these are what
  * the destination search lists before anything is typed, and first within a country. The rest come from
@@ -91,43 +89,4 @@ export function findPlace(query: string): PlaceMatch | undefined {
 /** Airport codes for the picked cities, in catalogue order. */
 export function airportsFor(place: Place, picked: string[]): string[] {
   return place.cities.filter((c) => picked.includes(c.label)).flatMap((c) => c.codes);
-}
-
-/**
- * Best departure months (1–12) per activity and country. Hand-kept and deliberately short: where there's no entry,
- * the form asks for months instead of guessing. Season scores for ranking come later (architecture.md §1).
- */
-interface Season {
-  months: number[];
-  note?: string;
-}
-
-export const BEST: Partial<Record<Activity, Record<string, Season>>> = {
-  foliage: {
-    JP: { months: [10, 11, 12], note: "Foliage in Japan usually peaks mid-Nov to early Dec." },
-    KR: { months: [10, 11], note: "Korean autumn colour usually peaks from mid-Oct to early Nov." },
-    CN: { months: [10, 11] },
-    NZ: { months: [4, 5] },
-  },
-  skiing: {
-    JP: { months: [1, 2], note: "Powder is usually best from mid-Jan to late Feb." },
-    KR: { months: [1, 2] },
-    NZ: { months: [7, 8] },
-    AU: { months: [7, 8] },
-  },
-  beach: {
-    TH: { months: [12, 1, 2, 3], note: "The Andaman coast (Phuket, Krabi) is driest from Dec to Mar." },
-    ID: { months: [5, 6, 7, 8, 9], note: "Bali's dry season runs roughly May to Sep." },
-    PH: { months: [1, 2, 3, 4] },
-    MV: { months: [1, 2, 3, 4] },
-  },
-  hiking: {
-    JP: { months: [7, 8, 9], note: "The Japan Alps trails are usually open from July to September." },
-    NP: { months: [10, 11] },
-    NZ: { months: [12, 1, 2, 3] },
-  },
-};
-
-export function bestSeason(activity: Activity, countryCode: string): Season | undefined {
-  return BEST[activity]?.[countryCode];
 }

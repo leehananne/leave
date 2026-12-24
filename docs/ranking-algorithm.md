@@ -13,6 +13,8 @@ Annotate each window with `leave_days`, `days_off`, `holidays_covered` (`domain-
 
 Optional pre-filters: drop windows whose `leave_days` exceeds `max_leave` (trip setting), and, when someone going only travels in the school holidays, windows that miss a school day (`domain-rules.md` §6.1).
 
+The range can run past what airlines sell (about 330 days). Each fare check keeps only the windows whose return is on sale that day, so later dates join as they open (D-027).
+
 ## 2. Two-stage pricing
 
 1. **Screening (cheap, indicative):** a calendar-style price per departure date for the route (SerpApi Google Flights Calendar engine). Gives `P_screen(w)` for every window.
@@ -24,10 +26,11 @@ Detailed pricing can show that a cheap screened window has no valid itinerary on
 
 ## 3. Season fit
 
-`season(dest, month, activity) ∈ [0, 1]`, stored in `season_scores`.
-- Drafted once per (destination, activity) by Claude, which also writes a one-line rationale and flags crowd peaks (e.g. Golden Week late Apr–early May in Japan, Lunar New Year). Crowd peaks reduce the score.
-- Cached; manually overridable; never regenerated silently.
-- Window season fit = mean of the daily score across the window's days (handles windows that straddle months).
+`S(w) ∈ [0, 1]` is the average, over the window's days, of how good each day of a usual year is for the activity at that airport. The daily scores are fixed rules over climate averages and a hand-kept table of dates (`domain-rules.md` §7, D-026); no LLM is involved.
+- A trip to several cities uses their average until a window's flights are known, then the airport it lands at.
+- When the person picks their own months, only those months are searched, and `S(w)` still ranks the dates inside them.
+- With no data for a place and activity, `S(w)` is the share of the window inside the months picked.
+- Crowded weeks (Golden Week, Lunar New Year) are a note on the window. They don't change the score: fares already carry the demand.
 
 ## 4. Scoring
 
@@ -47,7 +50,7 @@ cost(w) = P(w) / n                 # average fare per person; n = everyone going
 | Param | Meaning | Default |
 |---|---|---|
 | λ | SGD value of one leave day | 200 |
-| μ | SGD gap between perfect and worst season | 600 |
+| μ | SGD handicap between perfect and worst season; used only to compare windows, never paid | 600 |
 | ρ | SGD per extra stop | 80 |
 | τ | SGD per hour above the fastest valid itinerary | 15 |
 | ω | SGD per person between mild and the harshest weather; a constant, not a setting | 360 |
@@ -83,14 +86,14 @@ for w in sorted:
 - Staleness: snapshot > 48 h old → shown as stale; screening-only prices are labelled "indicative".
 
 ## 8. Worked example (illustrative numbers)
-Trip: 9 days, Japan, food trip (season 0.8 outside crowd peaks), May 2027.
+Trip: 9 days, Japan, food trip (season 0.8 throughout), May 2027.
 
 | | W1: 15–23 May | W2: 22–30 May | W3: 1–9 May |
 |---|---|---|---|
 | Price (SGD) | 1,150 | 980 | 1,400 |
 | Leave days | 3 | 5 | 5 (Labour Day falls on Sat) |
-| Season fit | 0.8 | 0.8 | 0.5 (Golden Week crowds) |
-| cost = P + 200L + 600(1−S) | 1,150 + 600 + 120 = **1,870** | 980 + 1,000 + 120 = **2,100** | 1,400 + 1,000 + 300 = **2,700** |
+| Season fit | 0.8 | 0.8 | 0.8 (note: Golden Week) |
+| cost = P + 200L + 600(1−S) | 1,150 + 600 + 120 = **1,870** | 980 + 1,000 + 120 = **2,100** | 1,400 + 1,000 + 120 = **2,520** |
 | Rank | 1 · Least leave | 2 · Cheapest | 3 |
 
 ## 9. Testing

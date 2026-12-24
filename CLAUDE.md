@@ -5,7 +5,7 @@ It shows the top 3 windows per trip, using an airline allowlist and the Singapor
 Personal app, invite-only, deployed on Vercel. The owner is a UX architect and engineer: explain at graduate engineering level, concise, no padding.
 
 ## Source of truth
-- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-022), design-brief.md, spike-serpapi.md.
+- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-027), design-brief.md, spike-serpapi.md.
 - `design-system/` is the Leave design system (D-010): tokens.json, README.md, doodles.
 - A change in direction gets a new D-0xx entry in docs/decisions.md (date · status · decision, then Why / Alt).
 
@@ -35,14 +35,14 @@ Personal app, invite-only, deployed on Vercel. The owner is a UX architect and e
 - `src/app`: routes. Screens: welcome, settings, trips/new (tiles form, plus chat), trips/[id] (detail, calendar, finding), updates. API: api/trips/[id]/refresh and api/cron/refresh.
 - `src/components/leave`: app components. `components/ui` and `components/shell`: primitives and the app frame.
 - `src/lib/domain`: pure, tested rules: leave counting, holidays, balance, days off, allowlist, windows, ranking.
-- `src/lib/data`: place catalogue, season table, trip drafting, sample fixtures.
+- `src/lib/data`: place catalogue, season scores (season.ts; dates and sources in season-dates.ts), climate table, trip drafting, sample fixtures.
 - `src/lib/fares`: SerpApi adapter (serpapi.ts), the pure refresh pipeline (refresh.ts), DB side (refresh-db.ts), recorded SerpApi responses in fixtures/.
 - `src/lib/supabase`: browser, server and admin clients; table mappers (trips-db.ts, settings-db.ts).
 - `src/lib/trips-store.tsx` is the client trip state; `src/lib/fare-run.ts` polls a fare run's progress.
-- `supabase/migrations`: 0001–0008, all applied in production.
+- `supabase/migrations`: 0001–0010, all applied in production.
 
 ## Rules
-- Ranking is deterministic code (D-001, D-002). An LLM may only do intake, season drafting and explanations, never prices or rankings.
+- Ranking is deterministic code (D-001, D-002). An LLM may only do intake and explanations, never prices, season scores or rankings (D-026).
 - The allowlist applies to the operating carrier of every segment, not the marketing carrier (D-004, D-008).
 - Weekday departures at or after 19:00 cost no leave (D-009). Saturday-holiday handling is a per-person setting (D-006).
 - Fare job (D-017, D-021):

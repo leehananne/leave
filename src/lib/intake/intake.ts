@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { addDays, AGE_GROUP, AGE_GROUPS } from "@/lib/domain";
 import { countryOfAirport } from "@/lib/data/airports";
-import { BEST, PLACES } from "@/lib/data/places";
+import { PLACES } from "@/lib/data/places";
+import { bestMonths } from "@/lib/data/season";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/data/trip-draft";
 import type { ChatMessage } from "@/lib/data/types";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
@@ -106,7 +107,10 @@ export function toModelMessages(history: Pick<ChatMessage, "role" | "text">[], t
 
 export function systemPrompt({ today, homeAirport, maxStops, people }: IntakeContext): string {
   const places = PLACES.map((p) => `- ${p.name} (${p.countryCode}): ${p.cities.map((c) => `${c.label} ${c.codes.join("/")}`).join(", ")}`).join("\n");
-  const seasons = Object.entries(BEST).map(([activity, by]) => `- ${activity}: ${Object.entries(by).map(([cc, s]) => `${cc} ${monthList(s.months)}`).join("; ")}`).join("\n");
+  const seasons = TripSoFar.shape.activity.unwrap().options.map((activity) => `- ${activity}: ${PLACES.flatMap((p) => p.cities).flatMap((c) => {
+    const months = bestMonths(activity, c.codes);
+    return months ? [`${c.label} ${monthList(months)}`] : [];
+  }).join("; ")}`).join("\n");
   const saved = people.filter((p) => !p.isMe).map((p) => `- ${JSON.stringify(mentionOf(p))}`).join("\n");
   const ages = AGE_GROUPS.map((g) => `${g} (${AGE_GROUP[g].ages})`).join(", ");
   const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString("en-SG", { weekday: "long", timeZone: "UTC" });
@@ -144,6 +148,6 @@ ${saved || "None yet."}
 # Airports the app already uses
 ${places}
 
-# Season table (departure months)
+# Season table (best departure months, by city)
 ${seasons}`;
 }

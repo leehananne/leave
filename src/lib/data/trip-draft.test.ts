@@ -43,7 +43,7 @@ describe("searchSpan", () => {
 
   it("skips the tail of a season for the next one when that has more days on sale", () => {
     // Oct–Dec on 16 Dec: 14 days left this year vs 1 Oct–11 Nov 2027 on sale.
-    expect(searchSpan([10, 11, 12], 8, TODAY)).toMatchObject({ earliest: "2027-10-01", lastDepart: "2027-11-11", months: [10, 11, 12] });
+    expect(searchSpan([10, 11, 12], 8, TODAY)).toMatchObject({ earliest: "2027-10-01", lastDepart: "2027-11-11", latest: "2028-01-07", months: [10, 11, 12] });
   });
 
   it("orders seasons from today and allows a gap between them", () => {
@@ -51,9 +51,9 @@ describe("searchSpan", () => {
     expect(searchSpan([2, 12], 5, TODAY)).toMatchObject({ earliest: "2026-12-18", lastDepart: "2027-02-28", months: [12, 2] });
   });
 
-  it("stops at the sale horizon", () => {
+  it("keeps the whole season when only its start is on sale", () => {
     const horizon = addDays(TODAY, SALE_HORIZON_DAYS); // 2027-11-11
-    expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: horizon, months: [11] });
+    expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: "2027-12-06", months: [11] });
   });
 
   it("gives up when nothing is on sale yet", () => {
@@ -78,7 +78,7 @@ describe("draftTrip", () => {
       ok: true,
       draft: {
         name: "Japan", countryCode: "JP", localName: "日本", airports: ["HND", "NRT", "KIX"], activity: "foliage",
-        lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
+        lengths: [5, 6, 7, 8], earliest: "2026-12-18", latest: "2027-01-07", months: [11, 12],
       },
     });
   });
@@ -98,11 +98,25 @@ describe("draftTrip", () => {
   });
 
   it("asks for months where there's no season data instead of guessing", () => {
-    const r = draftTrip({ ...base, activity: "food" }, TODAY);
-    expect(r).toMatchObject({ ok: false, field: "months", error: expect.stringContaining("Pick the months") });
-    expect(seasonHint("Japan", "food", 8, TODAY)).toBeUndefined();
+    const r = draftTrip({ ...base, dest: "Taiwan", picked: ["Taipei"] }, TODAY);
+    expect(r).toMatchObject({ ok: false, field: "months", error: "No season data for foliage in Taipei yet. Pick your months." });
+    expect(seasonHint("Taiwan", "foliage", 8, TODAY)).toBeUndefined();
+  });
+
+  it("says when a place is at its best, and what of that is on sale", () => {
     expect(seasonHint("Japan", "foliage", 8, TODAY)).toBe(
-      "Foliage in Japan usually peaks mid-Nov to early Dec. I'll look at departures across Oct–Dec 2027.");
+      "Leaves in Tokyo and Osaka usually peak between 28 Nov and 10 Dec. I'll look at departures across Nov, Dec 2026.");
+    expect(seasonHint("Japan", "foliage", 8, "2026-12-24")).toBe(
+      "Leaves in Tokyo and Osaka usually peak between 28 Nov and 10 Dec. Flights are on sale up to 19 Nov so far.");
+    expect(seasonHint("Queenstown", "foliage", 8, TODAY)).toBe(
+      "Leaves in Queenstown usually peak around 25 Apr. I'll look at departures across Apr, May 2027.");
+    expect(seasonHint("Hong Kong", "city", 5, TODAY)).toMatch(/^Hong Kong is best from Nov to Feb\. Jun to Aug is the wettest time\./);
+  });
+
+  it("keeps given dates that aren't on sale yet", () => {
+    const r = draftTrip({ ...base, when: "dates", dates: { from: "2027-11-01", to: "2027-12-20" } }, TODAY);
+    expect(r.ok && r.draft).toMatchObject({ earliest: "2027-11-01", latest: "2027-12-20", months: [11, 12] });
+    expect(draftTrip({ ...base, when: "dates", dates: { from: "2027-12-01", to: "2027-12-20" } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining("too far ahead") });
   });
 
   it("produces windows that only leave in the picked months", () => {
@@ -128,7 +142,7 @@ describe("trip rows", () => {
     };
     expect(fromRow(row)).toEqual({
       id: "t1", name: "Japan", countryCode: "JP", localName: "日本", origin: "SIN", airports: ["HND", "NRT", "KIX"], activity: "foliage",
-      hue: undefined, lengths: [5, 6, 7, 8], earliest: "2027-10-01", latest: "2027-11-11", months: [10, 11, 12],
+      hue: undefined, lengths: [5, 6, 7, 8], earliest: "2026-12-18", latest: "2027-01-07", months: [11, 12],
       cabin: "economy", maxStops: 1, maxLeave: 4.5, status: "paused", fetchedAt: undefined, refreshError: undefined,
       noFaresReason: undefined, priced: [],
       people: ["mum", "kai"], seats: { adults: 2, children: 1, infantsSeat: 0, infantsLap: 0 }, schoolHolidays: true, mildMonths: false,

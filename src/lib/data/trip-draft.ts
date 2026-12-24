@@ -3,7 +3,8 @@ import {
   type ISODate, type Person,
 } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
-import { airportsFor, bestSeason, findPlace, type Place } from "./places";
+import { airportsFor, findPlace, type Place } from "./places";
+import { bestMonths, noSeason, seasonWords } from "./season";
 import type { Activity, Trip } from "./types";
 
 /** Days between today and the first departure we search, so there's time to book. */
@@ -59,7 +60,7 @@ export type DraftResult =
 export interface Span {
   earliest: ISODate;
   latest: ISODate;
-  /** Last departure date searched. */
+  /** Last departure date on sale so far. */
   lastDepart: ISODate;
   months: number[];
 }
@@ -86,7 +87,8 @@ function runsOf(months: number[]): number[][] {
  * The dates to search for departure `months`. Each run of consecutive months (a season) is searched once: either the
  * one under way or the next one, whichever has more departure days on sale (LEAD_DAYS out to the sale horizon). So on
  * 16 Dec, Oct–Dec foliage means Oct–Nov next year, not the last fortnight of this December; Dec–Jan means this one.
- * Returns run up to `maxLength − 1` days past the last departure month, within the horizon.
+ * `latest` leaves room for a trip departing on the last day of the last month, even past the horizon: the fare job
+ * searches what's on sale each time, so later dates join as airlines open them (D-027). `lastDepart` is what's on sale now.
  */
 export function searchSpan(months: number[], maxLength: number, today: ISODate): Span | undefined {
   const t = toDate(today);
@@ -112,7 +114,7 @@ export function searchSpan(months: number[], maxLength: number, today: ISODate):
   const earliest = picks[0].from;
   const lastDepart = picks.reduce((a, p) => max(a, p.to), picks[0].to);
   const lastEnd = picks.reduce((a, p) => max(a, p.end), picks[0].end);
-  const latest = min(addDays(lastEnd, maxLength - 1), horizon);
+  const latest = addDays(lastEnd, maxLength - 1);
   return { earliest, latest, lastDepart, months: picks.flatMap((p) => p.months) };
 }
 
@@ -124,15 +126,15 @@ export function monthsLabel(months: number[]): string {
   return months.map((m) => monthShort(m - 1)).join(", ");
 }
 
-/** The dates to search when the person gave a first day away and a last day back, trimmed to what's on sale. */
+/** The dates to search when the person gave a first day away and a last day back. Ones not on sale yet are kept (D-027). */
 function datesSpan({ from, to }: { from: ISODate; to: ISODate }, min: number, max: number, today: ISODate): Span | string {
   const soonest = addDays(today, LEAD_DAYS), horizon = addDays(today, SALE_HORIZON_DAYS);
   if (from > horizon) return "Those dates are too far ahead: airlines sell about 11 months out.";
-  const earliest = from > soonest ? from : soonest, latest = to < horizon ? to : horizon;
+  const earliest = from > soonest ? from : soonest, latest = to;
   if (addDays(earliest, max - 1) > latest) return `A ${max}-day trip doesn't fit between those dates.`;
-  const lastDepart = addDays(latest, 1 - min);
+  const end = addDays(latest, 1 - min), lastDepart = end < horizon ? end : horizon;
   const months: number[] = [];
-  for (let d = earliest; d <= lastDepart; d = addDays(d, 1)) {
+  for (let d = earliest; d <= end; d = addDays(d, 1)) {
     const m = toDate(d).getUTCMonth() + 1;
     if (!months.includes(m)) months.push(m);
   }
@@ -164,20 +166,25 @@ function peopleHint(people: Person[], span: Span, min: number, max: number): str
   return mild.length ? `I'll search ${monthsLabel(span.months)} and favour milder dates for ${nameList(mild)}.` : undefined;
 }
 
+/** A place with only the cities picked. */
+const pickedOf = (place: Place, picked: string[]): Place => ({ ...place, cities: place.cities.filter((c) => picked.includes(c.label)) });
+
+const shortDate = (d: ISODate) => `${toDate(d).getUTCDate()} ${monthShort(toDate(d).getUTCMonth())}`;
+
 /**
- * What the dates mean for this trip, as a sentence or two: the best season for the destination and activity, and what
- * whoever's going changes. Undefined when there's no season data.
+ * What the dates mean for this trip, in a few short sentences: when it's at its best, then what whoever's going changes,
+ * or else how much of it is on sale. Undefined when there's no season data. A `Place` has only the cities picked.
  */
 export function seasonHint(dest: string | Place, activity: Activity, maxLength: number, today: ISODate, people: Person[] = [], minLength = maxLength): string | undefined {
-  const place = typeof dest === "string" ? findPlace(dest)?.place : dest;
-  if (!place) return undefined;
-  const season = bestSeason(activity, place.countryCode);
-  if (!season) return undefined;
-  const span = searchSpan(season.months, maxLength, today);
-  if (!span) return undefined;
-  const year = toDate(span.lastDepart).getUTCFullYear();
-  const why = season.note ?? `${place.name} is usually best for this in ${monthsLabel(span.months)}.`;
-  return `${why} ${peopleHint(people, span, minLength, maxLength) ?? `I'll look at departures across ${monthsLabel(span.months)} ${year}.`}`;
+  const match = typeof dest === "string" ? findPlace(dest) : undefined;
+  const place = typeof dest === "string" ? match && pickedOf(match.place, match.preselect) : dest;
+  const months = place && bestMonths(activity, place.cities.flatMap((c) => c.codes));
+  const span = months && searchSpan(months, maxLength, today);
+  if (!place || !span) return undefined;
+  const dates = span.lastDepart === addDays(today, SALE_HORIZON_DAYS)
+    ? `Flights are on sale up to ${shortDate(span.lastDepart)} so far.`
+    : activity === "foliage" && `I'll look at departures across ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
+  return [seasonWords(activity, place), peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
 }
 
 /** The same for months the person picked: only worth saying when someone going changes what's searched or how it ranks. */
@@ -211,11 +218,9 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
     if (typeof s === "string") return { ok: false, field: "months", error: s };
     span = s;
   } else if (input.when === "best") {
-    const season = bestSeason(input.activity, match.place.countryCode);
-    if (!season) {
-      return { ok: false, field: "months", error: `I don't have season data for this in ${match.place.name} yet. Pick the months you'd go.` };
-    }
-    span = searchSpan(season.months, max, today);
+    const months = bestMonths(input.activity, airports);
+    if (!months) return { ok: false, field: "months", error: noSeason(input.activity, pickedOf(match.place, input.picked)) };
+    span = searchSpan(months, max, today);
   } else {
     const months = [...new Set(input.months)].filter((m) => m >= 1 && m <= 12);
     if (months.length === 0) return { ok: false, field: "months", error: "Pick at least one month." };

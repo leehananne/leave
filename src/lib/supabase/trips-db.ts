@@ -1,6 +1,6 @@
 import type { Activity, Booking, Trip, TripStatus } from "@/lib/data/types";
 import type { TripDraft } from "@/lib/data/trip-draft";
-import { windowFacts } from "@/lib/data/season";
+import { landingOf, windowFacts } from "@/lib/data/season";
 import { bagsExtra, isSolo, type AirlineIdea, type Hue, type PriceLevel, type PricedWindow, type Segment } from "@/lib/domain";
 
 /** A `trips` row (migrations 0001 + 0005 + 0007 + 0008 + 0009) as PostgREST returns it. */
@@ -162,7 +162,7 @@ export function withFares(trip: Trip, rows: FareRow[]): Trip {
       bagsExtra: (r.segments && bagsExtra(r.segments)) || undefined,
       priceLevel: LEVELS.includes(r.price_level as PriceLevel) ? (r.price_level as PriceLevel) : undefined,
       history: r.price_history ?? undefined,
-      ...windowFacts(trip, r.depart, r.ret),
+      ...windowFacts(trip, r.depart, r.ret, landingOf(r.segments ?? undefined)),
     });
   }
   priced.sort((a, b) => a.depart.localeCompare(b.depart) || a.ret.localeCompare(b.ret));
