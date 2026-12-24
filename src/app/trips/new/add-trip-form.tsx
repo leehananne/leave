@@ -246,7 +246,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         <div className="lv-whenbox">
           {mode === "best" ? (
             <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
-              {hint ?? "Pick a destination and I'll suggest the months that suit this best."}
+              {hint ?? "Pick a place to see its best months."}
             </Banner>
           ) : (
             <>

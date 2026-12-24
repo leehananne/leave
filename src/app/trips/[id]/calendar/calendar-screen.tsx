@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  addDays, airlineName, eachDay, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, totalPrice, weekday, windowKey, windowsFor, type ISODate,
+  addDays, airlineName, eachDay, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, toISO, totalPrice, weekday, windowKey, windowsFor, type ISODate,
 } from "@/lib/domain";
+import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
+import { useNow } from "@/lib/use-now";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
 import { peopleOn } from "@/components/leave/trips";
@@ -67,9 +69,13 @@ function Calendar({ trip }: { trip: Trip }) {
     // Screening assumes an evening departure is available (ranking-algorithm.md §2), so leave is optimistic.
     const leave = leaveFor({ depart: sel, ret, departTime: priced?.departTime ?? "19:00" }, settings).leaveDays;
     const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
-    const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? `${airlineName(priced.carrier)} · not in top 3` : "Indicative · not in top 3";
-    return { len, ret, leave, price, tag, ranked: !!ranked };
+    const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? airlineName(priced.carrier) : "Estimate";
+    return { len, ret, leave, price, tag, rank: ranked?.rank };
   }).filter((r) => searched.has(windowKey({ depart: sel, ret: r.ret })));
+
+  const lastOnSale = addDays(toISO(useNow()), SALE_HORIZON_DAYS);
+  const waiting = trip.latest > lastOnSale && ![...cheapest.keys()].some((d) => d > lastOnSale);
+  const hint = waiting ? `Dates after ${fmtDate(lastOnSale).slice(4)} aren't on sale yet.` : "Tap a day to see its windows.";
 
   return (
     // Phones: one screen. The month grid stays put; the selected day's windows scroll inside the sheet if they must.
@@ -82,7 +88,7 @@ function Calendar({ trip }: { trip: Trip }) {
             options={months.map((o) => ({ value: `${o.y}-${o.m}`, label: monthShort(o.m) }))} />
         )}
       </div>
-      <p className="caption sdw-muted lv-calpage__hint" style={{ margin: 0 }}>Each day shows the cheapest window that departs then. Tap a day.</p>
+      <p className="caption sdw-muted lv-calpage__hint" style={{ margin: 0 }}>{hint}</p>
 
       <div className="lv-cal" aria-hidden="true">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="lv-cal__dow">{d}</span>)}
@@ -113,36 +119,27 @@ function Calendar({ trip }: { trip: Trip }) {
       <div className="sdw-legend" style={{ justifyContent: "space-between" }}>
         <span>Cheap <span className="sdw-heat__scale" aria-hidden="true"><i className="h1" /><i className="h2" /><i className="h3" /><i className="h4" /><i className="h5" /></span> Dear</span>
         <span><span style={{ width: 12, height: 12, borderRadius: 3, background: "var(--surface-sunken)" }} />Weekend</span>
-        <span>① Top 3 start</span>
+        <span>① Top 3</span>
       </div>
 
       <section className="lv-daysheet" aria-live="polite" aria-label="Windows departing on the selected day">
         <span className="sdw-sheet__grab lv-only-mobile" aria-hidden="true" style={{ position: "static", display: "block", margin: "0 auto 10px" }} />
         <h2 className="title" style={{ margin: "0 0 10px" }}>Departing {fmtDate(sel)}</h2>
         <div className="lv-daysheet__list">
-          {rows.map((r) => (
-            r.ranked ? (
-              <Link key={r.len} href={`/trips/${trip.id}?w=${top.find((w) => w.depart === sel)!.rank}`} className="lv-winrow">
-              <span style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ font: "500 14px/18px var(--font-sans)" }}>{fmtDate(sel).replace(/ \w+$/, "")} – {fmtDate(r.ret)}</span>
-                <span className="caption sdw-muted">{r.tag}</span>
-              </span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>{priceLabel}</span><strong>{r.price}</strong></span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Off</span><strong>{r.len} d</strong></span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Leave</span><strong>{num(r.leave)} d</strong></span>
-              </Link>
-            ) : (
-              <div key={r.len} className="lv-winrow">
-              <span style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ font: "500 14px/18px var(--font-sans)" }}>{fmtDate(sel).replace(/ \w+$/, "")} – {fmtDate(r.ret)}</span>
-                <span className="caption sdw-muted">{r.tag}</span>
-              </span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>{priceLabel}</span><strong>{r.price}</strong></span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Off</span><strong>{r.len} d</strong></span>
-              <span style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>Leave</span><strong>{num(r.leave)} d</strong></span>
-              </div>
-            )
-          ))}
+          {rows.map((r) => {
+            const body = (
+              <>
+                <span style={{ display: "flex", flexDirection: "column" }}>
+                  <span style={{ font: "500 14px/18px var(--font-sans)" }}>{fmtDate(sel).replace(/ \w+$/, "")} – {fmtDate(r.ret)}</span>
+                  <span className="caption sdw-muted">{r.tag}</span>
+                </span>
+                {[[priceLabel, r.price], ["Off", `${r.len} d`], ["Leave", `${num(r.leave)} d`]].map(([label, value]) => (
+                  <span key={label} style={{ textAlign: "right" }}><span className="caption sdw-muted" style={{ display: "block" }}>{label}</span><strong>{value}</strong></span>
+                ))}
+              </>
+            );
+            return r.rank ? <Link key={r.len} href={`/trips/${trip.id}?w=${r.rank}`} className="lv-winrow">{body}</Link> : <div key={r.len} className="lv-winrow">{body}</div>;
+          })}
         </div>
       </section>
     </div>

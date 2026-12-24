@@ -16,7 +16,7 @@ export default function WhatMattersPage() {
   const { lambda, mu } = DEFAULT_SETTINGS;
   const changed = s.lambda !== lambda || s.mu !== mu;
   return (
-    <SubPage title="What matters to you" sub="We use this to pick your top 3 dates."
+    <SubPage title="What matters to you" sub="This decides your top 3 dates."
       right={<button type="button" className="sdw-topbar__link lv-textbtn" disabled={!changed} onClick={() => update({ lambda, mu })}>Reset</button>}>
       <div className="lv-box lv-worth">
         <Slider id="lam" label="A day of leave is worth" value={s.lambda} min={0} max={500} step={25} format={(v) => sgd(v)} onChange={(v) => update({ lambda: v })} />

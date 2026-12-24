@@ -1,7 +1,7 @@
 import {
   ArrowDownRight, ArrowUp, ArrowUpRight, BadgeCheck, Bell, Building2, CalendarDays, CalendarMinus, Check, ChevronDown,
   ChevronLeft, ChevronRight, ChevronUp, CirclePause, Clock, CloudOff, Flag, Gift, LogOut, Mail, MapPin, Footprints, Globe, House, Info, Leaf, Luggage, MessageCircle, Minus, MountainSnow,
-  Pencil, PiggyBank, Plane, Plus, RefreshCw, Repeat, Route, Scale, Search, Settings, Snowflake, Sparkles, Sun, TrendingDown, TrendingUp,
+  Pencil, PiggyBank, Plane, Plus, RefreshCw, Repeat, Route, Scale, Search, Settings, Snowflake, Sparkles, Sun, Trash2, TrendingDown, TrendingUp,
   Users, Utensils, Waves, X, type LucideIcon,
 } from "lucide-react";
 
@@ -16,7 +16,7 @@ const ICONS = {
   flag: Flag, footprints: Footprints, gift: Gift, globe: Globe, house: House, info: Info, leaf: Leaf, "log-out": LogOut, luggage: Luggage, mail: Mail, "map-pin": MapPin, "message-circle": MessageCircle,
   minus: Minus, "mountain-snow": MountainSnow, pencil: Pencil, "piggy-bank": PiggyBank, plane: Plane, plus: Plus,
   "refresh-cw": RefreshCw, repeat: Repeat, route: Route, scale: Scale, search: Search, settings: Settings, snowflake: Snowflake, sparkles: Sparkles,
-  sun: Sun, "trending-down": TrendingDown, "trending-up": TrendingUp, users: Users, utensils: Utensils, waves: Waves, x: X,
+  sun: Sun, "trash-2": Trash2, "trending-down": TrendingDown, "trending-up": TrendingUp, users: Users, utensils: Utensils, waves: Waves, x: X,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

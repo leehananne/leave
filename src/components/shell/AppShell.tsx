@@ -110,7 +110,7 @@ function Sidebar({ path }: { path: string }) {
         <p className="overline sdw-muted" style={{ margin: "4px 12px 6px" }}>Watching</p>
         {watching.map(({ trip, best }) =>
           item(`/trips/${trip.id}`, path.startsWith(`/trips/${trip.id}`), `var(--sticker-${tripHue(trip)}-fill)`, trip.name,
-            trip.status === "paused" ? "Paused" : best ? sgd(totalPrice(best), best.confidence === "indicative") : "No fares"))}
+            trip.status === "paused" ? "Paused" : best ? sgd(totalPrice(best), best.confidence === "indicative") : trip.fetchedAt || trip.noFaresReason ? "No flights" : "Not checked"))}
         {booked.length > 0 && <p className="overline sdw-muted" style={{ margin: "14px 12px 6px" }}>Booked</p>}
         {booked.map(({ trip }) =>
           item(`/trips/${trip.id}`, onTrip?.id === trip.id, `var(--sticker-${tripHue(trip)}-fill)`, trip.name, trip.booking ? fmtDate(trip.booking.depart).slice(4) : ""))}
@@ -124,7 +124,7 @@ function Sidebar({ path }: { path: string }) {
   );
 }
 
-/** Mobile floating tab bar + Add trip orb (Home, Trips, Updates). Hidden from bp-md. */
+/** Mobile floating tab bar + Add trip orb (Trips, Calendar, Chat). Hidden from bp-md. */
 export function MobileDock({ current, calendarHref }: { current: "home" | "calendar" | "chat"; calendarHref?: string }) {
   const { trips } = useTrips();
   const first = plannedTrips(trips)[0];
