@@ -299,7 +299,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
   const canFavour = partyOf({ ...trip, mildMonths: true }, others).mild;
   if (c.deltas.price > 0) reasons.push(`its fare is ${c.deltas.price > 200 ? "much " : ""}lower`);
   if ((c.deltas.weather ?? 0) >= 0.5) reasons.push(`it's ${milder} for ${mild}`);
-  if (c.deltas.season > 0) reasons.push(a.season >= 0.9 ? `it lands in ${a.seasonNote.toLowerCase()}` : "the season suits it better");
+  if (c.deltas.season > 0) reasons.push(a.seasonNote === "In season" ? "it lands in season" : "the season suits it better");
   if (dL > 0) reasons.push(`it saves ${group ? "you " : ""}${num(dL)} leave day${dL === 1 ? "" : "s"}`);
   const cost = dL < 0 ? `No.${a.rank} costs ${num(-dL)} more leave day${dL === -1 ? "" : "s"}, but ` : `No.${a.rank} wins because `;
   const leaveWord = group ? "Your leave" : "Leave";
@@ -351,7 +351,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
         {row("weather", `${heat && !cold ? "Heat" : cold && !heat ? "Cold" : "Weather"} for ${mild}`)}
         {row("stops", `Stops${easyFor} · ${a.stops === b.stops ? `both ${a.stops}` : `${a.stops} vs ${b.stops}`}`)}
         {row("duration", `Flight time${easyFor}`)}
-        {party.mild.length > 0 && <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>Weather is the usual climate, not a forecast. Data: Meteostat.</p>}
+        <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>Season and weather are a usual year, not a forecast. Climate data: Meteostat and NASA POWER.</p>
       </div>
 
       {canFavour.length > 0 && (

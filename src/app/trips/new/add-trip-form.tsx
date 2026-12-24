@@ -7,8 +7,9 @@ import { hueFor, toISO } from "@/lib/domain";
 import type { Activity, Trip } from "@/lib/data/types";
 import { ACTIVITY_HUE, ACTIVITY_ICON } from "@/lib/data/repo";
 import { loadPlaces, pick, picksOf, placeFor, searchPlaces, type Destination, type PlaceIndex } from "@/lib/data/place-search";
-import { airportsFor, bestSeason, findPlace, PLACES } from "@/lib/data/places";
+import { airportsFor, findPlace, PLACES } from "@/lib/data/places";
 import { searchPoints } from "@/lib/data/metros";
+import { bestMonths, monthScores, noSeason } from "@/lib/data/season";
 import { draftTrip, MAX_LENGTH, MIN_LENGTH, monthsHint, seasonHint, type DraftResult } from "@/lib/data/trip-draft";
 import { MAX_AIRPORTS } from "@/lib/intake/check";
 import { usePeople } from "@/lib/people-store";
@@ -57,7 +58,7 @@ export function AddTripPage({ editId, dest, preset }: { editId?: string; dest: s
 
 /** The form as it was filled in, rebuilt from a saved trip. */
 function fromTrip(t: Trip): Initial {
-  const best = bestSeason(t.activity, t.countryCode)?.months;
+  const best = bestMonths(t.activity, t.airports);
   const sameMonths = !!t.months && !!best && t.months.length === best.length && t.months.every((m) => best.includes(m));
   return {
     dest: { countryCode: t.countryCode, codes: t.airports, name: t.name, localName: t.localName },
@@ -99,8 +100,13 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
   const results = useMemo(() => index && searchPlaces(index, query, settings.homeAirport), [index, query, settings.homeAirport]);
 
   const hue = dest ? hueFor(dest.countryCode) : "stone";
+  const best = dest && bestMonths(goal, dest.codes);
+  // Without season data only months can be picked. `when` stays, so the next place or goal with data shows its best season again.
+  const mode = dest && !best ? "months" : when;
+  const scores = dest && monthScores(goal, dest.codes);
   const hint = place ? seasonHint(place.place, goal, len.max, today, people, len.min) : undefined;
-  const pickedHint = monthsHint(months, len.max, today, people, len.min);
+  const pickedHint = place && !best ? noSeason(goal, place.place)
+    : monthsHint(months, len.max, today, people, len.min) ?? (scores && "The longer the bar, the better the month.");
 
   const onDest = (next: Destination | undefined) => {
     if (next && searchPoints(next.codes).length > MAX_AIRPORTS && next.codes.length > (dest?.codes.length ?? 0)) {
@@ -120,9 +126,10 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
     setWhen(w);
     setProblem(undefined);
     // Start from the best-season months when there are some, so picking is a tweak rather than a blank.
-    if (w === "months" && months.length === 0 && dest) setMonths(bestSeason(goal, dest.countryCode)?.months ?? []);
+    if (w === "months" && months.length === 0 && best) setMonths(best);
   };
   const toggleMonth = (m: number) => {
+    setWhen("months");
     setMonths((ms) => (ms.includes(m) ? ms.filter((x) => x !== m) : [...ms, m]));
     setProblem(undefined);
   };
@@ -138,11 +145,11 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       setProblem({ ok: false, field: "people", error: "Couldn't load the people you travel with. Try again in a moment." });
       return;
     }
-    const r = draftTrip({ dest: place.name, place: place.place, picked: place.place.cities.map((c) => c.label), people, activity: goal, when, months, min: len.min, max: len.max }, today);
+    const r = draftTrip({ dest: place.name, place: place.place, picked: place.place.cities.map((c) => c.label), people, activity: goal, when: mode, months, min: len.min, max: len.max }, today);
     if (!r.ok) {
       setProblem(r);
-      // No season data: open the month picker, keeping the message that says why.
-      if (r.field === "months" && when === "best") setWhen("months");
+      // Its best season can't be searched yet: open the month picker, keeping the message that says why.
+      if (r.field === "months" && mode === "best") setWhen("months");
       return;
     }
     setSaving(true);
@@ -232,27 +239,29 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
       <section className="lv-add__sec">
         <div className="lv-add__row">
           <h2 className="title" style={{ margin: 0 }}>When?</h2>
-          <Segmented label="When" value={when} onChange={onWhen}
+          <Segmented label="When" value={mode} onChange={onWhen}
             options={[{ value: "best", label: "Best season" }, { value: "months", label: "Pick months" }]} />
         </div>
-        {when === "best" ? (
-          <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
-            {hint ?? (place
-              ? `I don't have season data for this in ${place.place.name} yet, so pick the months you'd go.`
-              : "Pick a destination and I'll suggest the months that suit this best.")}
-          </Banner>
-        ) : (
-          <>
-            <div className="lv-months" role="group" aria-label="Departure months">
-              {MONTHS.map((mo, i) => (
-                <button key={mo} type="button" className="sdw-seg__item" aria-pressed={months.includes(i + 1)} onClick={() => toggleMonth(i + 1)}>
-                  {mo}
-                </button>
-              ))}
-            </div>
-            {pickedHint && <p className="caption sdw-muted" style={{ margin: 0 }} aria-live="polite">{pickedHint}</p>}
-          </>
-        )}
+        {/* Both fill the same space, so nothing below moves. */}
+        <div className="lv-whenbox">
+          {mode === "best" ? (
+            <Banner kind="info" icon={ACTIVITY_ICON[goal]}>
+              {hint ?? "Pick a destination and I'll suggest the months that suit this best."}
+            </Banner>
+          ) : (
+            <>
+              <div className="lv-months" role="group" aria-label="Departure months">
+                {MONTHS.map((mo, i) => (
+                  <button key={mo} type="button" className="sdw-seg__item" aria-pressed={months.includes(i + 1)} onClick={() => toggleMonth(i + 1)}>
+                    {mo}
+                    {scores && <MonthBar fit={scores[i] / Math.max(...scores)} />}
+                  </button>
+                ))}
+              </div>
+              <p className="lv-whenbox__note" aria-live="polite">{pickedHint}</p>
+            </>
+          )}
+        </div>
       </section>
 
       <section style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -283,5 +292,15 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         </Link>}
       </div>
     </div>
+  );
+}
+
+/** How a month compares with the place's best one, 0–1. */
+function MonthBar({ fit }: { fit: number }) {
+  return (
+    <>
+      <span className="lv-months__bar" aria-hidden="true"><i style={{ width: `${Math.round(fit * 100)}%` }} /></span>
+      <span className="sdw-sr">{fit >= 0.75 ? ", in season" : fit >= 0.25 ? ", edge of season" : ", out of season"}</span>
+    </>
   );
 }

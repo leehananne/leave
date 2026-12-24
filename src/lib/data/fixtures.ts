@@ -1,7 +1,7 @@
 import { addDays, defaultPreferences, eachDay, letterPicture, seatsFor, type ISODate, type Person, type PricedWindow, type PricePoint } from "@/lib/domain";
 import { mentionOf } from "@/lib/intake/check";
 import type { TripSoFar } from "@/lib/intake/intake";
-import { weatherFor } from "./climate";
+import { windowFacts } from "./season";
 import type { ChatMessage, PastTrip, Trip, Update } from "./types";
 
 /**
@@ -36,7 +36,7 @@ function levelsFor(start: ISODate, end: ISODate, seed: number): number[] {
   return eachDay(start, end).map((_, i) => 1 + (Math.abs(Math.round(Math.sin(i * 0.9 + seed) * 2 + Math.cos(i * 0.31) * 2)) % 5));
 }
 
-const NOV_LEVELS = [3, 3, 2, 2, 2, 3, 4, 3, 2, 2, 1, 1, 2, 3, 3, 2, 2, 1, 1, 1, 2, 3, 3, 2, 2, 2, 3, 4, 4, 3];
+const NOV_LEVELS = [2, 2, 2, 3, 4, 4, 3, 3, 3, 2, 2, 2, 3, 4, 3, 2, 2, 1, 1, 2, 3, 3, 2, 2, 1, 1, 1, 2, 3, 3];
 
 /** The people in sample-data mode. Mum and Dad are on the Taiwan trip. */
 export const SAMPLE_PEOPLE: Person[] = [
@@ -46,9 +46,12 @@ export const SAMPLE_PEOPLE: Person[] = [
 ];
 
 export function buildTrips(now: Date): Trip[] {
-  const w = (p: Omit<PricedWindow, "fetchedAt"> & { fetchedAt?: string }, fetchedAt: string): PricedWindow => ({ ...p, fetchedAt: p.fetchedAt ?? fetchedAt });
+  /** Prices are made up; season, crowds and weather are worked out as in the app. */
+  const windowsTo = (trip: Pick<Trip, "activity" | "countryCode" | "airports">, fetchedAt: string) =>
+    (p: Omit<PricedWindow, "fetchedAt" | "season" | "seasonNote">): PricedWindow => ({ ...p, fetchedAt, ...windowFacts({ ...trip, months: undefined }, p.depart, p.ret) });
 
   const japanAt = hoursAgo(now, 2);
+  const inJapan = windowsTo({ activity: "foliage", countryCode: "JP", airports: ["HND", "NRT", "KIX"] }, japanAt);
   const japan: Trip = {
     id: "japan",
     name: "Japan",
@@ -70,28 +73,29 @@ export function buildTrips(now: Date): Trip[] {
       ...screenFrom("2027-12-01", levelsFor("2027-12-01", "2027-12-31", 4), 820, 130),
     },
     priced: [
-      w({ depart: "2027-11-19", ret: "2027-11-25", price: 1180, confidence: "detailed", departTime: "19:40", returnTime: "18:10",
-        carrier: "CX", stops: 1, via: "HKG", flightMinutes: 580, season: 0.98, seasonNote: "Peak foliage", priceLevel: "low",
-        history: history(now, 1270, 1180) }, japanAt),
-      w({ depart: "2027-11-12", ret: "2027-11-16", price: 1520, confidence: "detailed", departTime: "20:15", returnTime: "21:30",
-        carrier: "KE", stops: 1, via: "ICN", flightMinutes: 545, season: 0.8, seasonNote: "Colour turning", priceLevel: "high",
-        history: history(now, 1410, 1520) }, japanAt),
-      w({ depart: "2027-11-26", ret: "2027-12-02", price: 1060, bagFee: 60, bagsExtra: true, confidence: "indicative", departTime: "23:55",
-        returnTime: "07:20", carrier: "TR", stops: 0, flightMinutes: 410, season: 0.55, seasonNote: "Late colour", priceLevel: "typical",
-        history: history(now, 1080, 1060) }, japanAt),
-      w({ depart: "2027-11-20", ret: "2027-11-24", price: 1560, confidence: "detailed", departTime: "08:40", returnTime: "16:05",
-        carrier: "SQ", stops: 0, flightMinutes: 420, season: 0.97, seasonNote: "Peak foliage", priceLevel: "typical",
-        history: history(now, 1530, 1560) }, japanAt),
-      w({ depart: "2027-11-05", ret: "2027-11-11", price: 1350, confidence: "detailed", departTime: "10:05", returnTime: "17:30",
-        carrier: "NH", stops: 0, flightMinutes: 425, season: 0.62, seasonNote: "Early colour", priceLevel: "typical" }, japanAt),
-      w({ depart: "2027-12-03", ret: "2027-12-09", price: 1290, confidence: "detailed", departTime: "21:30", returnTime: "15:20",
-        carrier: "JL", stops: 0, flightMinutes: 430, season: 0.4, seasonNote: "Mostly bare", priceLevel: "typical" }, japanAt),
-      w({ depart: "2027-10-29", ret: "2027-11-04", price: 1240, confidence: "detailed", departTime: "07:55", returnTime: "18:40",
-        carrier: "BR", stops: 1, via: "TPE", flightMinutes: 610, season: 0.35, seasonNote: "Too early", priceLevel: "typical" }, japanAt),
+      inJapan({ depart: "2027-11-26", ret: "2027-12-02", price: 1180, confidence: "detailed", departTime: "19:40", returnTime: "18:10",
+        carrier: "NH", stops: 0, flightMinutes: 425, priceLevel: "low",
+        history: history(now, 1270, 1180) }),
+      inJapan({ depart: "2027-11-19", ret: "2027-11-23", price: 1480, confidence: "detailed", departTime: "20:15", returnTime: "21:30",
+        carrier: "KE", stops: 1, via: "ICN", flightMinutes: 545, priceLevel: "high",
+        history: history(now, 1370, 1480) }),
+      inJapan({ depart: "2027-12-10", ret: "2027-12-16", price: 1060, bagFee: 60, bagsExtra: true, confidence: "indicative", departTime: "23:55",
+        returnTime: "07:20", carrier: "TR", stops: 0, flightMinutes: 410, priceLevel: "typical",
+        history: history(now, 1080, 1060) }),
+      inJapan({ depart: "2027-11-27", ret: "2027-12-01", price: 1560, confidence: "detailed", departTime: "08:40", returnTime: "16:05",
+        carrier: "SQ", stops: 0, flightMinutes: 420, priceLevel: "typical",
+        history: history(now, 1530, 1560) }),
+      inJapan({ depart: "2027-11-12", ret: "2027-11-18", price: 1350, confidence: "detailed", departTime: "10:05", returnTime: "17:30",
+        carrier: "CX", stops: 1, via: "HKG", flightMinutes: 580, priceLevel: "typical" }),
+      inJapan({ depart: "2027-12-03", ret: "2027-12-09", price: 1290, confidence: "detailed", departTime: "21:30", returnTime: "15:20",
+        carrier: "JL", stops: 0, flightMinutes: 430, priceLevel: "typical" }),
+      inJapan({ depart: "2027-11-05", ret: "2027-11-11", price: 1240, confidence: "detailed", departTime: "07:55", returnTime: "18:40",
+        carrier: "BR", stops: 1, via: "TPE", flightMinutes: 610, priceLevel: "typical" }),
     ],
   };
 
   const koreaAt = hoursAgo(now, 5);
+  const inKorea = windowsTo({ activity: "skiing", countryCode: "KR", airports: ["ICN"] }, koreaAt);
   const korea: Trip = {
     id: "korea",
     name: "Korea",
@@ -108,21 +112,21 @@ export function buildTrips(now: Date): Trip[] {
     status: "watching",
     fetchedAt: koreaAt,
     priced: [
-      w({ depart: "2027-01-16", ret: "2027-01-22", price: 890, confidence: "detailed", departTime: "23:10", returnTime: "16:45",
-        carrier: "KE", stops: 0, flightMinutes: 390, season: 0.95, seasonNote: "Deep snow", priceLevel: "typical",
-        history: history(now, 920, 890) }, koreaAt),
-      w({ depart: "2027-01-23", ret: "2027-01-29", price: 1030, confidence: "detailed", departTime: "23:10", returnTime: "16:45",
-        carrier: "KE", stops: 0, flightMinutes: 390, season: 0.9, seasonNote: "Deep snow", priceLevel: "typical" }, koreaAt),
-      w({ depart: "2027-02-06", ret: "2027-02-12", price: 1210, confidence: "detailed", departTime: "09:20", returnTime: "16:45",
-        carrier: "OZ", stops: 0, flightMinutes: 400, season: 0.7, seasonNote: "Lunar New Year crowds", priceLevel: "high" }, koreaAt),
-      w({ depart: "2027-01-09", ret: "2027-01-15", price: 980, confidence: "indicative", departTime: "22:00", returnTime: "07:10",
-        carrier: "TR", stops: 0, flightMinutes: 395, bagsExtra: true, bagFee: 60, season: 0.85, seasonNote: "Good base", priceLevel: "typical" }, koreaAt),
+      inKorea({ depart: "2027-01-16", ret: "2027-01-22", price: 890, confidence: "detailed", departTime: "23:10", returnTime: "16:45",
+        carrier: "KE", stops: 0, flightMinutes: 390, priceLevel: "typical",
+        history: history(now, 920, 890) }),
+      inKorea({ depart: "2027-01-23", ret: "2027-01-29", price: 1030, confidence: "detailed", departTime: "23:10", returnTime: "16:45",
+        carrier: "KE", stops: 0, flightMinutes: 390, priceLevel: "typical" }),
+      inKorea({ depart: "2027-02-06", ret: "2027-02-12", price: 1210, confidence: "detailed", departTime: "09:20", returnTime: "16:45",
+        carrier: "OZ", stops: 0, flightMinutes: 400, priceLevel: "high" }),
+      inKorea({ depart: "2027-01-09", ret: "2027-01-15", price: 980, confidence: "indicative", departTime: "22:00", returnTime: "07:10",
+        carrier: "TR", stops: 0, flightMinutes: 395, bagsExtra: true, bagFee: 60, priceLevel: "typical" }),
     ],
   };
 
   // A trip for three: prices are for the group, and the cheapest dates are hot ones that Mum and Dad would rather avoid.
   const taiwanAt = hoursAgo(now, 74);
-  const inTaipei = (p: Parameters<typeof w>[0]) => w({ ...p, weather: weatherFor(["TPE"], p.depart, p.ret) }, taiwanAt);
+  const inTaipei = windowsTo({ activity: "food", countryCode: "TW", airports: ["TPE"] }, taiwanAt);
   const taiwan: Trip = {
     id: "taiwan",
     name: "Taiwan",
@@ -143,13 +147,13 @@ export function buildTrips(now: Date): Trip[] {
     refreshError: "The last 3 refreshes failed.",
     priced: [
       inTaipei({ depart: "2027-03-05", ret: "2027-03-08", price: 1230, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
-        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }),
+        carrier: "BR", stops: 0, flightMinutes: 290, priceLevel: "typical" }),
       inTaipei({ depart: "2027-03-12", ret: "2027-03-15", price: 1350, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
-        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mild, dry", priceLevel: "typical" }),
+        carrier: "BR", stops: 0, flightMinutes: 290, priceLevel: "typical" }),
       inTaipei({ depart: "2027-03-26", ret: "2027-03-29", price: 1560, confidence: "detailed", departTime: "08:30", returnTime: "18:00",
-        carrier: "CI", stops: 0, flightMinutes: 295, season: 0.8, seasonNote: "Spring showers", priceLevel: "high" }),
+        carrier: "CI", stops: 0, flightMinutes: 295, priceLevel: "high" }),
       inTaipei({ depart: "2027-05-28", ret: "2027-05-31", price: 1080, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
-        carrier: "BR", stops: 0, flightMinutes: 290, season: 0.85, seasonNote: "Mango season", priceLevel: "low" }),
+        carrier: "BR", stops: 0, flightMinutes: 290, priceLevel: "low" }),
     ],
   };
 
@@ -209,7 +213,7 @@ export const PAST_TRIPS: PastTrip[] = [
 /** What the Updates page shows in sample-data mode, in the words lib/updates.ts uses. */
 export function buildUpdates(now: Date): Update[] {
   return [
-    { id: "u1", kind: "price-drop", tripId: "japan", title: "Japan is S$82 cheaper", body: "No.1, Fri 19 – Thu 25 Nov: S$1,180, 4 leave days.", good: true, at: hoursAgo(now, 2) },
+    { id: "u1", kind: "price-drop", tripId: "japan", title: "Japan is S$82 cheaper", body: "No.1, Fri 26 Nov – Thu 2 Dec: S$1,180, 4 leave days.", good: true, at: hoursAgo(now, 2) },
     { id: "u2", kind: "new-leader", tripId: "korea", title: "New No.1 for Korea", body: "Sat 16 – Fri 22 Jan: S$890, 5 leave days. It was Sat 9 – Fri 15 Jan.", at: hoursAgo(now, 50) },
     { id: "u3", kind: "failed", tripId: "taiwan", title: "Couldn't check Taiwan prices", body: "Google Flights didn't answer. Prices are from 3 d ago.", at: hoursAgo(now, 60) },
   ];

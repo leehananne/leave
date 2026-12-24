@@ -79,7 +79,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 ## Iconography
 
 - Lucide icon names, 24-grid stroke icons at 2px stroke, 18px in UI (`sdw-ic`), 14px in chips and badges (`sdw-ic--sm`), larger inside stickers.
-- Fixed meanings: `plane` (flights), `calendar-days` (windows), `calendar-minus` (leave), `leaf` (foliage), `mountain-snow` (skiing), `waves` (beach), `utensils` (food), `building-2` (city), `footprints` (hiking), `trending-down` (good price), `minus` (typical), `trending-up` (high), `badge-check` (confirmed), `clock` (stale), `info` (source), `luggage` (bags extra), `repeat` (codeshare), `piggy-bank` (Cheapest), `sun` (Best season), `scale` (Best value).
+- Fixed meanings: `plane` (flights), `calendar-days` (windows), `calendar-minus` (leave), `leaf` (foliage), `mountain-snow` (skiing), `waves` (beach), `utensils` (food), `building-2` (city), `footprints` (hiking), `trending-down` (good price), `minus` (typical), `trending-up` (high), `badge-check` (confirmed), `clock` (stale), `info` (source), `luggage` (bags extra), `users` (crowded week), `repeat` (codeshare), `piggy-bank` (Cheapest), `sun` (Best season), `scale` (Best value).
 - Airlines are shown by logo in a white tile, light and dark mode alike (`public/airlines`, D-021). An airline without a file gets its IATA code in a monogram (`Airline chip`). Never recolour or redraw a logo.
 - No emoji anywhere.
 

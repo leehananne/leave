@@ -12,7 +12,7 @@ Trip store ──► Window generator ◄── SG holidays (data.gov.sg)
               Fare fetcher (scheduled) ◄── SerpApi (screen + detail) / Duffel (confirm, P1)
                      │ fare_snapshots
                      ▼
-                  Ranker ◄── Season scores (Claude-drafted, cached)
+                  Ranker ◄── Season scores (climate + dates table)
                      │ rankings
                      ▼
             Dashboard (PWA, mobile + desktop)
@@ -21,7 +21,7 @@ Trip store ──► Window generator ◄── SG holidays (data.gov.sg)
 The ranker also takes who's going (age groups and preferences, D-020) and a table of usual temperatures per airport; the window generator takes the MOE school calendar.
 
 Principles:
-- **LLM at the edges only** — intake chat and season drafting. Leave maths, filtering and ranking are pure code.
+- **LLM at the edges only** — the intake chat. Leave maths, season scores, filtering and ranking are pure code.
 - **Append-only price history** — every fetch is a new snapshot; rankings are recomputed from snapshots.
 - **Settings re-rank without refetching** — ranking is cheap; fetching costs money.
 
@@ -32,11 +32,11 @@ Principles:
 | Frontend | Next.js (App Router) + TypeScript, installable PWA | Known stack; server routes for the chat and API keys |
 | Data | Supabase Postgres + Row Level Security | Known stack; single user, but RLS keeps keys and data safe |
 | Scheduling | Vercel Cron → Next.js route (D-017) | One runtime with the app; Supabase pg_cron was the alternative |
-| LLM | Claude API with structured output (D-018) | Intake chat, season-table drafting, ranking explanations |
+| LLM | Claude API with structured output (D-018) | Intake chat, ranking explanations |
 | Fare data | SerpApi Google Flights (Calendar + Flights engines); Duffel (P1 confirmation) | See §3 |
 | Holidays | data.gov.sg MOM public holiday datasets | Official source |
 | School calendar | MOE press releases, typed into `src/lib/domain/school.ts` once a year | Official source; no dataset |
-| Climate | Meteostat monthly averages (CC BY 4.0), built into `src/lib/data/climate.json` by `scripts/climate.mjs` | No run-time calls; climate barely changes |
+| Climate | Meteostat monthly averages (CC BY 4.0), NASA POWER where it has no station, built into `src/lib/data/climate.json` by `scripts/climate.mjs` | No run-time calls; climate barely changes |
 | Hosting | Vercel | Free tier is enough for one user |
 
 ## 3. Fare data sources (state as of Nov 2026)
@@ -96,6 +96,7 @@ fare_snapshots(id, window_id, source, stage /*screen|detail|confirm*/,
                stops, duration_min, price_level, depart_time,
                deep_link, raw jsonb)
 
+-- unused since D-026: season scores come from code
 season_scores(destination, month, activity, score numeric,
               rationale, crowd_flag bool, source /*llm|manual*/, updated_at)
 

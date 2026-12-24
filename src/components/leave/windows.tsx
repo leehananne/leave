@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
 import { Journey, allianceNote, hours, legsOf } from "./journey";
-import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonIndicator, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel, specialNote } from "./data";
+import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonLine, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel, specialNote } from "./data";
 
 export function timesLine(w: RankedWindow): string {
   const out = w.departTime ? `Departs ${dowShort(w.depart)} ${w.departTime}` : `Departs ${dowShort(w.depart)}`;
@@ -61,7 +61,7 @@ export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: Ranke
       </div>
       <div className="sdw-window__row">
         <span className="sdw-window__label">Season</span>
-        <SeasonIndicator score={w.season} note={w.seasonNote} />
+        <SeasonLine w={w} />
       </div>
       {showsWeather(w, party) && (
         <div className="sdw-window__row">
@@ -192,7 +192,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
           </tr>
           <tr>
             <th scope="row">Season</th>
-            {windows.map((w) => <td key={w.key} className={lead(w)}><SeasonIndicator score={w.season} note={w.seasonNote} /></td>)}
+            {windows.map((w) => <td key={w.key} className={lead(w)}><SeasonLine w={w} /></td>)}
           </tr>
           {windows.some((w) => showsWeather(w, party)) && (
             <tr>

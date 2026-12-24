@@ -174,7 +174,7 @@ describe("systemPrompt", () => {
   it("gives the date, home airport, sale horizon and season table", () => {
     const p = systemPrompt(ctx);
     expect(p).toContain("Today is Wednesday 2026-12-16. Flights leave from SIN. Airlines sell about 11 months ahead, to 2027-11-11.");
-    expect(p).toMatch(/- foliage: .*JP Oct, Nov, Dec/);
+    expect(p).toMatch(/^- foliage: Tokyo Nov, Dec; .*Queenstown Apr, May$/m);
   });
 
   it("lists the saved people, or says there are none", () => {

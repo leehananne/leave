@@ -2,8 +2,10 @@ import { addDays, eachDay, toDate, type ISODate, type Weather } from "@/lib/doma
 import table from "./climate.json";
 
 /**
- * Average temperatures by month per airport (Meteostat, CC BY 4.0; rebuild with scripts/climate.mjs). Climate, not a
- * forecast: it says what those weeks are usually like. Used for people who favour milder months (D-020).
+ * Average temperatures and rain by month per airport (Meteostat, CC BY 4.0, and NASA POWER where it has no station;
+ * rebuild with scripts/climate.mjs). Climate, not a forecast: it says what those weeks are usually like. Used for
+ * season scores (D-026) and for people who favour milder months (D-020).
+ * A row is the latitude, 12 pairs of average low and high in °C, then 12 of rain in mm a day.
  */
 const CLIMATE: Record<string, number[]> = table;
 
@@ -18,22 +20,34 @@ function seasonAt(latitude: number, date: ISODate): string | undefined {
   return `${["Early", "Mid", "Late"][i % 3]} ${SEASONS[Math.floor(i / 3)]}`.replace("Mid ", "Mid-");
 }
 
-/** Average low and high on one day, sliding between the middles of the months so 31 May isn't a step from 1 June. */
-function dayOf(row: number[], date: ISODate): [number, number] {
+/** A monthly average on one day, sliding between the middles of the months so 31 May isn't a step from 1 June. */
+export function onDay(date: ISODate, monthly: (month: number) => number): number {
   const d = toDate(date), month = d.getUTCMonth();
   const days = new Date(Date.UTC(d.getUTCFullYear(), month + 1, 0)).getUTCDate();
   const t = (d.getUTCDate() - 0.5) / days - 0.5; // −0.5 … 0.5 from the middle of the month
   const other = (month + (t < 0 ? 11 : 1)) % 12, share = Math.abs(t);
-  const at = (k: 0 | 1) => row[1 + month * 2 + k] * (1 - share) + row[1 + other * 2 + k] * share;
-  return [at(0), at(1)];
+  return monthly(month) * (1 - share) + monthly(other) * share;
+}
+
+export interface ClimateDay {
+  low: number;
+  high: number;
+  /** mm a day. */
+  rain: number;
+}
+
+/** What one day is usually like at an airport. Undefined when the table doesn't have it. */
+export function climateOn(airport: string, date: ISODate): ClimateDay | undefined {
+  const row = CLIMATE[airport];
+  return row && { low: onDay(date, (m) => row[1 + m * 2]), high: onDay(date, (m) => row[2 + m * 2]), rain: onDay(date, (m) => row[25 + m]) };
 }
 
 /** What a window is usually like, at the first of the airports the table has. Undefined when it has none of them. */
 export function weatherFor(airports: string[], depart: ISODate, ret: ISODate): Weather | undefined {
-  const row = airports.map((a) => CLIMATE[a]).find(Boolean);
-  if (!row) return undefined;
-  const days = eachDay(depart, ret).map((d) => dayOf(row, d));
-  const mean = (k: 0 | 1) => Math.round((days.reduce((sum, d) => sum + d[k], 0) / days.length) * 10) / 10;
+  const airport = airports.find((a) => CLIMATE[a]);
+  if (!airport) return undefined;
+  const days = eachDay(depart, ret).map((d) => climateOn(airport, d)!);
+  const mean = (k: "low" | "high") => Math.round((days.reduce((sum, d) => sum + d[k], 0) / days.length) * 10) / 10;
   const middle = addDays(depart, Math.floor((days.length - 1) / 2));
-  return { low: mean(0), high: mean(1), season: seasonAt(row[0], middle) };
+  return { low: mean("low"), high: mean("high"), season: seasonAt(CLIMATE[airport][0], middle) };
 }

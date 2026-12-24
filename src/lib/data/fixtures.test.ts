@@ -8,24 +8,24 @@ describe("seeded Japan trip", () => {
 
   it("ranks the three windows the screens show", () => {
     const { top } = rank(japan.priced, DEFAULT_SETTINGS);
-    expect(top.map((w) => `${w.depart}/${w.ret}`)).toEqual(["2027-11-19/2027-11-25", "2027-11-12/2027-11-16", "2027-11-26/2027-12-02"]);
+    expect(top.map((w) => `${w.depart}/${w.ret}`)).toEqual(["2027-11-26/2027-12-02", "2027-11-19/2027-11-23", "2027-12-10/2027-12-16"]);
     expect(top.map((w) => w.leave.leaveDays)).toEqual([4, 2, 4]);
     expect(top[0].archetypes).toEqual(["best", "season"]);
     expect(top[1].archetypes).toEqual(["leave", "value"]);
     expect(top[2].archetypes).toEqual(["cheapest"]);
   });
 
-  it("keeps the overlapping Sat 20 – Wed 24 Nov window out of the top 3", () => {
+  it("keeps the overlapping Sat 27 Nov – Wed 1 Dec window out of the top 3", () => {
     const { top, survivors } = rank(japan.priced, DEFAULT_SETTINGS);
-    expect(survivors.some((w) => w.depart === "2027-11-20")).toBe(true);
-    expect(top.some((w) => w.depart === "2027-11-20")).toBe(false);
+    expect(survivors.some((w) => w.depart === "2027-11-27")).toBe(true);
+    expect(top.some((w) => w.depart === "2027-11-27")).toBe(false);
   });
 
   it("a 3-day leave cap promotes the 2- and 3-leave windows (the chat example)", () => {
     const capped = japan.priced.filter((w) => rank([w], DEFAULT_SETTINGS).all[0].leave.leaveDays <= 3);
     const { top } = rank(capped, DEFAULT_SETTINGS);
-    expect(top[0].depart).toBe("2027-11-12");
-    expect(top.map((w) => w.depart)).toContain("2027-11-20");
+    expect(top[0].depart).toBe("2027-11-19");
+    expect(top.map((w) => w.depart)).toContain("2027-11-27");
   });
 
   it("only uses allowlisted carriers", () => {

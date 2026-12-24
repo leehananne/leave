@@ -39,9 +39,14 @@ export interface PricedWindow {
   /** The flights out, for a journey worth spelling out. Unset on older prices. */
   segments?: Segment[];
   bagsExtra?: boolean;
-  /** Season fit S ∈ [0,1]: mean daily score from the season table. */
+  /** Season fit S ∈ [0,1]: the window's average day (domain-rules.md §7). */
   season: number;
+  /** "In season", "Edge of season", … */
   seasonNote: string;
+  /** Why: "1 week before peak colour". */
+  seasonWhy?: string;
+  /** "Golden Week", when the dates touch one. A note: it doesn't change the score. */
+  crowds?: string;
   /** Average temperatures there over the window; unset where the climate table has no figures. */
   weather?: Weather;
   priceLevel?: PriceLevel;

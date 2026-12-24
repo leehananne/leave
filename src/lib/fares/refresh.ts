@@ -3,7 +3,7 @@ import {
   type AirlineIdea, type DateWindow, type ISODate, type Party, type PricedWindow, type Ranking, type Settings,
 } from "@/lib/domain";
 import { searchPoints, type SearchPoint } from "@/lib/data/metros";
-import { windowFacts } from "@/lib/data/season";
+import { landingOf, windowFacts } from "@/lib/data/season";
 import type { Trip } from "@/lib/data/types";
 import { airlineIdeas } from "./airline-ideas";
 import { CALENDAR_MAX_DAYS, SALE_HORIZON_DAYS } from "./serpapi";
@@ -154,7 +154,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     if (!s && screened.length) continue;
     const pw: PricedWindow = {
       depart: w.depart, ret: w.ret, price: s?.price ?? 0, confidence: "indicative", fetchedAt: at,
-      carrier: "", stops: 0, flightMinutes: 0, ...windowFacts(trip, w.depart, w.ret),
+      carrier: "", stops: 0, flightMinutes: 0, ...windowFacts(trip, w.depart, w.ret, s?.airport.split("/")),
     };
     if (trip.maxLeave != null && leaveFor(pw, settings).leaveDays > trip.maxLeave) continue;
     prelim.push(pw);
@@ -172,12 +172,14 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     return true;
   });
   const route: Route = { origin, destinations: trip.airports.length <= MAX_CODES ? trip.airports : plan.points.map((p) => p.id) };
+  // Season and weather are those of the airport an itinerary lands at, as in the app (trips-db.ts).
+  const landing: Landing = (w, it) => ({ ...w, ...windowFacts(trip, w.depart, w.ret, landingOf(it.segments)) });
   const priced: PricedDetail[] = [];
   const price = async (batch: PricedWindow[], within: Constraints) => {
     const results = await Promise.all(batch.map((w) => source.price(route, w.depart, w.ret, within)));
     results.forEach((its, i) => {
-      const best = bestItinerary(batch[i], its, settings, at, party);
-      if (best) priced.push({ window: toPriced(batch[i], best, at), itinerary: best });
+      const best = bestItinerary(batch[i], its, settings, at, party, landing);
+      if (best) priced.push({ window: toPriced(landing(batch[i], best), best, at), itinerary: best });
     });
   };
   const tried = new Set<string>();
@@ -210,9 +212,9 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     if (!priced.length) {
       const any = await source.anyAirline(route, best.depart, best.ret, wide);
       // The airline filter can miss flights it should find (serpapi.ts), so look for the person's own here too.
-      const own = bestItinerary(best, any.filter((i) => itineraryAllowed(i.segments, settings.allowlist)), settings, at, party);
+      const own = bestItinerary(best, any.filter((i) => itineraryAllowed(i.segments, settings.allowlist)), settings, at, party, landing);
       if (own) {
-        priced.push({ window: toPriced(best, own, at), itinerary: own });
+        priced.push({ window: toPriced(landing(best, own), own, at), itinerary: own });
         if (own.stops > c.maxStops) widenedStops = own.stops;
       }
       const { ideas, unlisted } = airlineIdeas(any, settings.allowlist);
@@ -243,15 +245,18 @@ function spread<W extends DateWindow>(pool: W[], chosen: DateWindow[], n: number
   return out;
 }
 
+/** A window with the season and weather of where an itinerary lands. */
+type Landing = (w: PricedWindow, it: Itinerary) => PricedWindow;
+
 /**
  * The itinerary to rank a window on: lowest cost(w) (ranking-algorithm.md §4) among the allowed ones, so an S$40
  * dearer direct evening flight beats a morning one-stop that costs a leave day and S$80 for the stop.
  */
-export function bestItinerary(w: PricedWindow, its: Itinerary[], s: Settings, fetchedAt: string, party: Party = SOLO_PARTY): Itinerary | undefined {
+export function bestItinerary(w: PricedWindow, its: Itinerary[], s: Settings, fetchedAt: string, party: Party = SOLO_PARTY, landing: Landing = (x) => x): Itinerary | undefined {
   if (!its.length) return undefined;
   const bestHours = Math.min(...its.map((i) => i.durationMin / 60));
   const cost = (i: Itinerary) => {
-    const pw = toPriced(w, i, fetchedAt);
+    const pw = toPriced(landing(w, i), i, fetchedAt);
     return sumCost(costOf(pw, leaveFor(pw, s).leaveDays, bestHours, s, party));
   };
   return its
@@ -279,6 +284,8 @@ export function toPriced(w: PricedWindow, it: Itinerary, fetchedAt: string): Pri
     ...(bagsExtra(it.segments) && { bagsExtra: true }),
     season: w.season,
     seasonNote: w.seasonNote,
+    seasonWhy: w.seasonWhy,
+    crowds: w.crowds,
     weather: w.weather,
     priceLevel: it.priceLevel,
     history: it.history,

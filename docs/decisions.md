@@ -111,6 +111,17 @@ Changes D-013, which treated birthday leave as a floating day on the balance.
 
 Why: these days are arranged informally and lapse if unused, so the useful thing is a trip that lands on them. Alt: add it to the balance — rejected, any trip in the year would seem able to use it. Alt: a free-text rule — nothing can count leave from it. Alt: reserve it for the best watched trip — rejected, the other trips' leave would change for no visible reason.
 
+**D-026 · 2026-12-24 · Accepted — Season scores come from climate averages and a table of dates; crowds are only a note.**
+Replaces the best-season table in D-016 and the Claude-drafted scores planned in `ranking-algorithm.md` §3. Rules and coverage are in `domain-rules.md` §7.
+- **Weather** (beach, food, wander, most hiking) is scored from average highs and rain for 1,147 airports. **Foliage, skiing and trail seasons** come from published dates, kept by hand with their sources.
+- **Foliage uses the last ten years** where we have them, because the official 1991–2020 dates now run early.
+- **Crowded weeks don't lower a score.** The window says "Golden Week crowds".
+- **Picked months limit the search**; the season score still ranks the dates inside them.
+- **No data:** the form says so and switches to picking months, in the same space, so nothing moves.
+- **μ stays S$600.** It's a handicap for comparing windows, not money paid.
+
+Why: the hand-written table covered a few countries and gave whole months the same score, while places can now be anywhere (D-018, D-021). Alt: Claude drafts the scores — rejected, nobody can check where a number came from. Alt: crowds lower the score — rejected, the fare already shows the demand and some people go for the festival. Alt: a forecast — none reaches months ahead.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

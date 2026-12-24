@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, DEFAULT_SETTINGS, diffDays, missesNoSchool, partyOf, windowsOverlap, type ISODate } from "@/lib/domain";
 import { SAMPLE_AIRLINES, SAMPLE_PEOPLE } from "@/lib/data/fixtures";
-import { seasonFit } from "@/lib/data/season";
 import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, runRefresh, toPriced } from "./refresh";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
@@ -241,21 +240,6 @@ describe("toPriced", () => {
     });
     const codeshare = itinerary("2027-10-13", "2027-10-18", 700, { segments: [{ from: "SIN", to: "NRT", marketing: "NH", operating: "SQ", departs: "x", arrives: "y" }] });
     expect(toPriced(base, codeshare, "").operatingCarrier).toBe("SQ");
-  });
-});
-
-describe("seasonFit", () => {
-  it("scores the share of days in the best-season months", () => {
-    expect(seasonFit(japan, "2027-10-10", "2027-10-15")).toEqual({ season: 1, seasonNote: "In season" });
-    expect(seasonFit(japan, "2027-09-28", "2027-10-03")).toEqual({ season: 0.5, seasonNote: "Edge of season" });
-    expect(seasonFit(japan, "2027-09-01", "2027-09-05")).toEqual({ season: 0, seasonNote: "Out of season" });
-  });
-
-  it("uses the person's months where there's no season data", () => {
-    const seoul = { activity: "food" as const, countryCode: "KR", months: [3, 4] };
-    expect(seasonFit(seoul, "2027-04-02", "2027-04-07").seasonNote).toBe("In your months");
-    expect(seasonFit(seoul, "2027-04-28", "2027-05-03")).toEqual({ season: 0.5, seasonNote: "Partly in your months" });
-    expect(seasonFit({ ...seoul, months: undefined }, "2027-04-02", "2027-04-07")).toEqual({ season: 0.5, seasonNote: "" });
   });
 });
 
