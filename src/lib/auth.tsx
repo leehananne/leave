@@ -15,17 +15,19 @@ export type AuthState =
   | { status: "out" }
   | { status: "in"; userId: string; email: string };
 
-export type SignInError = "not-invited" | "rate-limited" | "bad-email" | "network" | "other";
+export type SignInError = "not-invited" | "rate-limited" | "bad-email" | "bad-code" | "network" | "other";
 
 interface Ctx {
   auth: AuthState;
-  sendLink: (email: string) => Promise<SignInError | null>;
+  sendCode: (email: string) => Promise<SignInError | null>;
+  verifyCode: (email: string, code: string) => Promise<SignInError | null>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<Ctx>({
   auth: { status: "off" },
-  sendLink: async () => "other",
+  sendCode: async () => "other",
+  verifyCode: async () => "other",
   signOut: async () => {},
 });
 
@@ -36,6 +38,7 @@ function classify(e: { status?: number; code?: string; message?: string; name?: 
   if (e.name === "AuthRetryableFetchError" || e.status === 0) return "network";
   if (e.status === 429 || code.startsWith("over_") || msg.includes("rate limit")) return "rate-limited";
   if (code === "otp_disabled" || code === "signup_disabled" || code === "user_not_found" || msg.includes("signups not allowed")) return "not-invited";
+  if (code === "otp_expired" || msg.includes("token has expired")) return "bad-code"; // wrong, used or too old: Supabase doesn't say which
   if (code === "email_address_invalid" || msg.includes("invalid")) return "bad-email";
   return "other";
 }
@@ -57,12 +60,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const sendLink = useCallback(async (email: string) => {
+  const sendCode = useCallback(async (email: string) => {
     // shouldCreateUser: false — invite-only, so an unknown email gets an error instead of a new account.
-    // The link comes back to the address it was asked from, if Supabase's redirect list allows it (previews, localhost).
+    // Our template sends a code (D-028). Supabase's own has a link, which comes back to this address if its redirect list allows it.
     const { error } = await supabaseBrowser().auth.signInWithOtp({
       email, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth/confirm` },
     });
+    return error ? classify(error) : null;
+  }, []);
+
+  const verifyCode = useCallback(async (email: string, code: string) => {
+    const { error } = await supabaseBrowser().auth.verifyOtp({ email, token: code, type: "email" });
     return error ? classify(error) : null;
   }, []);
 
@@ -71,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuth({ status: "out" });
   }, []);
 
-  const value = useMemo(() => ({ auth, sendLink, signOut }), [auth, sendLink, signOut]);
+  const value = useMemo(() => ({ auth, sendCode, verifyCode, signOut }), [auth, sendCode, verifyCode, signOut]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

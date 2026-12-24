@@ -562,6 +562,9 @@ button.lv-setrow:first-child { border: 0; }
 @container (max-height: 190px) { .lv-welcome__stamp { display: none; } }
 .lv-welcome__intro { display: flex; flex-direction: column; gap: 6px; padding: clamp(16px, 3dvh, 32px) 24px 0; }
 .lv-welcome__intro p { margin: 0; font: 400 17px/24px var(--font-sans); }
+.lv-otp { font: 600 22px/1 var(--font-sans); letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+/* Keyboard up while typing the code: the title gives its room to the Sign in button. */
+:root[data-keyboard] .lv-welcome:has(.lv-otp) :is(.lv-welcome__intro, .lv-dots) { display: none; }
 /* Short screens: tighter titles. */
 @media (max-height: 700px) {
   .lv-welcome .display-xl { font-size: 40px; line-height: 40px; }

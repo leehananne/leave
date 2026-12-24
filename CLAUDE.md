@@ -5,13 +5,13 @@ It shows the top 3 windows per trip, using an airline allowlist and the Singapor
 Personal app, invite-only, deployed on Vercel. The owner is a UX architect and engineer: explain at graduate engineering level, concise, no padding.
 
 ## Source of truth
-- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-027), design-brief.md, spike-serpapi.md.
+- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-028), design-brief.md, spike-serpapi.md.
 - `design-system/` is the Leave design system (D-010): tokens.json, README.md, doodles.
 - A change in direction gets a new D-0xx entry in docs/decisions.md (date · status · decision, then Why / Alt).
 
 ## Stack
 - Next.js 16 App Router, React 19, TypeScript, vitest. `src/proxy.ts` is Next 16's replacement for middleware: it refreshes the Supabase session and gates pages, not /api/*.
-- Supabase: Postgres with row-level security, sign-in by emailed link via @supabase/ssr (D-019, D-022).
+- Supabase: Postgres with row-level security, sign-in by emailed code via @supabase/ssr (D-028).
 - SerpApi for fares: Google Flights Calendar to screen dates, then Flights to price the shortlist.
 - Vercel (Hobby): one daily cron in vercel.json.
 - Node 20.12 or newer.

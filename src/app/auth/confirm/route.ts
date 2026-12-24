@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /**
- * Where the sign-in email's link lands (D-019). Two kinds of link:
+ * Where a sign-in link lands. Our email has a code and no link (D-028); this is for the links Supabase can still send:
  * - ?code=…  Supabase's own email. Works only in the browser that asked for it, which holds the other half in a cookie.
- * - ?token_hash=…&type=email  our template, once custom SMTP allows one (README, "Sign-in setup"). Works anywhere.
+ * - ?token_hash=…&type=email  a template with a token link. Works in any browser.
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;

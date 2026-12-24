@@ -127,6 +127,10 @@ Airlines sell about 11 months ahead. Saving a trip used to cut its last date to 
 
 Why: the watch should improve as dates open, without the person coming back. Alt: move the last date forward in the cron — rejected, the trip would no longer say what was asked for.
 
+**D-028 · 2026-12-24 · Accepted — Sign in with a code in the email; no link.**
+Changes D-022, which left this open until Leave could be installed. The email comes from our own template (`supabase/templates/sign-in.html`) and carries only a code, typed into the screen that asked for it. That screen remembers for an hour where the code went, because phones often reload an app while you're in another one.
+Why: on an iPhone, a link in an email opens Safari, and an app on the home screen doesn't share Safari's sign-in, so the link could never sign the app in. Some mail systems also open links to scan them, which uses them up. Alt: a link and a code together — rejected, both are one token, so tapping the link in Safari cancels the code the app is waiting for. Alt: passwords — one more secret to keep. The cost is typing six digits. `/auth/confirm` stays for Supabase's own email, which has a link.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.
