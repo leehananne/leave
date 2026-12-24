@@ -68,11 +68,11 @@ function Passport({ year, trips }: { year: number; trips: PastTrip[] }) {
         {trips.map((p, i) => {
           const stamp = (
             <>
-              <DestinationStamp name={p.name} motif={ACTIVITY_ICON[p.activity]} hue={p.hue} size="sm" filled decorative={false} style={{ transform: `rotate(${TILT[i % TILT.length]})` }} />
+              <DestinationStamp name={p.name} motif={ACTIVITY_ICON[p.activity]} hue={p.hue} size="sm" filled decorative={false} className="lv-passport__stamp" style={{ transform: `rotate(${TILT[i % TILT.length]})` }} />
               <span className="caption sdw-muted">{p.month}</span>
             </>
           );
-          const look = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, color: "inherit", textDecoration: "none" } as const;
+          const look = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", color: "inherit", textDecoration: "none" } as const;
           return p.id ? <Link key={p.id} href={`/trips/${p.id}`} style={look}>{stamp}</Link> : <div key={p.name + p.month} style={look}>{stamp}</div>;
         })}
       </div>

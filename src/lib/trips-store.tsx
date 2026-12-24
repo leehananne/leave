@@ -37,7 +37,7 @@ interface Ctx {
   remove: (id: string) => Promise<boolean>;
   /** Whether this trip weighs the weather for whoever favours milder months. Re-ranks; prices stay. */
   setMildMonths: (id: string, on: boolean) => Promise<boolean>;
-  /** Stops (or restarts) the daily price checks. */
+  /** Stops (or restarts) the price checks. */
   setPaused: (id: string, on: boolean) => Promise<boolean>;
   /** Moves a trip to Booked, or changes what was booked. */
   book: (id: string, booking: Booking) => Promise<boolean>;

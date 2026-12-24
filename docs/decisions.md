@@ -131,6 +131,10 @@ Why: the watch should improve as dates open, without the person coming back. Alt
 Changes D-022, which left this open until Leave could be installed. The email comes from our own template (`supabase/templates/sign-in.html`) and carries only a code, typed into the screen that asked for it. That screen remembers for an hour where the code went, because phones often reload an app while you're in another one.
 Why: on an iPhone, a link in an email opens Safari, and an app on the home screen doesn't share Safari's sign-in, so the link could never sign the app in. Some mail systems also open links to scan them, which uses them up. Alt: a link and a code together — rejected, both are one token, so tapping the link in Safari cancels the code the app is waiting for. Alt: passwords — one more secret to keep. The cost is typing six digits. `/auth/confirm` stays for Supabase's own email, which has a link.
 
+**D-029 · 2026-12-24 · Accepted — A first trip comes with a three-card guide, shown while its fares are found.**
+The cards say how windows are ranked, where trips are kept, and that fares get checked again. The search's progress shows along the top, the last button opens the top 3 once they're ready, and Skip is always there. It shows once per browser, for someone whose only trip is the one just added (`leave.first-trip` in localStorage). The way back to the list is now a pill button with a house, not a back arrow, matching the guide and the tab bar.
+Why: after a first search it wasn't clear that home is where watched trips are kept, and the search takes about a minute anyway. Alt: a tour before the first trip — rejected, there's nothing to point at yet. Alt: pointers over the real screens — they'd have to follow every layout change. Alt: remember it in the database — a migration, to save one repeat on a second device.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

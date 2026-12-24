@@ -64,7 +64,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
       {/* Phones: one screen. Header, No.1/2/3 tabs and Book stay put; the window card scrolls inside itself if it must. */}
       <div className="lv-page lv-page--wide lv-detail lv-fit-m">
         <TopBar
-          back={{ href: "/", label: "Trips" }}
+          back={{ href: "/", label: "Trips", home: true }}
           right={<Link className="sdw-topbar__link" href={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=manage`} scroll={false}>Edit</Link>}
         />
 
@@ -81,7 +81,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
         {trip.status === "paused" && (
           <Banner kind="info" icon="circle-pause"
             action={<Button variant="secondary" size="sm" onClick={async () => { if (!(await setPaused(trip.id, false))) toast.show(SAVE_FAILED); }}>Resume</Button>}>
-            Daily price checks are off.
+            Price checks are off.
           </Banner>
         )}
 
@@ -152,7 +152,7 @@ function BookedDetail({ trip, sheet }: { trip: Trip; sheet?: TripSheet }) {
   const { confirming, deleting, del } = useDelete(trip, toast.show, `/trips?tab=${list}`);
   return (
     <div className="lv-page">
-      <TopBar back={{ href: `/trips?tab=${list}`, label: past ? "Past" : "Booked" }} />
+      <TopBar back={{ href: `/trips?tab=${list}`, label: past ? "Past" : "Booked", home: true }} />
       <h1 className="sdw-sr">{trip.name}</h1>
       <Ticket trip={trip} today={today} />
       {going.length > 0 && <p className="caption sdw-muted" style={{ margin: 0 }}>With {nameList(going)}</p>}
@@ -435,7 +435,7 @@ function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bo
         </Link>
         <div className="lv-act" style={{ cursor: "default" }}>
           <span className="lv-act__ico"><Icon name="circle-pause" /></span>
-          <label htmlFor="pause"><b>Pause watching</b><small>Stops the daily price checks</small></label>
+          <label htmlFor="pause"><b>Pause watching</b><small>Stops the price checks</small></label>
           <Switch id="pause" checked={trip.status === "paused"} onChange={async (on) => { if (!(await setPaused(trip.id, on))) onAction(SAVE_FAILED); }} />
         </div>
         <DeleteAction trip={trip} confirming={confirming} deleting={deleting} del={del} />

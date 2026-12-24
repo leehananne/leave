@@ -61,6 +61,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 ### Stickers and stamps
 
 - Each destination gets a **stamp** (`Destination stamp`): a perforated frame with an inner ink rule, the country name in `sticker-l` uppercase, the local-script name in the serif, a Lucide motif for the trip's activity, and the airport codes.
+- A long name breaks between words or at a hyphen, onto up to three lines, then shrinks to stay inside the ink rule (`src/lib/stamp-name.ts`). It never crosses the rule.
 - Hue: one of six (`red`, `tomato`, `mustard`, `olive`, `sky`, `stone`), picked from the ISO 3166 country code (sum of character codes mod 6) so a country always gets the same colour. The trip can override it.
 - Ink on paper is the default. Use the `filled` variant (ink on `sticker-*-fill`) for the expanded trip card and empty states.
 - **Activity stickers** (`Activity sticker`) are arch-shaped (fully rounded top, `radius-md` bottom). **Rank seals** (`Rank seal`) are rotated circles. Stickers may tilt (−4° to −8°); UI never does.

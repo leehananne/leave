@@ -30,6 +30,14 @@ body { min-height: 100dvh; }
 .lv-page--tight { gap: 14px; }
 .lv-page--wide { max-width: none; }
 
+/* The pill back to your trips: 36px tall in a 44px bar, and tappable for all 44. */
+.lv-home { position: relative; padding: 0 14px 0 12px; }
+.lv-home::before { content: ""; position: absolute; inset: -4px 0; }
+/* On phones it sits at the same height on every screen. */
+@media (max-width: 639.98px) {
+  .lv-page:has(> .sdw-topbar > .lv-home) { padding-top: calc(env(safe-area-inset-top) + 8px); }
+}
+
 @media (min-width: 640px) {
   .lv-shell { display: flex; gap: var(--space-6); padding: var(--space-6); align-items: flex-start; }
   .lv-side {
@@ -210,6 +218,17 @@ body { min-height: 100dvh; }
 /* Short phones: the top bar already has "Use chat", so the chat shortcut gives its room to the form. */
 @media (max-height: 759px) { .lv-add__chat { display: none !important; } }
 
+/* ---------- Stamps ---------- */
+/* The name fits its frame (lib/stamp-name.ts): --em is its width at 1em. The icon gives way to a name on 3 lines. */
+.sdw-stamp { --name: 12px; }
+.sdw-stamp--sm { --name: 8px; }
+.sdw-stamp__inner { container-type: inline-size; }
+.sdw-stamp .sdw-stamp__name { font-size: min(var(--name), 96cqi / var(--em)); max-width: none; }
+.sdw-stamp__name > span { display: block; white-space: nowrap; margin-right: -0.05em; }
+.sdw-stamp__motif { flex: 0 1 auto; min-height: 0; }
+/* The name is all there is to read here, so it's as big as four across allows. */
+.sdw-stamp.lv-passport__stamp { --name: 9px; width: min(100%, 72px); height: auto; aspect-ratio: 56 / 68; }
+
 /* ---------- Finding windows ---------- */
 .lv-hero {
   position: relative; height: 300px; overflow: hidden; flex: none;
@@ -303,6 +322,7 @@ button.lv-setrow:first-child { border: 0; }
 .lv-page.lv-set { padding: calc(env(safe-area-inset-top) + 8px) 16px 0; gap: 12px; }
 .lv-set__head { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "back right" "title title"; align-items: center; }
 .lv-set__back { grid-area: back; justify-self: start; min-height: 44px; }
+.lv-set__back.lv-home { min-height: 0; margin-block: 4px 12px; }
 .lv-set__right { grid-area: right; }
 .lv-set__title { grid-area: title; }
 .lv-set__title h1 { margin: 0; }
@@ -459,6 +479,30 @@ button.lv-setrow:first-child { border: 0; }
 .lv-dots { display: flex; gap: 6px; }
 .lv-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong); }
 .lv-dots span[data-on="true"] { width: 20px; background: var(--ink); }
+
+/* ---------- First trip guide ---------- */
+/* Same frame for every card: only the picture gives, and the text keeps room for its longest, so nothing moves. */
+.lv-guide__top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: calc(env(safe-area-inset-top) + 8px) 24px 8px; }
+.lv-guide__search { display: inline-flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-sans); }
+.lv-guide__search > :first-child { flex: none; width: 16px; height: 16px; }
+.lv-guide__art { flex: 1 1 0 !important; min-height: 120px; margin: 0 16px; border-radius: 40px; container-type: size; display: grid; place-items: center; overflow: hidden; transition: background-color 0.2s; }
+.lv-guide__doodle { width: auto !important; height: min(220px, 64cqh) !important; aspect-ratio: 1; }
+.lv-guide__text { display: flex; flex-direction: column; gap: 6px; padding: clamp(16px, 3dvh, 28px) 24px 0; }
+.lv-guide__text p { margin: 0; min-height: 48px; font: 400 17px/24px var(--font-sans); text-wrap: balance; }
+.lv-guide__house { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+@media (min-width: 640px) { .lv-guide__art { max-height: 420px; } }
+/* A small drawing of the home screen, with the real trip on it. */
+.lv-guide__home { box-sizing: border-box; width: min(280px, 82cqw); display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 28px; background: var(--canvas); color: var(--ink); }
+.lv-guide__trip { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 20px; background: var(--surface); }
+.lv-guide__trip > :last-child { min-width: 0; display: grid; gap: 2px; }
+.lv-guide__trip :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-guide__trip b { font: 600 16px/20px var(--font-sans); }
+.lv-guide__trip small { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.lv-guide__dock { align-self: flex-start; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--surface); }
+.lv-guide__dock > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+.lv-guide__dock > [data-on] { background: var(--surface-inverse); color: var(--on-inverse); }
+@container (max-height: 250px) { .lv-guide__home { gap: 10px; padding: 12px; } .lv-guide__home .lv-brand { display: none; } }
+@media (max-height: 700px) { .lv-guide__text p { font-size: 15px; line-height: 21px; min-height: 42px; } }
 
 /* ---------- Toast ---------- */
 .lv-toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 112px); z-index: 60; display: flex; justify-content: center; pointer-events: none; }

@@ -10,7 +10,7 @@ import { useSettings } from "@/lib/settings-store";
 import { useLeave } from "@/lib/use-leave";
 import { SaturdayRow } from "@/components/leave/days-off";
 import { AvatarStack } from "@/components/leave/people";
-import { cx, Icon, Segmented, Switch } from "@/components/ui";
+import { cx, HomeLink, Icon, Segmented, Switch } from "@/components/ui";
 
 /** One settings screen: heading and button stay put, and only the middle scrolls if it has to (D-015). */
 export function SubPage({ title, sub, back = { href: "/settings", label: "Settings" }, right, footer, bodyClass, children }: {
@@ -62,7 +62,7 @@ export function SettingsList() {
   return (
     <div className="lv-page lv-fit lv-set">
       <header className="lv-set__head">
-        <Link className="sdw-topbar__link lv-set__back lv-only-mobile" href="/"><Icon name="chevron-left" />Trips</Link>
+        <HomeLink className="lv-set__back lv-only-mobile" />
         <div className="lv-set__title"><h1 className="display-l">Settings</h1></div>
       </header>
       <div className="lv-fit__body">
