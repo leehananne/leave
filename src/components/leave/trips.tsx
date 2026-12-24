@@ -91,12 +91,14 @@ export function TripCardCompact({ trip, best, stale }: { trip: Trip; best?: Rank
     >
       <DestinationStamp name={trip.name} motif={ACTIVITY_ICON[trip.activity]} hue={hue} size="sm" filled={!stale} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h3 className="sdw-trip__title" style={{ margin: 0 }}>{trip.name}</h3>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <h3 className="sdw-trip__title" style={{ margin: 0 }}>{trip.name}</h3>
+          <TripState trip={trip} best={best} stale={stale} />
+        </div>
         <div className="sdw-trip__meta">
-          {ACTIVITY_LABEL[trip.activity]} · {best ? fmtRange(best.depart, best.ret) : trip.noFaresReason ? "No allowed flights" : rangeLabel(trip)}
+          {ACTIVITY_LABEL[trip.activity]} · {best ? fmtRange(best.depart, best.ret) : trip.noFaresReason ? "No flights found" : rangeLabel(trip)}
         </div>
       </div>
-      <TripState trip={trip} best={best} stale={stale} />
       {best && <div style={{ width: "100%" }}><KeyStats w={best} subs={false} size={20} people={peopleOn(trip)} /></div>}
     </Link>
   );

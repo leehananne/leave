@@ -105,11 +105,11 @@ describe("draftTrip", () => {
 
   it("says when a place is at its best, and what of that is on sale", () => {
     expect(seasonHint("Japan", "foliage", 8, TODAY)).toBe(
-      "Leaves in Tokyo and Osaka usually peak between 28 Nov and 10 Dec. I'll look at departures across Nov, Dec 2026.");
+      "Leaves in Tokyo and Osaka usually peak between 28 Nov and 10 Dec. Searches departures in Nov, Dec 2026.");
     expect(seasonHint("Japan", "foliage", 8, "2026-12-24")).toBe(
       "Leaves in Tokyo and Osaka usually peak between 28 Nov and 10 Dec. Flights are on sale up to 19 Nov so far.");
     expect(seasonHint("Queenstown", "foliage", 8, TODAY)).toBe(
-      "Leaves in Queenstown usually peak around 25 Apr. I'll look at departures across Apr, May 2027.");
+      "Leaves in Queenstown usually peak around 25 Apr. Searches departures in Apr, May 2027.");
     expect(seasonHint("Hong Kong", "city", 5, TODAY)).toMatch(/^Hong Kong is best from Nov to Feb\. Jun to Aug is the wettest time\./);
   });
 

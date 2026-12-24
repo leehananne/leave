@@ -10,7 +10,7 @@ export function AirlineLogo({ code, size = 32 }: { code: string; size?: number }
   return <span className="lv-logo" style={{ width: size, height: size, backgroundImage: `url(/airlines/${code}.png)` }} aria-hidden="true" />;
 }
 
-const note = (a: Airline) => [a.alliance ?? (a.bagsExtra ? "Bags extra" : "No alliance"), a.includes && `incl. ${a.includes}`].filter(Boolean).join(", ");
+const note = (a: Airline) => [a.alliance ?? (a.bagsExtra ? "Bags extra" : "No alliance"), a.includes].filter(Boolean).join(" + ");
 
 /**
  * The airlines someone would fly, all off to begin with (D-021): onboarding's last step, and Settings. A tile looks
@@ -29,7 +29,7 @@ export function AirlinePicker() {
   return (
     <div className="lv-airlines">
       <p className="sdw-muted lv-airlines__intro">
-        I only show flights where every leg is flown by an airline you pick. Have miles or status? Filter by alliance.
+        Every flight will be on an airline you pick.
       </p>
       <div className="lv-airlines__bar">
         <div className="lv-airlines__filters" role="group" aria-label="Alliance">
@@ -48,7 +48,7 @@ export function AirlinePicker() {
           <div className="lv-airlines__grid">
             {r.airlines.map((a) => (
               <button key={a.code} type="button" className="lv-airline-pick" aria-pressed={s.allowlist.includes(a.code)} onClick={() => toggle(a.code)}>
-                <AirlineLogo code={a.code} size={34} />
+                <AirlineLogo code={a.code} size={30} />
                 <span className="lv-airline-pick__text">
                   <span className="lv-airline-pick__name">{a.name}</span>
                   <span className="lv-airline-pick__note">{note(a)}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type ButtonHTMLAttributes } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -235,12 +236,32 @@ interface SheetLook {
 
 /** A sheet with its own URL closes with a link (`closeHref`); one opened from a form closes with `onClose` and keeps what's typed. */
 export function Sheet(props: SheetLook & ({ closeHref: string } | { onClose: () => void })) {
-  if ("onClose" in props) return <DialogSheet {...props} />;
+  return "onClose" in props ? <DialogSheet {...props} /> : <LinkSheet {...props} />;
+}
+
+/** Rendered with the page, so it opens before any script runs. Focus moves in and back out, and Escape closes it. */
+function LinkSheet({ closeHref, ...look }: SheetLook & { closeHref: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const router = useRouter();
+  useEffect(() => {
+    const before = document.activeElement;
+    ref.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") router.replace(closeHref, { scroll: false });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [router, closeHref]);
   return (
     <div className="lv-sheet-layer">
-      <Link href={props.closeHref} className="sdw-scrim lv-scrim" aria-label="Close" tabIndex={-1} scroll={false} />
-      <section className="sdw-sheet lv-sheet" role="dialog" aria-modal="true" aria-labelledby={props.labelId} style={{ maxHeight: props.height }}>
-        <SheetContent {...props} close={<Link className="sdw-topbar__link" href={props.closeHref} scroll={false}>{props.closeLabel ?? "Close"}</Link>} />
+      <Link href={closeHref} className="sdw-scrim lv-scrim" aria-label="Close" tabIndex={-1} scroll={false} />
+      <section ref={ref} tabIndex={-1} className="sdw-sheet lv-sheet" role="dialog" aria-modal="true" aria-labelledby={look.labelId} style={{ maxHeight: look.height, outline: "none" }}>
+        <SheetContent {...look} close={<Link className="sdw-topbar__link" href={closeHref} scroll={false}>{look.closeLabel ?? "Close"}</Link>} />
       </section>
     </div>
   );

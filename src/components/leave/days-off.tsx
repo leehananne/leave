@@ -36,7 +36,7 @@ const SATURDAY_VALUE: Record<SaturdayPolicy, string> = { pay: "Paid", company: "
 const SATURDAY_OPTIONS: { value: SaturdayPolicy; label: string; then: string }[] = [
   { value: "pay", label: "I get paid, or I'm not sure", then: "Your leave stays the same" },
   { value: "company", label: "My company picks a day off", then: "You add the date when you know it" },
-  { value: "choose", label: "I pick a day off", then: "We add a day to your leave" },
+  { value: "choose", label: "I pick a day off", then: "Your leave goes up by a day" },
 ];
 
 /** A UUID: extra_days_off.id is a uuid column. randomUUID needs a secure context, so fall back to getRandomValues. */

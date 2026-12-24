@@ -18,11 +18,8 @@ export function leaveHeadline(b: YearBalance): string {
 /** The small lines under the headline: plans, holidays, lapsing carry, reserve. */
 export function leaveNotes(p: LeavePicture, today: string, holidaysAhead: number, reserve: number): string[] {
   const b = p.balance;
-  const notes = [
-    p.tripsPlanned
-      ? `${num(b.wouldUse)} planned across ${p.tripsPlanned} ${p.tripsPlanned === 1 ? "trip" : "trips"} · ${holidaysAhead} public ${holidaysAhead === 1 ? "holiday" : "holidays"} ahead`
-      : `${holidaysAhead} public ${holidaysAhead === 1 ? "holiday" : "holidays"} ahead`,
-  ];
+  const ahead = `${holidaysAhead} ${holidaysAhead === 1 ? "holiday" : "holidays"} ahead`;
+  const notes = [p.tripsPlanned ? `${num(b.wouldUse)} planned · ${ahead}` : ahead];
   if (b.lapsing > 0 && b.lapsesOn && b.lapsesOn >= today) notes.push(`${num(b.lapsing)} carried ${dayWord(b.lapsing)} lapse on ${fmtDate(b.lapsesOn)} unless used`);
   if (b.left < 0) notes.push(`Booked trips use ${num(-b.left)} more than you have`);
   else if (reserve > 0 && b.leftIfAll < reserve) notes.push(`Booking all of them leaves less than your ${num(reserve)}-day reserve`);
@@ -63,7 +60,7 @@ export function CarryFields({ rules, setRules }: { rules: LeaveRules; setRules: 
           onLess={() => setRules({ carryCap: Math.max(1, cap - 1) })} onMore={() => setRules({ carryCap: Math.min(60, cap + 1) })} />
       </div>
       <div className="lv-setrow" data-off={carry === "none" || undefined}>
-        <span>Use carried days by</span>
+        <span>Use by</span>
         <RowSelect label="Use carried days by" value={rules.carryExpiry ?? ""} disabled={carry === "none"} onChange={(v) => setRules({ carryExpiry: v || null })}>
           <option value="">Any time</option>
           {MONTHS.map((m, i) => <option key={m} value={`${String(i + 1).padStart(2, "0")}-${LAST_DAY[i]}`}>{LAST_DAY[i]} {m}</option>)}
@@ -81,7 +78,7 @@ export function AnnualLeave() {
     <>
       <div className="lv-box">
         <div className="lv-setrow" style={{ minHeight: 76 }}>
-          <span>Days left today<small>From your HR system.<br />Booked trips come off.</small></span>
+          <span>Days left today<small>From your HR app.<br />Booked trips come off.</small></span>
           <Stepper label="Days left today" less="Half a day less" more="Half a day more" width={44} value={num(now)}
             onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
         </div>
@@ -100,7 +97,7 @@ export function AnnualLeave() {
         </div>
         <CarryFields rules={rules} setRules={setRules} />
         <div className="lv-setrow" style={{ minHeight: 60 }}>
-          <span>Keep spare<small>We warn you below this</small></span>
+          <span>Keep spare<small>You&apos;re warned below this</small></span>
           <Stepper label="Days to keep spare" less="Fewer days" more="More days" width={44} value={rules.reserve}
             onLess={() => setRules({ reserve: Math.max(0, rules.reserve - 1) })} onMore={() => setRules({ reserve: Math.min(30, rules.reserve + 1) })} />
         </div>
@@ -144,7 +141,7 @@ export function OnboardingLeave() {
           onLess={() => setRules({ entitlement: Math.max(0, rules.entitlement - 1) })} onMore={() => setRules({ entitlement: Math.min(60, rules.entitlement + 1) })} />
       </div>
       <div className="lv-setrow">
-        <span>Days left today<small>From your HR system</small></span>
+        <span>Days left today<small>From your HR app</small></span>
         <Stepper label="Days left today" less="Half a day less" more="Half a day more" width={52} value={num(now)}
           onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
       </div>

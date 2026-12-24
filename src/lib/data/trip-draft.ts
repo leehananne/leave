@@ -163,7 +163,7 @@ function peopleHint(people: Person[], span: Span, min: number, max: number): str
     const names = vacationsOf(windows);
     return `Only ${names.length ? `the ${inWords(names)} school holidays` : "long weekends"}, so ${nameList(school)} won't miss class.`;
   }
-  return mild.length ? `I'll search ${monthsLabel(span.months)} and favour milder dates for ${nameList(mild)}.` : undefined;
+  return mild.length ? `Searches ${monthsLabel(span.months)}, with milder dates ranked higher for ${nameList(mild)}.` : undefined;
 }
 
 /** A place with only the cities picked. */
@@ -183,7 +183,7 @@ export function seasonHint(dest: string | Place, activity: Activity, maxLength: 
   if (!place || !span) return undefined;
   const dates = span.lastDepart === addDays(today, SALE_HORIZON_DAYS)
     ? `Flights are on sale up to ${shortDate(span.lastDepart)} so far.`
-    : activity === "foliage" && `I'll look at departures across ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
+    : activity === "foliage" && `Searches departures in ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
   return [seasonWords(activity, place), peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
 }
 

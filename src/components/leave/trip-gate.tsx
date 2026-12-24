@@ -33,7 +33,7 @@ export function TripNotFound() {
       <div className="sdw-empty">
         <Doodle name="confused-emoji" size={120} />
         <h1 className="sdw-empty__title">Not here</h1>
-        <p className="sdw-empty__body">That trip doesn&apos;t exist, or it was deleted.</p>
+        <p className="sdw-empty__body">This page doesn&apos;t exist, or the trip was deleted.</p>
         <LinkButton href="/" variant="primary">Back to trips</LinkButton>
       </div>
     </div>

@@ -25,9 +25,13 @@ export function Key({ label, icon, pre, value, unit, sub, indicative, compact = 
   );
 }
 
+/** "1.8× leave": days away for each leave day spent. Nothing when it costs none. */
+export const perLeaveDay = (leave: Pick<LeaveResult, "leaveDays" | "efficiency">) =>
+  leave.leaveDays > 0 ? `${oneDp(leave.efficiency)}× leave` : undefined;
+
 /** `people`: how many the price covers. For a group it's the total, and the leave is only the person's own (D-020). */
 export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
-  w: Pick<RankedWindow, "price" | "bagFee" | "confidence" | "leave" | "depart" | "ret">;
+  w: Pick<RankedWindow, "price" | "bagFee" | "confidence" | "signal" | "leave" | "depart" | "ret">;
   size?: number; subs?: boolean; people?: number; priceSub?: ReactNode;
 }) {
   const group = people > 1;
@@ -36,10 +40,11 @@ export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
   return (
     <div className={`sdw-keys${group && subs ? " lv-keys--group" : ""}`}>
       <Key label={group ? (subs ? allOfYou(people) : `Price for ${people}`) : "Price"} pre={ind ? "~S$" : "S$"} value={amount(w.price)} indicative={ind} size={size}
-        sub={subs ? priceSub ?? (group ? eachLabel(w, people) : confidenceLabel(w)) : undefined} />
-      <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size} />
+        sub={subs ? priceSub ?? (group ? eachLabel(w, people) : <PriceNote w={w} />) : undefined} />
+      <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size}
+        sub={subs ? perLeaveDay(w.leave) : undefined} />
       <Key label={group && subs ? "Your leave" : "Leave"} icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
-        sub={subs ? specialNote(w.leave) ?? (L === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)}×`) : undefined} />
+        sub={subs ? specialNote(w.leave) ?? (L === 0 ? "None needed" : undefined) : undefined} />
     </div>
   );
 }
@@ -58,10 +63,13 @@ export const allOfYou = (people: number) => (people === 2 ? "Both of you" : `All
 export const eachLabel = (w: Pick<RankedWindow, "price" | "confidence" | "bagFee">, people: number) =>
   `about ${sgd(w.price / people)} each${w.confidence === "indicative" && w.bagFee ? ` · +S$${amount(w.bagFee)} bags` : ""}`;
 
-export function confidenceLabel(w: Pick<RankedWindow, "confidence" | "bagFee">): string {
-  if (w.confidence === "indicative") return w.bagFee ? `Indicative · +S$${w.bagFee} bags` : "Indicative";
-  if (w.confidence === "confirmed") return "Confirmed";
-  return "Itinerary";
+/** "Estimate" for a price that hasn't been checked against a real flight. */
+export const estimateLabel = (w: Pick<RankedWindow, "bagFee">) => (w.bagFee ? `Estimate · +S$${w.bagFee} bags` : "Estimate");
+
+/** Under a price: whether it's an estimate, else whether it's a good one. */
+function PriceNote({ w }: { w: Pick<RankedWindow, "confidence" | "bagFee" | "signal"> }) {
+  if (w.confidence === "indicative") return <>{estimateLabel(w)}</>;
+  return w.signal ? <span style={{ color: `var(--${w.signal}-fg)`, fontWeight: 500 }}>{SIGNAL_LABEL[w.signal]}</span> : null;
 }
 
 /* ---------- Booking signal: never colour alone — icon + fixed word ---------- */
@@ -83,10 +91,12 @@ export function StaleChip({ label }: { label: string }) {
 
 /* ---------- Archetype badges (fixed words, fixed order) ---------- */
 const ARCH_ICON: Record<Archetype, IconName> = { best: "sparkles", cheapest: "piggy-bank", leave: "calendar-minus", season: "sun", value: "scale" };
+/** What a window is best for. "Best overall" only shows by itself: beside another badge it just repeats No.1. */
 export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archetype[]; bagsExtra?: boolean }) {
+  const shown = archetypes.length > 1 ? archetypes.filter((a) => a !== "best") : archetypes;
   return (
     <>
-      {archetypes.map((a) => (
+      {shown.map((a) => (
         <span key={a} className={`sdw-badge ${a === "best" ? "sdw-badge--lead" : ""}`}>
           <Icon name={ARCH_ICON[a]} />
           {ARCHETYPE_LABEL[a]}

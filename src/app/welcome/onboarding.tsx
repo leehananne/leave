@@ -63,7 +63,7 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
           </div>
           <div className="lv-welcome__intro">
             <h1 className="display-xl" style={{ margin: 0 }}>Leave</h1>
-            <p>Get out of Singapore on the fewest leave days.</p>
+            <p>More trips, fewer leave days.</p>
           </div>
         </>
       )}
@@ -90,13 +90,14 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
         <>
           {head("How leave counts")}
           <div className="lv-fit__body lv-onb-body">
-            <div className="sdw-card" style={{ display: "flex", flexDirection: "column", gap: 16, padding: 18 }}>
-              <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })}>
-                Weekday flights from 19:00 cost no leave
-              </Switch>
+            <div className="sdw-card" style={{ padding: "4px 18px" }}>
               <SaturdayRow />
+              <div className="lv-setrow" style={{ minHeight: 60 }}>
+                <label htmlFor="ob-ev">Evening departures are free<small>Fly after 7 pm, use no leave</small></label>
+                <Switch id="ob-ev" checked={s.departurePolicy === "evening"} onChange={(v) => update({ departurePolicy: v ? "evening" : "full" })} />
+              </div>
             </div>
-            <p className="caption sdw-muted" style={{ margin: 0 }}>Extra days off, like a Christmas Eve half day, go in Settings. You can change all of this later.</p>
+            <p className="caption sdw-muted" style={{ margin: 0 }}>You can change this later in Settings.</p>
           </div>
         </>
       )}

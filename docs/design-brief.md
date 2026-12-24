@@ -54,21 +54,21 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 ## Comparison table — row order
 Header: rank seal, dates (+ weekday), departure time.
 1. Price (SGD), large · confidence · booking signal
-2. Days off, large · dates
-3. Leave, large · days off per leave day
-4. Archetypes
+2. Days off, large · days off per leave day ("1.8× leave")
+3. Leave, large · special leave used, or "None needed"
+4. Best for (archetypes). "Best overall" only shows when it's the only one
 5. Airline(s) and route (stops, flight time)
 6. Season fit
-7. Price trend (sparkline)
-8. Effective cost / score breakdown
+7. Trend (sparkline)
+8. Overall (effective cost) · the gap to No.1 or No.2, linking to "why this rank"
 
-Mobile window cards use the same order: dates → key stats → signal and archetypes → details.
+Mobile window cards use the same order: dates → key stats → best for → details. The booking signal sits under the price. For a group, whose price shows the cost each, it's a badge.
 
 ## Responsive behaviour
 | Breakpoint | Layout |
 |---|---|
 | < 640 px | Single column; comparison as stacked/swipeable cards; chat full-screen sheet |
-| 640–1024 px | Two columns: trip list + detail; table with horizontal scroll if needed |
+| 640–1024 px | Two columns: trip list + detail, one window at a time as on a phone (three columns don't fit) |
 | > 1024 px | Trip list · detail with full 3-column table · chat as side panel |
 
 ## Typing on a phone (D-024)

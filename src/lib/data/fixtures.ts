@@ -144,7 +144,7 @@ export function buildTrips(now: Date): Trip[] {
     maxStops: 1,
     status: "watching",
     fetchedAt: taiwanAt,
-    refreshError: "The last 3 refreshes failed.",
+    refreshError: "The last 3 checks failed.",
     priced: [
       inTaipei({ depart: "2027-03-05", ret: "2027-03-08", price: 1230, confidence: "detailed", departTime: "19:30", returnTime: "18:00",
         carrier: "BR", stops: 0, flightMinutes: 290, priceLevel: "typical" }),

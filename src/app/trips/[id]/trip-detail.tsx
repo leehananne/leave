@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
+import { ago, airlineShort, companionsOf, compare, dayWord, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
 import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { isPast, isWatched } from "@/lib/data/bookings";
 import { BookingSheet } from "@/components/leave/booking-sheet";
@@ -17,7 +17,7 @@ import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
 import { useRanking } from "@/lib/use-trips";
 import { useNow } from "@/lib/use-now";
-import { Banner, Button, Chip, Doodle, Icon, LinkButton, Sheet, Switch, TopBar, useToast } from "@/components/ui";
+import { Banner, Button, Doodle, Icon, LinkButton, Sheet, Switch, TopBar, useToast } from "@/components/ui";
 import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/identity";
 import { COMPONENT_LABEL, ScoreBreakdown } from "@/components/leave/data";
 import { NoAirline } from "@/components/leave/no-airline";
@@ -28,7 +28,7 @@ import { flightsLabel, lengthLabel, peopleOn, rangeLabel } from "@/components/le
 /** `booked` marks a window as booked; `booking` edits what was booked. */
 export type TripSheet = "why" | "manage" | "booked" | "booking";
 
-/** Screen 4 (mobile) and 13 (tablet/desktop): the top-3 comparison is the hero. */
+/** Screen 4 (one window at a time) and, from 1024px, 13 (three side by side): the top-3 comparison is the hero. */
 export function TripDetail({ id, selected, sheet }: { id: string; selected: number; sheet?: TripSheet }) {
   return (
     <TripGate id={id}>
@@ -68,7 +68,15 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
           right={<Link className="sdw-topbar__link" href={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=manage`} scroll={false}>Edit</Link>}
         />
 
-        <TripHeader trip={trip} updated={trip.fetchedAt ? ago(trip.fetchedAt, now) : undefined} stale={!!stale} saved={top.length === 0 && !!trip.airlineIdeas?.length} />
+        <div className="lv-detail__top">
+          <TripHeader trip={trip} updated={trip.fetchedAt ? ago(trip.fetchedAt, now) : undefined} stale={!!stale} saved={top.length === 0 && !!trip.airlineIdeas?.length} />
+          {top.length > 0 && (
+            <div className="sdw-seg lv-from-lg" role="group" aria-label="View">
+              <span className="sdw-seg__item" aria-selected="true">Top 3</span>
+              <Link className="sdw-seg__item" href={`${base}/calendar`}>Calendar</Link>
+            </div>
+          )}
+        </div>
 
         {trip.status === "paused" && (
           <Banner kind="info" icon="circle-pause"
@@ -80,7 +88,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
         {trip.status !== "paused" && trip.refreshError && stale && (
           <Banner kind="stale" icon="clock" title={`Prices are ${stale}`}
             action={<Button onClick={recheck}>Retry</Button>}>
-            {trip.refreshError} Rankings use the last good prices.
+            {trip.refreshError}
           </Banner>
         )}
 
@@ -95,24 +103,19 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
             {trip.widenedStops && (
               <Banner kind="info" icon="route">{widenedNote(trip.maxStops, trip.widenedStops)}</Banner>
             )}
-            {/* < 640 px: three stacked window cards behind No.1/2/3 tabs */}
-            <div className="lv-only-mobile lv-detail__mobile">
+            {/* < 1024 px: one window card at a time, behind No.1/2/3 tabs */}
+            <div className="lv-below-lg lv-detail__mobile">
               <RankTabs windows={top} selected={sel.rank} hrefFor={hrefFor} />
-              <WindowCard w={sel} whyHref={whyHref} stale={stale} party={party} />
+              <WindowCard w={sel} windows={top} whyHref={whyHref} stale={stale} party={party} />
             </div>
 
-            {/* ≥ 640 px: the comparison table */}
-            <div className="lv-from-md" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-              <div className="sdw-seg" role="group" aria-label="View">
-                <span className="sdw-seg__item" aria-selected="true">Top 3</span>
-                <Link className="sdw-seg__item" href={`${base}/calendar`}>Calendar</Link>
-              </div>
+            {/* ≥ 1024 px: the comparison table */}
+            <div className="lv-from-lg">
               <ComparisonTable trip={trip.name} windows={top} whyHref={`${base}?sheet=why`} stale={stale} party={party} />
-              <p className="sdw-sr" aria-live="polite">Ranking updated</p>
             </div>
 
             <div className="lv-actionbar" style={party.size > 1 ? { flexWrap: "wrap" } : undefined}>
-              <LinkButton href={`${base}/calendar`} variant="secondary" style={{ flex: 1 }}>All windows</LinkButton>
+              <LinkButton href={`${base}/calendar`} variant="secondary" className="lv-below-lg" style={{ flex: 1 }}>All windows</LinkButton>
               <a className="sdw-btn sdw-btn--primary" style={{ flex: 1.4 }} href={bookingLink(trip, sel)} target="_blank" rel="noreferrer">
                 {party.size > 1 ? `Book for ${party.size}` : `Book on ${airlineShort(sel.carrier)}`}
                 <Icon name="arrow-up-right" />
@@ -192,7 +195,7 @@ function TripHeader({ trip, updated, stale, saved }: { trip: Trip; updated?: str
             <span>{everyone.length > 4 ? `${everyone.length} people` : nameList(everyone)}</span>
           </div>
         )}
-        <div className="sdw-row" style={{ gap: 6 }}>
+        <div className="lv-detail__what">
           <ActivitySticker label={ACTIVITY_LABEL[trip.activity]} icon={ACTIVITY_ICON[trip.activity]} hue={ACTIVITY_HUE[trip.activity]} />
           <span className="caption sdw-muted">{lengthLabel(trip)} · {rangeLabel(trip)}</span>
         </div>
@@ -220,13 +223,13 @@ function NoFares({ trip, onCheck, onError }: { trip: Trip; onCheck: () => void; 
     <>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "28px 0 4px" }}>
         <Doodle name="globe" size={120} />
-        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{noFaresTitle(reason)}</h2>
-        <p className="sdw-muted" style={{ margin: 0, maxWidth: 310 }}>{reason ?? "No window has a valid itinerary yet."}</p>
+        <h2 className="display-m" style={{ margin: "6px 0 0" }}>{reason ? noFaresTitle(reason) : "Nothing to rank"}</h2>
+        <p className="sdw-muted" style={{ margin: 0, maxWidth: 310 }}>{reason ?? "Check prices to find your top 3."}</p>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 560 }}>
         {picked ? <Button variant="primary" block onClick={onCheck}>Find dates</Button>
           : airlines ? <LinkButton href="/settings/airlines" variant="primary" block>Pick airlines</LinkButton>
-          : <Button variant="primary" block onClick={onCheck}>Check again</Button>}
+          : <Button variant="primary" block onClick={onCheck}>{reason ? "Check again" : "Check prices"}</Button>}
         <LinkButton href={`/trips/new?edit=${trip.id}`} variant="secondary" block>Edit trip</LinkButton>
         <Button variant="ghost" block onClick={del} disabled={deleting} aria-live="polite">
           {deleting ? "Deleting…" : confirming ? `Tap again to delete ${trip.name}` : "Delete trip"}
@@ -237,13 +240,13 @@ function NoFares({ trip, onCheck, onError }: { trip: Trip; onCheck: () => void; 
 }
 
 /** The heading over the job's reason for having nothing to rank (refresh.ts). */
-function noFaresTitle(reason?: string) {
-  if (reason?.startsWith("Not on sale")) return "Not on sale yet";
-  if (reason?.startsWith("No departures left")) return "No dates left to search";
-  if (reason?.startsWith("No school holidays left")) return "No school holidays left";
-  if (reason?.startsWith("Every window needs")) return "Over your leave limit";
-  if (reason?.startsWith("Pick the airlines")) return "Pick your airlines first";
-  if (reason?.startsWith("Google Flights shows no fares")) return "No fares found";
+function noFaresTitle(reason: string) {
+  if (reason.startsWith("Not on sale")) return "Not on sale yet";
+  if (reason.startsWith("No departures left")) return "No dates left to search";
+  if (reason.startsWith("No school holidays left")) return "No school holidays left";
+  if (reason.startsWith("Every window needs")) return "Over your leave limit";
+  if (reason.startsWith("Pick the airlines")) return "Pick your airlines first";
+  if (reason.startsWith("Google Flights shows no fares")) return "No fares found";
   return "None of your airlines go there";
 }
 
@@ -333,7 +336,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
           {close ? " It's close." : ""}
         </p>
         <p className="sdw-muted" style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "20px" }}>
-          {cost}{reasons.join(" and ") || "its effective cost is lower"}.
+          {cost}{reasons.join(" and ") || "it adds up to less"}.
         </p>
       </div>
 
@@ -347,7 +350,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
       <div>
         <p className="overline sdw-muted" style={{ margin: "0 0 4px" }}>No.{a.rank} vs No.{b.rank}{group && ", per person"}</p>
         {row("price", group ? `Fare · ${sgd(a.components.price)} vs ${sgd(b.components.price)}` : COMPONENT_LABEL.price)}
-        {row("leave", dL === 0 ? `${leaveWord} · same days` : `${leaveWord} · ${num(Math.abs(dL))} ${dL < 0 ? "more" : "fewer"} days × ${sgd(settings.lambda)}`)}
+        {row("leave", dL === 0 ? `${leaveWord} · same days` : `${leaveWord} · ${num(Math.abs(dL))} ${dL < 0 ? "more" : "fewer"} ${dayWord(Math.abs(dL))} × ${sgd(settings.lambda)}`)}
         {row("season", `Season · ${a.season.toFixed(2)} vs ${b.season.toFixed(2)}`)}
         {row("weather", `${heat && !cold ? "Heat" : cold && !heat ? "Cold" : "Weather"} for ${mild}`)}
         {row("stops", `Stops${easyFor} · ${a.stops === b.stops ? `both ${a.stops}` : `${a.stops} vs ${b.stops}`}`)}
@@ -402,7 +405,7 @@ function useDelete(trip: Trip, onError: (m: string) => void, after = "/") {
 function DeleteAction({ trip, confirming, deleting, del }: { trip: Trip } & ReturnType<typeof useDelete>) {
   return (
     <button type="button" className="lv-act" style={{ color: "var(--error-fg)" }} onClick={del} disabled={deleting} aria-live="polite">
-      <span className="lv-act__ico" style={{ background: "var(--error-bg)", color: "var(--error-fg)" }}><Icon name="x" /></span>
+      <span className="lv-act__ico" style={{ background: "var(--error-bg)", color: "var(--error-fg)" }}><Icon name="trash-2" /></span>
       <span>
         <b>{deleting ? "Deleting…" : confirming ? `Tap again to delete ${trip.name}` : "Delete trip"}</b>
         <small style={{ color: "var(--error-fg)" }}>Removes its price history too</small>
@@ -418,17 +421,11 @@ function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bo
   const { confirming, deleting, del } = useDelete(trip, onAction);
   return (
     <Sheet title={`${trip.name} for ${ACTIVITY_LABEL[trip.activity].toLowerCase()}`} closeHref={closeHref} labelId="manage-title">
-      <div className="sdw-row" style={{ gap: 6 }}>
-        <Chip>{trip.airports.join(" · ")}</Chip>
-        <Chip>{lengthLabel(trip)}</Chip>
-        <Chip>{rangeLabel(trip)}</Chip>
-        <Chip>{flightsLabel(trip)}</Chip>
-        {peopleOn(trip) > 1 && <Chip>{peopleOn(trip)} people</Chip>}
-      </div>
+      <p className="caption sdw-muted" style={{ margin: 0 }}>{lengthLabel(trip)} · {flightsLabel(trip)}</p>
       <div>
         <Link className="lv-act" href={`/trips/new?edit=${trip.id}`}>
-          <span className="lv-act__ico"><Icon name="settings" /></span>
-          <span><b>Edit trip</b><small>Places, people, goal, dates, length, flights</small></span>
+          <span className="lv-act__ico"><Icon name="pencil" /></span>
+          <span><b>Edit trip</b><small>Places, people, dates and flights</small></span>
           <Icon name="chevron-right" />
         </Link>
         <Link className="lv-act" href={bookedHref} scroll={false} replace>
