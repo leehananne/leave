@@ -37,12 +37,13 @@ function Calendar({ trip }: { trip: Trip }) {
   const months = useMemo(() => {
     const out: { y: number; m: number }[] = [];
     for (const d of eachDay(trip.earliest, trip.latest)) {
+      if (cheapest.size && !cheapest.has(d)) continue; // a month with no prices (not on sale yet) has nothing to show
       const dt = toDate(d);
       const k = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() };
       if (!out.some((o) => o.y === k.y && o.m === k.m)) out.push(k);
     }
     return out;
-  }, [trip]);
+  }, [trip, cheapest]);
 
   const firstPick = top[0]?.depart ?? trip.earliest;
   const [sel, setSel] = useState<ISODate>(firstPick);
@@ -53,8 +54,8 @@ function Calendar({ trip }: { trip: Trip }) {
   const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const lead = (weekday(first) + 6) % 7; // Monday-first grid
   const rankOn = new Map(top.map((w) => [w.depart, w.rank]));
-  // Only the windows searched: with someone at school along, days outside the holidays have none.
-  const searched = useMemo(() => new Set(windowsFor(trip).map(windowKey)), [trip]);
+  // Only the windows searched: days not on sale yet have none, nor, with someone at school along, days outside the holidays.
+  const searched = useMemo(() => new Set(windowsFor(trip).filter((w) => cheapest.has(w.depart)).map(windowKey)), [trip, cheapest]);
   const priceLabel = peopleOn(trip) > 1 ? `Price for ${peopleOn(trip)}` : "Price";
 
   // Windows departing the selected day, one per trip length.

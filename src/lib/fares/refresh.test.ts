@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, DEFAULT_SETTINGS, diffDays, missesNoSchool, partyOf, windowsOverlap, type ISODate } from "@/lib/domain";
 import { SAMPLE_AIRLINES, SAMPLE_PEOPLE } from "@/lib/data/fixtures";
 import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, runRefresh, toPriced } from "./refresh";
+import { SALE_HORIZON_DAYS } from "./serpapi";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
 const TODAY = "2026-12-16";
@@ -65,6 +66,14 @@ describe("planRefresh", () => {
     expect(p.windows.every((w) => w.depart <= "2027-11-12")).toBe(true);
     expect(p.maxSearches).toBe(2 * 1 * 2 + 6); // Tokyo (both airports, one search) and Osaka, each asked twice at most; six Flights searches when widening
     expect(planRefresh({ ...japan, maxStops: 2 }, TODAY).maxSearches).toBe(2 * 1 * 2 + PRICE_MAX);
+  });
+
+  it("adds later dates as they go on sale, and never prices a return that isn't", () => {
+    const season = { ...japan, earliest: "2027-11-01", latest: "2028-01-07", months: [11, 12] };
+    // Tokyo's leaves peak around 28 Nov: out of reach on 16 Dec, searched by mid-January.
+    expect(planRefresh(season, TODAY).ranges).toEqual([["2027-11-01", "2027-11-07"]]);
+    expect(planRefresh(season, TODAY).windows.every((w) => w.ret <= addDays(TODAY, SALE_HORIZON_DAYS))).toBe(true);
+    expect(planRefresh(season, "2027-01-15").ranges).toEqual([["2027-11-01", "2027-12-07"]]);
   });
 
   it("splits departures more than 92 days apart into separate ranges, and joins nearer ones", () => {

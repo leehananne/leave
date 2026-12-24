@@ -13,6 +13,8 @@ Annotate each window with `leave_days`, `days_off`, `holidays_covered` (`domain-
 
 Optional pre-filters: drop windows whose `leave_days` exceeds `max_leave` (trip setting), and, when someone going only travels in the school holidays, windows that miss a school day (`domain-rules.md` §6.1).
 
+The range can run past what airlines sell (about 330 days). Each fare check keeps only the windows whose return is on sale that day, so later dates join as they open (D-027).
+
 ## 2. Two-stage pricing
 
 1. **Screening (cheap, indicative):** a calendar-style price per departure date for the route (SerpApi Google Flights Calendar engine). Gives `P_screen(w)` for every window.

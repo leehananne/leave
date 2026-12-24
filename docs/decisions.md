@@ -122,6 +122,11 @@ Replaces the best-season table in D-016 and the Claude-drafted scores planned in
 
 Why: the hand-written table covered a few countries and gave whole months the same score, while places can now be anywhere (D-018, D-021). Alt: Claude drafts the scores — rejected, nobody can check where a number came from. Alt: crowds lower the score — rejected, the fare already shows the demand and some people go for the festival. Alt: a forecast — none reaches months ahead.
 
+**D-027 · 2026-12-24 · Accepted — A trip keeps its whole season; each fare check searches what's on sale that day.**
+Airlines sell about 11 months ahead. Saving a trip used to cut its last date to that limit for good, so a Tokyo foliage trip saved in December never reached the late-November peak. The trip now keeps the full dates, and each check prices only windows whose outbound and return flights are both on sale. Which year a season falls in is still the one with more days on sale when the trip is saved. Trips saved before this keep their cut date until they're edited.
+
+Why: the watch should improve as dates open, without the person coming back. Alt: move the last date forward in the cron — rejected, the trip would no longer say what was asked for.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

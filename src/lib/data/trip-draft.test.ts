@@ -43,7 +43,7 @@ describe("searchSpan", () => {
 
   it("skips the tail of a season for the next one when that has more days on sale", () => {
     // Oct–Dec on 16 Dec: 14 days left this year vs 1 Oct–11 Nov 2027 on sale.
-    expect(searchSpan([10, 11, 12], 8, TODAY)).toMatchObject({ earliest: "2027-10-01", lastDepart: "2027-11-11", months: [10, 11, 12] });
+    expect(searchSpan([10, 11, 12], 8, TODAY)).toMatchObject({ earliest: "2027-10-01", lastDepart: "2027-11-11", latest: "2028-01-07", months: [10, 11, 12] });
   });
 
   it("orders seasons from today and allows a gap between them", () => {
@@ -51,9 +51,9 @@ describe("searchSpan", () => {
     expect(searchSpan([2, 12], 5, TODAY)).toMatchObject({ earliest: "2026-12-18", lastDepart: "2027-02-28", months: [12, 2] });
   });
 
-  it("stops at the sale horizon", () => {
+  it("keeps the whole season when only its start is on sale", () => {
     const horizon = addDays(TODAY, SALE_HORIZON_DAYS); // 2027-11-11
-    expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: horizon, months: [11] });
+    expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: "2027-12-06", months: [11] });
   });
 
   it("gives up when nothing is on sale yet", () => {
@@ -111,6 +111,12 @@ describe("draftTrip", () => {
     expect(seasonHint("Queenstown", "foliage", 8, TODAY)).toBe(
       "Leaves in Queenstown usually peak around 25 Apr. I'll look at departures across Apr, May 2027.");
     expect(seasonHint("Hong Kong", "city", 5, TODAY)).toMatch(/^Hong Kong is best from Nov to Feb\. Jun to Aug is the wettest time\./);
+  });
+
+  it("keeps given dates that aren't on sale yet", () => {
+    const r = draftTrip({ ...base, when: "dates", dates: { from: "2027-11-01", to: "2027-12-20" } }, TODAY);
+    expect(r.ok && r.draft).toMatchObject({ earliest: "2027-11-01", latest: "2027-12-20", months: [11, 12] });
+    expect(draftTrip({ ...base, when: "dates", dates: { from: "2027-12-01", to: "2027-12-20" } }, TODAY)).toMatchObject({ ok: false, error: expect.stringContaining("too far ahead") });
   });
 
   it("produces windows that only leave in the picked months", () => {

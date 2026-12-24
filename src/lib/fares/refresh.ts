@@ -1,6 +1,6 @@
 import {
   addDays, bagsExtra, costOf, diffDays, itineraryAllowed, leaveFor, rank, SOLO_PARTY, sumCost, windowsFor, windowsOverlap,
-  type AirlineIdea, type DateWindow, type ISODate, type Party, type PricedWindow, type Ranking, type Settings,
+  type AirlineIdea, type DateWindow, type ISODate, type Party, type PricedWindow, type Ranking, type Settings, type WindowSearch,
 } from "@/lib/domain";
 import { searchPoints, type SearchPoint } from "@/lib/data/metros";
 import { landingOf, windowFacts } from "@/lib/data/season";
@@ -36,7 +36,7 @@ export const WIDEST = 2;
 const WIDEN_MAX = PRICE_TOP * 2;
 
 export interface RefreshPlan {
-  /** Windows in the trip's months (and school holidays, when that matters) whose departure is on sale (tomorrow to SALE_HORIZON_DAYS ahead). */
+  /** Windows in the trip's months (and school holidays, when that matters) with both flights on sale (windowsOnSale). */
   windows: DateWindow[];
   /** The one trip length screened: the middle of the trip's lengths. Flights then prices the exact lengths. */
   screenLength: number;
@@ -45,16 +45,20 @@ export interface RefreshPlan {
   points: SearchPoint[];
   /** The most searches this refresh can use (calendar retries included); the allowance check uses it. */
   maxSearches: number;
-  /** True when every window departs beyond the sale horizon. */
+  /** True when the only windows left end beyond the sale horizon. */
   notOnSaleYet: boolean;
 }
 
+/** The trip's windows that can be searched today: leaving from tomorrow, and back within SALE_HORIZON_DAYS. */
+export function windowsOnSale(trip: WindowSearch, today: ISODate): DateWindow[] {
+  const first = addDays(today, 1), horizon = addDays(today, SALE_HORIZON_DAYS);
+  return windowsFor(trip).filter((w) => w.depart >= first && w.ret <= horizon);
+}
+
 export function planRefresh(trip: Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "maxStops" | "schoolHolidays">, today: ISODate): RefreshPlan {
-  const first = addDays(today, 1);
   const horizon = addDays(today, SALE_HORIZON_DAYS);
   const points = searchPoints(trip.airports);
-  const all = windowsFor(trip);
-  const windows = all.filter((w) => w.depart >= first && w.depart <= horizon);
+  const windows = windowsOnSale(trip, today);
   const lengths = [...new Set(trip.lengths)].sort((a, b) => a - b);
   // Greedy: one range per CALENDAR_MAX_DAYS of departures. A gap between months costs nothing if it fits in one range.
   const ranges: [ISODate, ISODate][] = [];
@@ -70,7 +74,7 @@ export function planRefresh(trip: Pick<Trip, "earliest" | "latest" | "lengths" |
     points,
     // ×2: an empty filtered calendar is asked again unfiltered (serpapi.ts).
     maxSearches: points.length * ranges.length * 2 + (ranges.length ? (trip.maxStops < WIDEST ? WIDEN_MAX : PRICE_MAX) : 0),
-    notOnSaleYet: windows.length === 0 && all.some((w) => w.depart > horizon),
+    notOnSaleYet: windows.length === 0 && windowsFor(trip).some((w) => w.ret > horizon),
   };
 }
 

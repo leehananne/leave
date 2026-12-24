@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, windowsFor, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
+import { ago, airlineShort, companionsOf, compare, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
 import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
 import { isPast, isWatched } from "@/lib/data/bookings";
 import { BookingSheet } from "@/components/leave/booking-sheet";
@@ -11,6 +11,7 @@ import { Ticket } from "@/components/leave/ticket";
 import { TripGate } from "@/components/leave/trip-gate";
 import { useTripStore } from "@/lib/trips-store";
 import { useFareRun, type FareRun } from "@/lib/fare-run";
+import { windowsOnSale } from "@/lib/fares/refresh";
 import type { Trip } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
 import { useSettings } from "@/lib/settings-store";
@@ -248,7 +249,7 @@ function noFaresTitle(reason?: string) {
 
 /** Saved, but not priced yet: a run is going, failed, can't run here, or hasn't been asked for. */
 function AwaitingFares({ trip, run, onCheck }: { trip: Trip; run: FareRun; onCheck: () => void }) {
-  const windows = windowsFor(trip).length;
+  const windows = windowsOnSale(trip, toISO(useNow())).length;
   const searching = `${num(windows)} date windows${trip.schoolHolidays ? " in the school holidays" : ""}, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
   const busy = run.phase === "starting" || run.phase === "running";
   const [title, body] =

@@ -60,7 +60,7 @@ export type DraftResult =
 export interface Span {
   earliest: ISODate;
   latest: ISODate;
-  /** Last departure date searched. */
+  /** Last departure date on sale so far. */
   lastDepart: ISODate;
   months: number[];
 }
@@ -87,7 +87,8 @@ function runsOf(months: number[]): number[][] {
  * The dates to search for departure `months`. Each run of consecutive months (a season) is searched once: either the
  * one under way or the next one, whichever has more departure days on sale (LEAD_DAYS out to the sale horizon). So on
  * 16 Dec, Oct–Dec foliage means Oct–Nov next year, not the last fortnight of this December; Dec–Jan means this one.
- * Returns run up to `maxLength − 1` days past the last departure month, within the horizon.
+ * `latest` leaves room for a trip departing on the last day of the last month, even past the horizon: the fare job
+ * searches what's on sale each time, so later dates join as airlines open them (D-027). `lastDepart` is what's on sale now.
  */
 export function searchSpan(months: number[], maxLength: number, today: ISODate): Span | undefined {
   const t = toDate(today);
@@ -113,7 +114,7 @@ export function searchSpan(months: number[], maxLength: number, today: ISODate):
   const earliest = picks[0].from;
   const lastDepart = picks.reduce((a, p) => max(a, p.to), picks[0].to);
   const lastEnd = picks.reduce((a, p) => max(a, p.end), picks[0].end);
-  const latest = min(addDays(lastEnd, maxLength - 1), horizon);
+  const latest = addDays(lastEnd, maxLength - 1);
   return { earliest, latest, lastDepart, months: picks.flatMap((p) => p.months) };
 }
 
@@ -125,15 +126,15 @@ export function monthsLabel(months: number[]): string {
   return months.map((m) => monthShort(m - 1)).join(", ");
 }
 
-/** The dates to search when the person gave a first day away and a last day back, trimmed to what's on sale. */
+/** The dates to search when the person gave a first day away and a last day back. Ones not on sale yet are kept (D-027). */
 function datesSpan({ from, to }: { from: ISODate; to: ISODate }, min: number, max: number, today: ISODate): Span | string {
   const soonest = addDays(today, LEAD_DAYS), horizon = addDays(today, SALE_HORIZON_DAYS);
   if (from > horizon) return "Those dates are too far ahead: airlines sell about 11 months out.";
-  const earliest = from > soonest ? from : soonest, latest = to < horizon ? to : horizon;
+  const earliest = from > soonest ? from : soonest, latest = to;
   if (addDays(earliest, max - 1) > latest) return `A ${max}-day trip doesn't fit between those dates.`;
-  const lastDepart = addDays(latest, 1 - min);
+  const end = addDays(latest, 1 - min), lastDepart = end < horizon ? end : horizon;
   const months: number[] = [];
-  for (let d = earliest; d <= lastDepart; d = addDays(d, 1)) {
+  for (let d = earliest; d <= end; d = addDays(d, 1)) {
     const m = toDate(d).getUTCMonth() + 1;
     if (!months.includes(m)) months.push(m);
   }
