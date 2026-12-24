@@ -98,6 +98,19 @@ Changes D-019, which kept the field for later. Supabase's own email never carrie
 - **Hidden until they work:** good-price alerts, the chat beside a saved trip, and Share.
 Why: working Updates out from the fare history means nothing extra to store or keep in step, and changing a setting never looks like news. Alt: an `updates` table written by the fare job — needed once alerts are sent, because then what was sent matters. Alt: book in one tap from the window shown — rejected, a wrong date puts the leave balance out.
 
+**D-024 · 2026-12-23 · Accepted — Typing never zooms or shifts the page.**
+The rule for every screen is in `design-brief.md` → Typing on a phone. Field text is 16px, which stops iOS zooming in. `KeyboardFit` measures the keyboard and shrinks one-screen pages and sheets to the part still visible.
+Why: iOS lays the keyboard over the page, then drags the whole page up to show the field, header included. On iOS, `KeyboardFit` therefore focuses a tapped field itself, without that scroll. The cost is that the first tap puts the caret at the end of the text; a second tap places it. Android needs none of this, because its browser can shrink the page (`interactiveWidget`). Alt: `maximum-scale=1` — it takes pinch zoom away from people who need it, and doesn't stop the page being dragged. Alt: let the page move, then put it back — rejected, the header visibly slides for about a quarter of a second. Alt: `position: fixed` on the page — iOS drags fixed elements too.
+
+**D-025 · 2026-12-23 · Accepted — Special leave is used near its date, before annual leave; Settings is a list of short screens.**
+Changes D-013, which treated birthday leave as a floating day on the balance.
+- **Special leave** has a date, a number of days and a rule for when it can be used, from "on the day" to "a month either side" or dates the person sets. Trips in range use it first, so dates near a birthday rank higher. It stays out of the annual balance, because the HR system's figure doesn't include it. Rules are in `domain-rules.md` §1.6.
+- **Booked trips use it up**; watched trips can all count it until one is booked.
+- **On a trip**, yellow marks special leave and red a public holiday, with a legend.
+- **Settings:** the long page is split into one screen per subject. "New trips" and "Home airport" are gone: neither could be changed there. So are the per-year leave overrides: "Days left today" does the same job, and "How it adds up" shows each year's sum.
+
+Why: these days are arranged informally and lapse if unused, so the useful thing is a trip that lands on them. Alt: add it to the balance — rejected, any trip in the year would seem able to use it. Alt: a free-text rule — nothing can count leave from it. Alt: reserve it for the best watched trip — rejected, the other trips' leave would change for no visible reason.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { AGE_GROUP, personName, preferencesFor, wants, type Person, type Picture, type Preference } from "@/lib/domain";
 import { usePeople } from "@/lib/people-store";
 import { Avatar, PersonSheet, PictureSheet } from "@/components/leave/people";
-import { Button, Icon, TopBar } from "@/components/ui";
+import { SubPage } from "@/components/leave/settings";
+import { Button, Icon } from "@/components/ui";
 
 const SHORT: Record<Preference, string> = {
   onLap: "sits on a lap", schoolHolidays: "school holidays only", mildMonths: "milder months", easyJourneys: "easier journeys",
@@ -33,20 +34,15 @@ export default function PeoplePage() {
   };
 
   return (
-    <div className="lv-page" style={{ gap: 16, paddingBottom: 40 }}>
-      <TopBar back={{ href: "/settings", label: "Settings" }} />
-      <div>
-        <h1 className="display-l" style={{ margin: 0 }}>People you travel with</h1>
-        <p className="sdw-muted" style={{ margin: "8px 0 0" }}>Tap them onto a trip, or mention them in the chat.</p>
-      </div>
-
+    <SubPage title="People you travel with" sub="Tap them onto a trip, or mention them in the chat."
+      footer={<Button variant="primary" size="lg" block icon="plus" onClick={() => setOpen("new")} disabled={status !== "ready"}>Add someone</Button>}>
       {status === "error" ? (
         <section className="sdw-card" style={{ padding: 18, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span>Couldn&apos;t load your list.</span>
           <Button variant="secondary" size="sm" icon="refresh-cw" onClick={retry}>Try again</Button>
         </section>
       ) : (
-        <section className="sdw-card" style={{ padding: "4px 18px" }} aria-label="People" aria-busy={status === "loading"}>
+        <section className="lv-box" aria-label="People" aria-busy={status === "loading"}>
           <button type="button" className="lv-folk" onClick={() => setOpen("me")} disabled={status === "loading"}>
             <Avatar person={me} size="row" />
             <span><b>You</b><small>Your leave is the only leave counted</small></span>
@@ -62,13 +58,12 @@ export default function PeoplePage() {
         </section>
       )}
 
-      <Button variant="secondary" block icon="plus" onClick={() => setOpen("new")} disabled={status !== "ready"}>Add someone</Button>
       <p className="caption sdw-muted" style={{ margin: 0 }}>
         Only you can see this list. It holds what you call them, an age group, what suits them and the picture you make. When you use the chat, Claude sees their names and age groups.
       </p>
 
       {open === "me" ? <PictureSheet person={me} onClose={close} onUse={saveMine} busy={busy} error={error} />
         : open && <PersonSheet person={open === "new" ? undefined : open} onClose={close} />}
-    </div>
+    </SubPage>
   );
 }

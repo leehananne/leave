@@ -3,9 +3,7 @@
 import { useCallback, useMemo } from "react";
 import {
   balanceOn,
-  countLeave,
   leaveCredits,
-  leaveOptions,
   leaveBalances,
   leaveYearOf,
   leftBefore,
@@ -19,7 +17,7 @@ import {
   type Spend,
   type YearBalance,
 } from "@/lib/domain";
-import { pastTrips } from "@/lib/data/bookings";
+import { bookedLeave, pastTrips } from "@/lib/data/bookings";
 import { getPastTrips } from "@/lib/data/repo";
 import type { PastTrip, Trip } from "@/lib/data/types";
 import { useSettings } from "@/lib/settings-store";
@@ -28,14 +26,8 @@ import { useTrips, type TripSummary } from "@/lib/use-trips";
 
 /** Leave the booked trips use, one spend per leave day, counted with the person's own policies. */
 export function bookedSpends(trips: Trip[], s: Settings): Spend[] {
-  return trips.flatMap((t) =>
-    t.status === "booked" && t.booking
-      ? spendsOf(
-          countLeave(t.booking.depart, t.booking.ret, leaveOptions(s, t.booking.outTime)),
-          t.name,
-        )
-      : [],
-  );
+  const { leave } = bookedLeave(trips, s);
+  return trips.flatMap((t) => (t.status === "booked" && leave.has(t.id) ? spendsOf(leave.get(t.id)!, t.name) : []));
 }
 
 /** Leave each watched trip's current best window would use. */
@@ -93,14 +85,17 @@ export function useLeave() {
     [currentYear, settings.leave, settings.leaveYears, booked, watching, credits],
   );
 
-  const setRules = useCallback((patch: Partial<LeaveRules>) => update({ leave: { ...settings.leave, ...patch } }), [settings.leave, update]);
-
-  const setEntry = useCallback(
-    (year: number, patch: Partial<LeaveYearEntry>) => {
-      const prev = settings.leaveYears[year] ?? { taken: 0, adjustment: 0 };
-      update({ leaveYears: { ...settings.leaveYears, [year]: { ...prev, ...patch } } });
+  /** A change to a rule replaces what an older version of Settings let people set for one year. */
+  const setRules = useCallback(
+    (patch: Partial<LeaveRules>) => {
+      const leaveYears = Object.fromEntries(Object.entries(settings.leaveYears).map(([year, e]): [string, LeaveYearEntry] => [year, {
+        ...e,
+        ...("entitlement" in patch && Number(year) >= currentYear && { entitlement: undefined }),
+        ...("carryCap" in patch && Number(year) > currentYear && { carriedIn: undefined }),
+      }]));
+      update({ leave: { ...settings.leave, ...patch }, leaveYears });
     },
-    [settings.leaveYears, update],
+    [settings.leave, settings.leaveYears, currentYear, update],
   );
 
   /** Re-reads the HR balance for the current leave year. */
@@ -122,5 +117,5 @@ export function useLeave() {
     return balanceOn(currentYear, today, settings.leave, entry, prevLeft) - usedSince;
   }, [years, settings.leave, settings.leaveYears, currentYear, booked, credits, today]);
 
-  return { picture, years, today, setRules, setEntry, setDaysLeftNow, daysLeftNow, rules: settings.leave };
+  return { picture, years, booked, credits, today, setRules, setDaysLeftNow, daysLeftNow, rules: settings.leave };
 }

@@ -7,7 +7,6 @@ import { ACTIVITY_ICON } from "@/lib/data/repo";
 import type { PastTrip } from "@/lib/data/types";
 import { useTrips } from "@/lib/use-trips";
 import { usePassport } from "@/lib/use-leave";
-import { useSettings } from "@/lib/settings-store";
 import { useTripStore } from "@/lib/trips-store";
 import { Banner, Button, Doodle, LinkButton, TitleTabs, TopBar } from "@/components/ui";
 import { DestinationStamp } from "@/components/leave/identity";
@@ -21,7 +20,6 @@ const TILT = ["-4deg", "3deg", "-2deg", "5deg", "-5deg"];
 export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
   const { trips, now } = useTrips();
   const { status, retry } = useTripStore();
-  const { settings } = useSettings();
   const today = toISO(now);
   const watching = trips.filter((t) => isWatched(t.trip)).length;
   const booked = trips.map((t) => t.trip).filter((t) => isBooked(t, today))
@@ -51,7 +49,7 @@ export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
       ) : tab === "booked" ? (
         booked.length ? (
           <>
-            {booked.map((trip) => <Ticket key={trip.id} trip={trip} settings={settings} today={today} href={`/trips/${trip.id}`} />)}
+            {booked.map((trip) => <Ticket key={trip.id} trip={trip} today={today} href={`/trips/${trip.id}`} />)}
             <p className="caption sdw-muted" style={{ margin: 0, textAlign: "center" }}>Leave for these trips comes off your balance.</p>
           </>
         ) : (

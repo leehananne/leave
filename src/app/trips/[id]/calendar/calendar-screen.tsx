@@ -8,7 +8,7 @@ import {
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
 import { peopleOn } from "@/components/leave/trips";
-import { useRanking, useSettings } from "@/lib/settings-store";
+import { useRanking, useTripSettings } from "@/lib/use-trips";
 import { Segmented, TopBar } from "@/components/ui";
 
 const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -19,7 +19,7 @@ export function CalendarScreen({ id }: { id: string }) {
 }
 
 function Calendar({ trip }: { trip: Trip }) {
-  const { settings } = useSettings();
+  const settings = useTripSettings();
   const { top } = useRanking(trip);
 
   // Cheapest known price per departure day: screened calendar prices, overridden by priced itineraries.

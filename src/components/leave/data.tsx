@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
   ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, oneDp, sgd,
-  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type Person, type PricePoint, type RankedWindow, type Signal,
-  type Weather, type WeatherFeel,
+  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricePoint, type RankedWindow,
+  type Signal, type Weather, type WeatherFeel,
 } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { AirlineLogo } from "./airlines";
@@ -39,9 +39,17 @@ export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
         sub={subs ? priceSub ?? (group ? eachLabel(w, people) : confidenceLabel(w)) : undefined} />
       <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size} />
       <Key label={group && subs ? "Your leave" : "Leave"} icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
-        sub={subs ? (L === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)}×`) : undefined} />
+        sub={subs ? specialNote(w.leave) ?? (L === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)}×`) : undefined} />
     </div>
   );
+}
+
+/** "+ 1 birthday": special leave used on top of annual leave (D-025). A long name, or more than one, is just "special". */
+export function specialNote(leave: Pick<LeaveResult, "special">): string | undefined {
+  if (!leave.special.length) return undefined;
+  const [first, ...rest] = leave.special;
+  const short = first.name.replace(/\s+leave$/i, "").toLowerCase();
+  return `+ ${num(leave.special.reduce((n, u) => n + u.days, 0))} ${rest.length || short.length > 9 ? "special" : short}`;
 }
 
 export const allOfYou = (people: number) => (people === 2 ? "Both of you" : `All ${people} of you`);
@@ -111,13 +119,14 @@ export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatin
 }
 
 /* ---------- Leave pips: one per day, kind encoded by shape too ---------- */
-const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "free day, no leave", holiday: "public holiday" };
+const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "free day, no leave", holiday: "public holiday", special: "special leave" };
 export function LeavePips({ days }: { days: LeaveDay[] }) {
   const count = (k: LeaveDay["kind"]) => days.filter((d) => d.kind === k).length;
   const parts = [
     count("free") && `${count("free")} free days`,
     count("weekend") && `${count("weekend")} weekend days`,
     count("holiday") && `${count("holiday")} public holidays`,
+    count("special") && `${count("special")} ${days.find((d) => d.kind === "special")!.holidayName}`,
     `${days.filter((d) => d.kind === "leave").reduce((s, d) => s + d.cost, 0)} leave days`,
   ].filter(Boolean);
   return (
@@ -125,10 +134,23 @@ export function LeavePips({ days }: { days: LeaveDay[] }) {
       {days.map((d) => (
         <span key={d.date} title={`${fmtDate(d.date)}: ${d.holidayName ?? PIP_WHY[d.kind]}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
           <span className={`sdw-pip sdw-pip--${d.kind}`} />
-          <span style={{ font: "500 9px/10px var(--font-sans)", color: "var(--ink-muted)" }}>{dowLetter(d.date)}</span>
+          <span style={{ font: "500 10px/12px var(--font-sans)", color: "var(--ink-muted)" }}>{dowLetter(d.date)}</span>
         </span>
       ))}
     </div>
+  );
+}
+
+/** What the pips mean. Shown with special leave, whose pip nobody has seen before. */
+export function PipLegend({ days }: { days: LeaveDay[] }) {
+  const names = [...new Set(days.filter((d) => d.kind === "special").map((d) => d.holidayName!))];
+  const items: [LeaveDay["kind"], string][] = [
+    ["leave", "Annual leave"], ["special", names.length === 1 ? names[0] : "Special leave"], ["free", "No leave"], ["holiday", "Public holiday"],
+  ];
+  return (
+    <span className="lv-piplegend" aria-hidden="true">
+      {items.map(([kind, label]) => <span key={kind}><i className={`sdw-pip sdw-pip--${kind}`} /><span>{label}</span></span>)}
+    </span>
   );
 }
 

@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import { isWatched } from "@/lib/data/bookings";
-import { accountAllowance, executeRefresh, loadTrip, searchKey, startRefresh, todaySG, type RefreshReason } from "@/lib/fares/refresh-db";
+import { accountAllowance, executeRefresh, loadTrip, searchKey, settingsFor, startRefresh, todaySG, type RefreshReason } from "@/lib/fares/refresh-db";
 import { serpApiSource } from "@/lib/fares/serpapi";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { AUTH_ENABLED } from "@/lib/supabase/config";
@@ -51,7 +51,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     .order("finished_at", { ascending: false }).limit(1).maybeSingle<{ id: string }>();
   if (recent?.data) return NextResponse.json({ id: recent.data.id, started: false });
 
-  const settings = (await fetchSettings(sb))?.settings ?? DEFAULT_SETTINGS;
+  const settings = await settingsFor(admin, loaded.owner, (await fetchSettings(sb))?.settings ?? DEFAULT_SETTINGS);
   const people = await fetchPeople(sb);
   const run = await startRefresh(admin, trip, reason);
   if (run.started)

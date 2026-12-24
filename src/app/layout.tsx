@@ -6,6 +6,7 @@ import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
 import { TripsProvider } from "@/lib/trips-store";
 import { UpdatesProvider } from "@/lib/updates-store";
 import { AppShell } from "@/components/shell/AppShell";
+import { KeyboardFit } from "@/components/shell/KeyboardFit";
 import "@/styles/leave/tokens.css";
 import "@/styles/leave/bundle.css";
 import "./app.css";
@@ -24,6 +25,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f2f1ec" },
     { media: "(prefers-color-scheme: dark)", color: "#111110" },
@@ -37,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body>
+        <KeyboardFit />
         <AuthProvider>
           <SettingsProvider>
             <PeopleProvider>

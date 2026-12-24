@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LEAVE_RULES,
+  balanceLines,
   balanceOn,
   countLeave,
   expiryDate,
   leaveBalances,
+  leaveYearName,
   leaveYearOf,
   leftBefore,
   setDaysLeftNow,
   spendsOf,
   yearBalance,
   yearBounds,
+  type BalanceLine,
   type LeaveRules,
   type Spend,
 } from ".";
@@ -170,5 +173,54 @@ describe("spends from a trip", () => {
     expect(y26.booked).toBe(3); // Tue 29, Wed 30, Thu 31 Dec
     expect(y27.booked).toBe(2); // Mon 4, Tue 5 Jan; Fri 1 Jan is New Year's Day
     expect(spends.every((s) => s.label === "Seoul")).toBe(true);
+  });
+});
+
+describe("how it adds up", () => {
+  const sum = (lines: BalanceLine[]) => lines.filter((l) => l.kind === "part").reduce((n, l) => n + l.days, 0);
+  const total = (lines: BalanceLine[]) => lines.find((l) => l.kind === "total")!.days;
+  const show = (lines: BalanceLine[]) => lines.map((l) => `${l.label} ${l.days}`);
+  const today = "2026-12-01";
+  const hk = [{ date: "2026-12-10", days: 1, label: "Hong Kong" }, { date: "2026-12-11", days: 1, label: "Hong Kong" }];
+
+  it("starts this year from today's HR figure and says where the rest goes", () => {
+    const r = rules({ carryCap: 1 });
+    const entries = { 2026: setDaysLeftNow(2026, 4, today, r, undefined) };
+    const [y, next] = leaveBalances([2026, 2027], r, entries, hk);
+    const lines = balanceLines(y, { leftToday: 4, today, booked: hk, credits: [], next });
+    expect(show(lines)).toEqual(["Left today 4", "Hong Kong, booked -2", "Left to use 2", "Carries into 2027 1", "Expires on 31 December 1"]);
+    expect(sum(lines)).toBe(total(lines));
+  });
+
+  it("starts a year ahead from the entitlement, with days in lieu", () => {
+    const r = rules({ carryCap: null });
+    const entries = { 2026: setDaysLeftNow(2026, 4, today, r, undefined) };
+    const credits = [{ year: 2027, days: 1, label: "Day in lieu" }];
+    const booked = [...hk, trip("2027-05-03", 3)];
+    const [, y] = leaveBalances([2026, 2027], r, entries, booked, [], credits);
+    const lines = balanceLines(y, { today, booked, credits });
+    expect(show(lines)).toEqual(["For the year 18", "Carried over 2", "Day in lieu 1", "Booked trips -3", "Left to use 18"]);
+    expect(sum(lines)).toBe(total(lines));
+  });
+
+  it("still adds up when carried days lapse, in either year", () => {
+    const r = rules({ carryCap: null, carryExpiry: "03-31" });
+    const entries = { 2026: setDaysLeftNow(2026, 4, today, r, undefined) };
+    const [, ahead] = leaveBalances([2026, 2027], r, entries, hk);
+    const lines = balanceLines(ahead, { today, booked: hk, credits: [] });
+    expect(show(lines)).toContain("Not used by 31 March -2");
+    expect(sum(lines)).toBe(total(lines));
+
+    const feb = "2027-02-01";
+    const [now] = leaveBalances([2027], r, entries, hk);
+    const left = balanceOn(2027, feb, r, { taken: 0, adjustment: 0 }, 2);
+    expect(sum(balanceLines(now, { leftToday: left, today: feb, booked: hk, credits: [] }))).toBe(now.left);
+  });
+
+  it("names a leave year that starts mid-year by both years", () => {
+    expect(leaveYearName(2027, 1)).toBe("2027");
+    expect(leaveYearName(2026, 4)).toBe("2026/27");
+    const [y, next] = leaveBalances([2026, 2027], rules({ yearStartMonth: 4 }), {}, []);
+    expect(show(balanceLines(y, { today, booked: [], credits: [], next })).slice(-2)).toEqual(["Carries into 2027/28 0", "Expires on 31 March 18"]);
   });
 });

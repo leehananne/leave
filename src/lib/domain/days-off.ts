@@ -2,11 +2,12 @@ import { addDays, isWeekend, weekday, type ISODate } from "./dates";
 import { SG_HOLIDAYS, type PublicHoliday } from "./holidays";
 import type { FreeDay, LeaveOptions } from "./leave";
 import { leaveYearOf, type Credit } from "./balance";
-import type { ExtraDayOff, Settings, UserHoliday } from "./settings";
+import { specialBetween } from "./special";
+import type { ExtraDayOff, Settings, SpecialLeave, UserHoliday } from "./settings";
 
 /**
  * Employer-specific days off on top of MOM's calendar (domain-rules.md §1.2–1.4, D-006, D-013):
- * Saturday holidays, extra days off (fixed or floating), and holidays the person added before MOM published them.
+ * Saturday holidays, extra days off (fixed, floating or special), and holidays the person added before MOM published them.
  */
 
 /** MOM's holidays plus the person's own. A date MOM already has is MOM's; the person's copy is ignored. */
@@ -31,6 +32,11 @@ export function freeDaysOf(extra: ExtraDayOff[]): FreeDay[] {
   return extra.flatMap((e) => (e.kind === "fixed" && !isWeekend(e.date) ? [{ date: e.date, portion: e.portion, name: e.name }] : []));
 }
 
+/** The special leaves among the extra days off. */
+export function specialsOf(extra: ExtraDayOff[]): SpecialLeave[] {
+  return extra.filter((e) => e.kind === "special");
+}
+
 /** Leave-counting options from a person's settings. Every count of leave goes through this. */
 export function leaveOptions(s: Settings, departTime?: string): LeaveOptions {
   return {
@@ -40,12 +46,14 @@ export function leaveOptions(s: Settings, departTime?: string): LeaveOptions {
     saturdayPolicy: s.saturdayPolicy,
     inLieuDates: s.saturdayPolicy === "company" ? Object.values(s.inLieu).filter(Boolean) : [],
     freeDays: freeDaysOf(s.extraDaysOff),
+    special: specialsOf(s.extraDaysOff),
+    specialUsed: s.specialUsed,
     departTime,
   };
 }
 
 /**
- * Days that add to the balance instead of freeing a date: floating extra days (birthday leave) and, with the
+ * Days that add to the balance instead of freeing a date: floating extra days (a day in lieu) and, with the
  * `choose` policy, one day per Saturday holiday — each in the leave year it belongs to.
  */
 export function leaveCredits(s: Settings): Credit[] {
@@ -55,6 +63,14 @@ export function leaveCredits(s: Settings): Credit[] {
       ? saturdayHolidays(holidaysFor(s.userHolidays)).map((h) => ({ year: leaveYearOf(h.date, s.leave.yearStartMonth), days: 1, label: `${h.name} (Saturday)` }))
       : [];
   return [...floating, ...saturdays];
+}
+
+/** Special leave still there to use for dates from `start` to `end`, by name. It's on top of the balance, never in it (D-025). */
+export function specialLeft(s: Settings, start: ISODate, end: ISODate, today: ISODate): { name: string; days: number }[] {
+  return specialBetween(specialsOf(s.extraDaysOff), start, end)
+    .filter((y) => y.date >= start && y.date <= end && y.to >= today)
+    .map((y) => ({ name: y.name, days: Math.max(0, y.days - (s.specialUsed?.[y.key] ?? 0)) }))
+    .filter((y) => y.days > 0);
 }
 
 /**

@@ -6,10 +6,10 @@ import { isWatched } from "@/lib/data/bookings";
 import { getUpdates } from "@/lib/data/repo";
 import type { Update } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
-import { useSettings } from "@/lib/settings-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { FARE_COLUMNS } from "@/lib/supabase/trips-db";
 import { useTripStore } from "@/lib/trips-store";
+import { useTripSettings } from "@/lib/use-trips";
 import { isUnread, updatesFor, type FareCheck, type HistoryRow } from "@/lib/updates";
 
 /** How far back the page goes. */
@@ -32,7 +32,7 @@ const UpdatesContext = createContext<Ctx>({ updates: [], status: "ready", seenAt
 export function UpdatesProvider({ children }: { children: ReactNode }) {
   const { auth } = useAuth();
   const { trips, status: tripsStatus, sample } = useTripStore();
-  const { settings } = useSettings();
+  const settings = useTripSettings();
   const { others } = usePeople();
   const userId = auth.status === "in" ? auth.userId : null;
   const [seed] = useState(() => (sample ? getUpdates(new Date()) : []));

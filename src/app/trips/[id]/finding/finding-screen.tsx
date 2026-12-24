@@ -6,7 +6,7 @@ import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
 import { usePeople } from "@/lib/people-store";
-import { useRanking } from "@/lib/settings-store";
+import { useRanking } from "@/lib/use-trips";
 import { Button, Doodle, Icon, LinkButton } from "@/components/ui";
 import { useFareRun } from "@/lib/fare-run";
 import { useTripStore } from "@/lib/trips-store";

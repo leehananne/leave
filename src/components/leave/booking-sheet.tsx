@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { airlineShort, countLeave, dayWord, fmtDate, leaveOptions, num, type RankedWindow } from "@/lib/domain";
-import { bookingFrom, bookingProblem } from "@/lib/data/bookings";
+import { airlineShort, dayWord, fmtDate, num, type RankedWindow } from "@/lib/domain";
+import { bookedLeave, bookingFrom, bookingProblem } from "@/lib/data/bookings";
 import type { Booking, Trip } from "@/lib/data/types";
 import { useSettings } from "@/lib/settings-store";
 import { useTripStore } from "@/lib/trips-store";
@@ -17,7 +17,7 @@ export function BookingSheet({ trip, windows, focus, closeHref, onError }: {
   trip: Trip; windows: RankedWindow[]; focus?: RankedWindow; closeHref: string; onError: (m: string) => void;
 }) {
   const { settings } = useSettings();
-  const { book } = useTripStore();
+  const { book, trips } = useTripStore();
   const router = useRouter();
   const [b, setB] = useState<Booking>(() => trip.booking ?? (focus ? bookingFrom(trip, focus) : { ...EMPTY, destinationCode: trip.airports[0] }));
   const [saving, setSaving] = useState(false);
@@ -36,7 +36,8 @@ export function BookingSheet({ trip, windows, focus, closeHref, onError }: {
   };
 
   const problem = bookingProblem(b);
-  const leave = problem ? null : countLeave(b.depart, b.ret, leaveOptions(settings, b.outTime));
+  // Counted among the other booked trips, so it says what the ticket will.
+  const leave = problem ? null : bookedLeave([...trips.filter((t) => t.id !== trip.id), { ...trip, status: "booked", booking: b }], settings).leave.get(trip.id);
   const people = peopleOn(trip);
   const airlines = [...new Set([...(b.carrier ? [b.carrier] : []), ...settings.allowlist])].sort((x, y) => airlineShort(x).localeCompare(airlineShort(y)));
 

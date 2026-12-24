@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { ago, isStale, partyOf, rank, type RankedWindow } from "@/lib/domain";
+import { ago, isStale, leaveFor, partyOf, rank, type RankedWindow, type Ranking, type Settings } from "@/lib/domain";
+import { afterBookings, bookedLeave } from "@/lib/data/bookings";
 import { useTripStore } from "@/lib/trips-store";
 import type { Trip } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
@@ -18,9 +19,35 @@ export interface TripSummary {
   change?: number;
 }
 
+/** The person's settings with what booked trips have used taken off: what every trip still being planned is counted with. */
+export function useTripSettings(): Settings {
+  const { settings } = useSettings();
+  const { trips } = useTripStore();
+  return useMemo(() => afterBookings(settings, trips), [settings, trips]);
+}
+
+/** What each booked trip costs, by trip id. */
+export function useBookedLeave() {
+  const { settings } = useSettings();
+  const { trips } = useTripStore();
+  return useMemo(() => bookedLeave(trips, settings).leave, [settings, trips]);
+}
+
+/** Rank a trip's priced windows with the current settings (and an optional per-trip leave cap). */
+export function useRanking(trip: Trip | undefined): Ranking {
+  const settings = useTripSettings();
+  const { others } = usePeople();
+  return useMemo(() => {
+    if (!trip) return { top: [], all: [], survivors: [] };
+    const cap = trip.maxLeave;
+    const pool = cap == null ? trip.priced : trip.priced.filter((w) => leaveFor(w, settings).leaveDays <= cap);
+    return rank(pool, settings, partyOf(trip, others));
+  }, [trip, settings, others]);
+}
+
 /** Every trip with its current best window, ranked with the live settings. */
 export function useTrips(): { now: Date; trips: TripSummary[] } {
-  const { settings } = useSettings();
+  const settings = useTripSettings();
   const { others } = usePeople();
   const { trips: saved } = useTripStore();
   const now = useNow();

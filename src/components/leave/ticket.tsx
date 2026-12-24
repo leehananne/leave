@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { airlineShort, amount, countLeave, dayWord, diffDays, fmtDate, fmtRange, leaveOptions, num, type ISODate, type Settings } from "@/lib/domain";
+import { airlineShort, amount, dayWord, diffDays, fmtDate, fmtRange, num, type ISODate } from "@/lib/domain";
 import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Trip } from "@/lib/data/types";
+import { useBookedLeave } from "@/lib/use-trips";
 import { Doodle } from "@/components/ui";
 import { Key } from "./data";
 import { DestinationStamp } from "./identity";
@@ -15,10 +16,10 @@ function when(depart: ISODate, ret: ISODate, today: ISODate): string {
 }
 
 /** A booked trip as a boarding pass. With `href`, all of it is the link. */
-export function Ticket({ trip, settings, today, href }: { trip: Trip; settings: Settings; today: ISODate; href?: string }) {
+export function Ticket({ trip, today, href }: { trip: Trip; today: ISODate; href?: string }) {
+  const leave = useBookedLeave().get(trip.id);
   const b = trip.booking;
-  if (!b) return null;
-  const leave = countLeave(b.depart, b.ret, leaveOptions(settings, b.outTime));
+  if (!b || !leave) return null;
   const hue = tripHue(trip);
   const people = peopleOn(trip);
   const flight = (time?: string) => [time, b.carrier && airlineShort(b.carrier)].filter(Boolean).join(" · ");

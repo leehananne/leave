@@ -28,7 +28,7 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 2. **Trip detail** — top-3 comparison table; calendar heat-strip; price trend; "why this ranking".
 3. **All windows** — sortable list or heat-strip of every window (Pareto survivors highlighted).
 4. **Chat** — intake and edits; ends in a trip summary card whose lines can be edited before saving.
-5. **Settings** — airlines on their own screen (logos, filter by alliance), λ / season weight sliders with live re-rank preview, holiday policies.
+5. **Settings** — one short list with each current value; every item opens its own screen (D-025): annual leave, extra days off, what matters to you (λ / season weight sliders with an example that re-ranks), airlines (logos, filter by alliance), people. From 1024px the list stays beside the open screen. Rows that don't apply are greyed in place, so nothing moves.
 6. **People you travel with** (from Settings) — a list of people; a sheet each for their name, age group and preferences, and for their picture.
 
 ## Core components
@@ -70,6 +70,16 @@ Mobile window cards use the same order: dates → key stats → signal and arche
 | < 640 px | Single column; comparison as stacked/swipeable cards; chat full-screen sheet |
 | 640–1024 px | Two columns: trip list + detail; table with horizontal scroll if needed |
 | > 1024 px | Trip list · detail with full 3-column table · chat as side panel |
+
+## Typing on a phone (D-024)
+When the keyboard opens, nothing zooms or moves sideways, and the page doesn't shift. Only what sits at the bottom moves, and only up.
+- **Text in a field is at least 16px.** iOS zooms the page into anything smaller. Never turn off pinch zoom to avoid this.
+- **One-screen pages stay put.** The header keeps its place, the page shrinks to the part above the keyboard, and the middle scrolls if it has to.
+- **Sheets sit on the keyboard.** Their title and main button stay in view.
+- **Fields near the bottom** (the chat box) rest just above the keyboard. The last message stays just above the field.
+- **Closing the keyboard** puts everything back.
+
+Pages that scroll, such as Settings, scroll to the field as Safari normally does. A new screen gets all this by using `lv-fit` or `Sheet`, and `sdw-input` or `sdw-select` for fields. Check it in Safari on an iPhone or the iOS simulator, using a production build: a narrow desktop window has no keyboard.
 
 ## Tokens
 Defined in the design system: neutral ramp (canvas / surface / sunken / inverse), one accent (terracotta), semantic pairs (good = teal, typical, high = orange-red, stale, error, info), six sticker hues, heat ramp (single-hue, colour-blind safe), breakdown palette, type scale with tabular numerals, 4px spacing, generous radii (cards 24px, pills), flat elevation (shadow only on floating layers), glass, minimal motion.

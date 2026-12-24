@@ -54,6 +54,19 @@ export default function AddChatPage({ searchParams }: { searchParams: Promise<{ 
     body.current?.scrollTo({ top: body.current.scrollHeight });
   }, [messages.length, busy]);
 
+  // The keyboard makes the thread shorter: keep its last line where it was, just above the composer.
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    let height = el.clientHeight;
+    const watch = new ResizeObserver(() => {
+      el.scrollTop += height - el.clientHeight;
+      height = el.clientHeight;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
   const send = async (said: string) => {
     if (busy) return;
     const before = messages;

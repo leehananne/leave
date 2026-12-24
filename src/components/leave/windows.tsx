@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
 import { Journey, allianceNote, hours, legsOf } from "./journey";
-import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, SeasonIndicator, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel } from "./data";
+import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonIndicator, Sparkline, StaleChip, WeatherLine, allOfYou, confidenceLabel, eachLabel, specialNote } from "./data";
 
 export function timesLine(w: RankedWindow): string {
   const out = w.departTime ? `Departs ${dowShort(w.depart)} ${w.departTime}` : `Departs ${dowShort(w.depart)}`;
@@ -13,6 +13,14 @@ export function timesLine(w: RankedWindow): string {
 
 /** Shown to groups, and kept when it's being weighed but there's nothing to weigh, so the gap is explained. */
 const showsWeather = (w: RankedWindow, party: Party) => (party.size > 1 && !!w.weather) || party.mild.length > 0;
+
+/** "Birthday leave saves a day." */
+function specialSaves(w: RankedWindow): string {
+  const { special } = w.leave;
+  const days = special.reduce((n, u) => n + u.days, 0);
+  const name = special.length === 1 && special[0].name.length <= 14 ? special[0].name : "Special leave";
+  return `${name} saves ${days === 1 ? "a day" : days === 0.5 ? "half a day" : `${num(days)} days`}`;
+}
 
 /** One ranked window as a card — the mobile form of a comparison column (WindowCard README). */
 export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: RankedWindow; whyHref: string; stale?: string; party?: Party }) {
@@ -45,8 +53,9 @@ export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: Ranke
       )}
       <div className="sdw-window__row">
         <span className="sdw-window__label">Leave days</span>
-        <span style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+        <span style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
           <LeavePips days={w.leave.days} />
+          {w.leave.special.length > 0 && <PipLegend days={w.leave.days} />}
           {w.leave.holidaysPending && <Chip kind="stale" icon="clock">Holidays not out yet</Chip>}
         </span>
       </div>
@@ -63,7 +72,7 @@ export function WindowCard({ w, whyHref, stale, party = SOLO_PARTY }: { w: Ranke
       <Link href={whyHref} scroll={false} className="sdw-window__row" style={{ alignItems: "center" }}>
         <span className="sdw-window__label">Why this rank</span>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", font: "500 14px/20px var(--font-sans)" }}>
-          Effective cost {sgd(w.cost)}{party.size > 1 && " a person"}
+          {w.leave.special.length ? <span>{specialSaves(w)}</span> : <span>Effective cost {sgd(w.cost)}{party.size > 1 && " a person"}</span>}
           <Icon name="chevron-right" />
         </span>
       </Link>
@@ -156,7 +165,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
                 {big(num(w.leave.leaveDays), w.leave.leaveDays === 1 ? "day" : "days")}
-                <div className="caption sdw-muted">{w.leave.leaveDays === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)} days off per leave day`}</div>
+                <div className="caption sdw-muted">{specialNote(w.leave) ?? (w.leave.leaveDays === 0 ? "Holidays + weekends" : `${oneDp(w.leave.efficiency)} days off per leave day`)}</div>
               </td>
             ))}
           </tr>

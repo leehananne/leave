@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import { isDue } from "@/lib/fares/refresh";
-import { executeRefresh, pooledAllowance, RESERVED_FOR_SAVES, startRefresh, todaySG } from "@/lib/fares/refresh-db";
+import { executeRefresh, pooledAllowance, RESERVED_FOR_SAVES, settingsFor, startRefresh, todaySG } from "@/lib/fares/refresh-db";
 import { searchesLeft, serpApiSource } from "@/lib/fares/serpapi";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { fromRow, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
 
   const refreshed = await Promise.all(due.map(async ({ trip, owner }) => {
     try {
-      const settings = (await fetchSettings(admin, owner))?.settings ?? DEFAULT_SETTINGS;
+      const settings = await settingsFor(admin, owner, (await fetchSettings(admin, owner))?.settings ?? DEFAULT_SETTINGS);
       const people = await fetchPeople(admin, owner);
       const run = await startRefresh(admin, trip, "scheduled");
       if (!run.started) return { trip: trip.id, status: "already running" };

@@ -1,11 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { cleanAllowlist, DEFAULT_SETTINGS, leaveFor, partyOf, rank, type Settings, type Ranking } from "@/lib/domain";
+import { cleanAllowlist, DEFAULT_SETTINGS, type Settings } from "@/lib/domain";
 import { SAMPLE_AIRLINES } from "@/lib/data/fixtures";
-import type { Trip } from "@/lib/data/types";
 import { useAuth } from "@/lib/auth";
-import { usePeople } from "@/lib/people-store";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fetchSettings, toPayload } from "@/lib/supabase/settings-db";
 
@@ -231,19 +229,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 }
 
 export const useSettings = () => useContext(SettingsContext);
-
-/** Rank a trip's priced windows with the current settings (and an optional per-trip leave cap). */
-export function useRanking(trip: Trip | undefined, overrides?: Partial<Settings>): Ranking {
-  const { settings } = useSettings();
-  const { others } = usePeople();
-  return useMemo(() => {
-    if (!trip) return { top: [], all: [], survivors: [] };
-    const s = { ...settings, ...overrides };
-    const cap = trip.maxLeave;
-    const pool = cap == null ? trip.priced : trip.priced.filter((w) => leaveFor(w, s).leaveDays <= cap);
-    return rank(pool, s, partyOf(trip, others));
-  }, [trip, settings, overrides, others]);
-}
 
 /** Inline script for <head>: sets data-theme before first paint so there is no light flash in dark mode. */
 export const THEME_BOOT = `(function(){try{var s=JSON.parse(localStorage.getItem('${KEY}')||'{}');var t=s.theme||'auto';var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();`;

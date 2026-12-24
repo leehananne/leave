@@ -18,7 +18,9 @@ const FULL: Settings = {
   inLieu: { "2027-02-06": "2027-02-08" },
   extraDaysOff: [
     { id: "6f0c6c64-4b8e-4d5e-9d77-0d2f0b8f1a01", name: "Christmas Eve", kind: "fixed", date: "2026-12-24", portion: 0.5 },
-    { id: "6f0c6c64-4b8e-4d5e-9d77-0d2f0b8f1a02", name: "Birthday leave", kind: "floating", year: 2027, days: 1 },
+    { id: "6f0c6c64-4b8e-4d5e-9d77-0d2f0b8f1a02", name: "Day in lieu", kind: "floating", year: 2027, days: 1 },
+    { id: "6f0c6c64-4b8e-4d5e-9d77-0d2f0b8f1a03", name: "Birthday leave", kind: "special", date: "2028-03-14", days: 1, rule: "fortnight", yearly: true },
+    { id: "6f0c6c64-4b8e-4d5e-9d77-0d2f0b8f1a04", name: "Wedding leave", kind: "special", date: "2028-05-20", days: 3, rule: "dates", from: "2028-05-01", to: "2028-08-31", yearly: false },
   ],
   userHolidays: [{ date: "2027-05-03", name: "Polling Day" }],
   theme: "dark",
@@ -40,10 +42,16 @@ describe("settings ↔ database rows", () => {
     expect(fromRows(none.settings, [], [], []).settings.leave.carryCap).toBe(0);
   });
 
-  it("shapes extra days off to the table's fixed/floating check", () => {
-    const [fixed, floating] = toPayload(FULL, null).extra_days_off;
+  it("shapes extra days off to the table's check for each kind", () => {
+    const [fixed, floating, special, dates] = toPayload(FULL, null).extra_days_off;
     expect(fixed).toMatchObject({ kind: "fixed", date: "2026-12-24", portion: 0.5, year: null, days: null });
-    expect(floating).toMatchObject({ kind: "floating", date: null, portion: null, year: 2027, days: 1 });
+    expect(floating).toMatchObject({ kind: "floating", date: null, portion: null, year: 2027, days: 1, rule: null, yearly: null });
+    expect(special).toMatchObject({ kind: "special", date: "2028-03-14", days: 1, portion: null, year: null, rule: "fortnight", use_from: null, use_to: null, yearly: true });
+    expect(dates).toMatchObject({ rule: "dates", use_from: "2028-05-01", use_to: "2028-08-31", yearly: false });
+  });
+
+  it("never saves what booked trips used", () => {
+    expect(JSON.stringify(toPayload({ ...FULL, specialUsed: { x: 1 } }, null))).not.toMatch(/used/i);
   });
 
   it("coerces numeric columns that arrive as strings", () => {

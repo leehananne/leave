@@ -13,7 +13,8 @@ import { useTripStore } from "@/lib/trips-store";
 import { useFareRun, type FareRun } from "@/lib/fare-run";
 import type { Trip } from "@/lib/data/types";
 import { usePeople } from "@/lib/people-store";
-import { useRanking, useSettings } from "@/lib/settings-store";
+import { useSettings } from "@/lib/settings-store";
+import { useRanking } from "@/lib/use-trips";
 import { useNow } from "@/lib/use-now";
 import { Banner, Button, Chip, Doodle, Icon, LinkButton, Sheet, Switch, TopBar, useToast } from "@/components/ui";
 import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/identity";
@@ -133,7 +134,6 @@ const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
 
 /** Once booked, the trip is its ticket: no prices, no ranking. */
 function BookedDetail({ trip, sheet }: { trip: Trip; sheet?: TripSheet }) {
-  const { settings } = useSettings();
   const { others } = usePeople();
   const { unbook } = useTripStore();
   const toast = useToast();
@@ -150,7 +150,7 @@ function BookedDetail({ trip, sheet }: { trip: Trip; sheet?: TripSheet }) {
     <div className="lv-page">
       <TopBar back={{ href: `/trips?tab=${list}`, label: past ? "Past" : "Booked" }} />
       <h1 className="sdw-sr">{trip.name}</h1>
-      <Ticket trip={trip} settings={settings} today={today} />
+      <Ticket trip={trip} today={today} />
       {going.length > 0 && <p className="caption sdw-muted" style={{ margin: 0 }}>With {nameList(going)}</p>}
       <div>
         {trip.booking && (
@@ -364,7 +364,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
           If a leave day is worth {dL < 0 ? "more" : "less"} than <strong>{sgd(c.flipLambda)}</strong> to you, No.{b.rank} wins.
         </Banner>
       )}
-      <LinkButton href="/settings" variant="secondary" block>Change what a leave day is worth</LinkButton>
+      <LinkButton href="/settings/what-matters" variant="secondary" block>Change what a leave day is worth</LinkButton>
     </Sheet>
   );
 }
