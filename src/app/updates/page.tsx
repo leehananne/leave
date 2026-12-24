@@ -15,7 +15,7 @@ import { DestinationStamp } from "@/components/leave/identity";
 import { BookingSignal } from "@/components/leave/data";
 import { MobileDock } from "@/components/shell/AppShell";
 
-/** Screen 7 · Updates: what the daily fare checks found. Opening it marks everything as seen. */
+/** Screen 7 · Updates: what the fare checks found. Opening it marks everything as seen. */
 export default function UpdatesPage() {
   const now = useNow();
   const { trips, status: tripsStatus, retry: retryTrips } = useTripStore();
@@ -37,7 +37,7 @@ export default function UpdatesPage() {
 
   return (
     <div className="lv-page" style={{ gap: 12 }}>
-      <TopBar back={{ href: "/", label: "Trips" }} />
+      <TopBar back={{ href: "/", label: "Trips", home: true }} />
       <h1 className="display-l" style={{ margin: "0 0 4px" }}>Updates</h1>
       {failed ? (
         <Banner kind="error" icon="cloud-off" title="Couldn't load your updates"

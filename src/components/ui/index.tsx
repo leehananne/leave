@@ -35,9 +35,9 @@ export function Button({ variant, size, block, icon, iconEnd, className, style, 
   );
 }
 
-export function LinkButton({ href, variant, size, block, icon, iconEnd, className, style, children }: BtnLook & { href: string }) {
+export function LinkButton({ href, variant, size, block, icon, iconEnd, className, style, onClick, children }: BtnLook & { href: string; onClick?: () => void }) {
   return (
-    <Link href={href} className={btnClass({ variant, size, block, className })} style={style}>
+    <Link href={href} className={btnClass({ variant, size, block, className })} style={style} onClick={onClick}>
       {icon && <Icon name={icon} />}
       {children}
       {iconEnd && <Icon name={iconEnd} />}
@@ -153,10 +153,15 @@ export function Stepper({ value, label, less, more, onLess, onMore, width = 76, 
 }
 
 /* ---------- Bars ---------- */
-export function TopBar({ back, title, right }: { back?: { href: string; label: string; chevron?: boolean }; title?: ReactNode; right?: ReactNode }) {
+/** The way back to the trips list. A pill, so it reads as a button rather than a title (D-029). */
+export function HomeLink({ href = "/", label = "Trips", className }: { href?: string; label?: string; className?: string }) {
+  return <LinkButton href={href} variant="secondary" size="sm" icon="house" className={cx("lv-home", className)}>{label}</LinkButton>;
+}
+
+export function TopBar({ back, title, right }: { back?: { href: string; label: string; chevron?: boolean; home?: boolean }; title?: ReactNode; right?: ReactNode }) {
   return (
     <div className="sdw-topbar">
-      {back ? (
+      {back?.home ? <HomeLink href={back.href} label={back.label} /> : back ? (
         <Link className="sdw-topbar__link" href={back.href}>
           {back.chevron !== false && <Icon name="chevron-left" />}
           {back.label}

@@ -13,6 +13,8 @@ import { windowsOnSale } from "@/lib/fares/refresh";
 import { useNow } from "@/lib/use-now";
 import { useTripStore } from "@/lib/trips-store";
 import { DestinationStamp } from "@/components/leave/identity";
+import { FirstTripGuide } from "@/components/leave/first-trip";
+import { seenFirstTrip } from "@/lib/first-trip";
 import { Key } from "@/components/leave/data";
 
 /**
@@ -32,7 +34,9 @@ function Finding({ trip }: { trip: Trip }) {
   const { all } = useRanking(trip);
   const { others } = usePeople();
   const party = partyOf(trip, others);
-  const { sample, checkPrices } = useTripStore();
+  const { trips, sample, checkPrices } = useTripStore();
+  // Decided once, on the way in: the guide stays up while the search moves on behind it.
+  const [guide, setGuide] = useState(() => trips.length === 1 && !seenFirstTrip());
   const run = useFareRun(trip);
   const simulate = sample && !!trip.fetchedAt && all.length > 0;
   const [simStage, setSimStage] = useState(1);
@@ -94,6 +98,11 @@ function Finding({ trip }: { trip: Trip }) {
     waiting: run.message ? `Its date windows are counted. ${run.message}` : "Its date windows are counted. Prices come in once fare checks are connected.",
     unpriced: "Its date windows are counted. Prices haven't been checked yet.",
   }[mode];
+
+  if (guide) {
+    const ready = (mode === "done" && all.length > 0) || (mode === "sim" && stage >= 4);
+    return <FirstTripGuide trip={trip} search={ready ? "ready" : mode === "sim" || mode === "progress" ? "running" : "stopped"} onDone={() => setGuide(false)} />;
+  }
 
   return (
     <div className="lv-page lv-fit lv-finding">
