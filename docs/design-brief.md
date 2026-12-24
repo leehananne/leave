@@ -16,6 +16,7 @@
 - **Type:** Instrument Serif (display) + Geist (UI, tabular numerals).
 - **Icons:** Lucide names for functional icons (drawn locally in the design system's previews; `lucide-react` in the app).
 - **Doodles:** an expressive layer for empty states and filler space — Doodle Icons (Khushmeen Sidhu, CC0; 44 picked plus the full 424-icon library in the design system's assets) and original travel doodles drawn for this app (traveller, planner, passport, boarding pass, stamp, postmark, mountain, leaf, waves, footprints, beach umbrella).
+- **App icon:** the welcome screen's traveller on a paper stamp, on tomato. Drawn by `scripts/icons.mjs`; the sign-in email's picture uses the same stamp.
   - **People and goals are the exception (D-020):** a person's picture is a letter or a doodle face they build (hair, extras, one of the six hues), so those doodles are coloured and sit inside buttons, as do the goal tiles.
 
 ## Key stats (decided 25 Nov 2026)

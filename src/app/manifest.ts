@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-/** Installable PWA (R10). Icons still to be drawn from the design system's stamp motif. */
+/** Installable PWA (R10). The icons are drawn by scripts/icons.mjs. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Leave",
@@ -10,6 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#f2f1ec",
     theme_color: "#f2f1ec",
-    icons: [],
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
   };
 }
