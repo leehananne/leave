@@ -3,6 +3,7 @@ import {
   type ISODate, type Person,
 } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
+import { goalsOf } from "./goals";
 import { airportsFor, findPlace, type Place } from "./places";
 import { bestMonths, noSeason, seasonWords } from "./season";
 import type { Activity, Trip } from "./types";
@@ -19,7 +20,9 @@ export interface TripInput {
   place?: Place;
   /** City labels picked from the destination's list. */
   picked: string[];
+  /** The main goal, and any others (D-030). */
   activity: Activity;
+  alsoFor?: Activity[];
   when: "best" | "months" | "dates";
   /** 1–12, used when `when` is "months". */
   months: number[];
@@ -38,6 +41,7 @@ export interface TripDraft {
   localName?: string;
   airports: string[];
   activity: Activity;
+  alsoFor?: Activity[];
   lengths: number[];
   /** First departure date searched. */
   earliest: ISODate;
@@ -55,7 +59,7 @@ export interface TripDraft {
 
 export type DraftResult =
   | { ok: true; draft: TripDraft }
-  | { ok: false; field: "dest" | "people" | "airports" | "months" | "length"; error: string };
+  | { ok: false; field: "dest" | "people" | "activity" | "airports" | "months" | "length"; error: string };
 
 export interface Span {
   earliest: ISODate;
@@ -175,16 +179,16 @@ const shortDate = (d: ISODate) => `${toDate(d).getUTCDate()} ${monthShort(toDate
  * What the dates mean for this trip, in a few short sentences: when it's at its best, then what whoever's going changes,
  * or else how much of it is on sale. Undefined when there's no season data. A `Place` has only the cities picked.
  */
-export function seasonHint(dest: string | Place, activity: Activity, maxLength: number, today: ISODate, people: Person[] = [], minLength = maxLength): string | undefined {
+export function seasonHint(dest: string | Place, goals: Activity | Activity[], maxLength: number, today: ISODate, people: Person[] = [], minLength = maxLength): string | undefined {
   const match = typeof dest === "string" ? findPlace(dest) : undefined;
   const place = typeof dest === "string" ? match && pickedOf(match.place, match.preselect) : dest;
-  const months = place && bestMonths(activity, place.cities.flatMap((c) => c.codes));
+  const months = place && bestMonths(goals, place.cities.flatMap((c) => c.codes));
   const span = months && searchSpan(months, maxLength, today);
   if (!place || !span) return undefined;
   const dates = span.lastDepart === addDays(today, SALE_HORIZON_DAYS)
     ? `Flights are on sale up to ${shortDate(span.lastDepart)} so far.`
-    : activity === "foliage" && `Searches departures in ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
-  return [seasonWords(activity, place), peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
+    : [goals].flat().join() === "foliage" && `Searches departures in ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
+  return [seasonWords(goals, place), peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
 }
 
 /** The same for months the person picked: only worth saying when someone going changes what's searched or how it ranks. */
@@ -211,6 +215,7 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
     return { ok: false, field: "length", error: `Trip length must be ${MIN_LENGTH}–${MAX_LENGTH} days.` };
   }
 
+  const goals = goalsOf(input);
   let span: Span | undefined;
   if (input.when === "dates") {
     if (!input.dates) return { ok: false, field: "months", error: "Pick the dates you could go." };
@@ -218,8 +223,8 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
     if (typeof s === "string") return { ok: false, field: "months", error: s };
     span = s;
   } else if (input.when === "best") {
-    const months = bestMonths(input.activity, airports);
-    if (!months) return { ok: false, field: "months", error: noSeason(input.activity, pickedOf(match.place, input.picked)) };
+    const months = bestMonths(goals, airports);
+    if (!months) return { ok: false, field: "months", error: noSeason(goals, pickedOf(match.place, input.picked)) };
     span = searchSpan(months, max, today);
   } else {
     const months = [...new Set(input.months)].filter((m) => m >= 1 && m <= 12);
@@ -239,6 +244,7 @@ export function draftTrip(input: TripInput, today: ISODate): DraftResult {
       localName: match.place.localName,
       airports,
       activity: input.activity,
+      ...(goals.length > 1 && { alsoFor: goals.slice(1) }),
       lengths: lengthsOf(min, max),
       earliest: span.earliest,
       latest: span.latest,

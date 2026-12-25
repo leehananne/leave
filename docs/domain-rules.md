@@ -234,6 +234,7 @@ hiking  = full while trails are open, fading over two weeks either side
 ### 7.3 What follows from it
 
 - **Several cities:** the average, each city once, leaving out those without data. Once a window's flights are known, the airport it lands at.
+- **Several goals (D-030):** a trip can have up to three. Each day scores their average, leaving out any with no season there, and the reasons shown are the first two goals'. If a goal has no season at the airport a window lands at, it keeps the trip's average.
 - **Words:** in season at 75% or more of the place's best day, out of season under 25%, edge of season between. They're relative to the place: Bangkok's best weeks are in season though they never score above 0.5.
 - **Best months:** the run of months around the best one with at least three days at 80% of the place's best, four at most.
 - **No season:** a place whose best day is under 0.2, or with no data. The form then asks for months and says why.
@@ -242,4 +243,4 @@ hiking  = full while trails are open, fading over two weeks either side
 
 New Year, Golden Week and Obon in Japan; Lunar New Year in China, Hong Kong, Korea, Taiwan and Vietnam; Labour Day and National Day weeks in China; Chuseok; Songkran. A window touching one says "Golden Week crowds". The score doesn't change. **Lunar dates are typed in for 2027 only: add 2028 with the 2028 holidays.**
 
-**Test cases** (`season.test.ts`): peaks and fades, windows over the new year, several cities, the landing airport, places with no data, crowded weeks, and the sentences the form shows.
+**Test cases** (`season.test.ts`): peaks and fades, windows over the new year, several cities, the landing airport, places with no data, several goals, crowded weeks, and the sentences the form shows.

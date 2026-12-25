@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ago, airlineShort, companionsOf, compare, dayWord, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
-import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, tripHue } from "@/lib/data/repo";
+import { goalsOf } from "@/lib/data/goals";
+import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, goalsLabel, tripHue } from "@/lib/data/repo";
 import { isPast, isWatched } from "@/lib/data/bookings";
 import { BookingSheet } from "@/components/leave/booking-sheet";
 import { Ticket } from "@/components/leave/ticket";
@@ -20,6 +21,7 @@ import { useNow } from "@/lib/use-now";
 import { Banner, Button, Doodle, Icon, LinkButton, Sheet, Switch, TopBar, useToast } from "@/components/ui";
 import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/identity";
 import { COMPONENT_LABEL, ScoreBreakdown } from "@/components/leave/data";
+import { HomePointer } from "@/components/leave/home-pointer";
 import { NoAirline } from "@/components/leave/no-airline";
 import { ComparisonTable, RankTabs, WindowCard } from "@/components/leave/windows";
 import { AvatarStack, PrefRow } from "@/components/leave/people";
@@ -45,7 +47,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
   const party = partyOf(trip, others);
   const toast = useToast();
   const router = useRouter();
-  const { checkPrices, setPaused } = useTripStore();
+  const { trips, checkPrices, setPaused } = useTripStore();
   const run = useFareRun(trip);
   const checking = run.phase === "starting" || run.phase === "running";
   const base = `/trips/${trip.id}`;
@@ -126,6 +128,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
         )}
       </div>
 
+      <HomePointer ready={trips.length === 1 && top.length > 0 && !checking && !sheet} />
       {sheet === "why" && top.length > 1 && <WhySheet trip={trip} party={party} windows={top} focus={sel} settings={settings} closeHref={closeHref} onAction={toast.show} />}
       {sheet === "manage" && <ManageSheet trip={trip} bookedHref={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=booked`} closeHref={closeHref} onAction={toast.show} />}
       {sheet === "booked" && <BookingSheet trip={trip} windows={top} focus={sel} closeHref={closeHref} onError={toast.show} />}
@@ -196,7 +199,9 @@ function TripHeader({ trip, updated, stale, saved }: { trip: Trip; updated?: str
           </div>
         )}
         <div className="lv-detail__what">
-          <ActivitySticker label={ACTIVITY_LABEL[trip.activity]} icon={ACTIVITY_ICON[trip.activity]} hue={ACTIVITY_HUE[trip.activity]} />
+          <span className="lv-goal-icons">
+            {goalsOf(trip).map((g, _, all) => <ActivitySticker key={g} label={ACTIVITY_LABEL[g]} icon={ACTIVITY_ICON[g]} hue={ACTIVITY_HUE[g]} iconOnly={all.length > 1} />)}
+          </span>
           <span className="caption sdw-muted">{lengthLabel(trip)} · {rangeLabel(trip)}</span>
         </div>
         {saved ? (
@@ -420,7 +425,7 @@ function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bo
   const { setPaused } = useTripStore();
   const { confirming, deleting, del } = useDelete(trip, onAction);
   return (
-    <Sheet title={`${trip.name} for ${ACTIVITY_LABEL[trip.activity].toLowerCase()}`} closeHref={closeHref} labelId="manage-title">
+    <Sheet title={`${trip.name} for ${goalsLabel(trip).toLowerCase()}`} closeHref={closeHref} labelId="manage-title">
       <p className="caption sdw-muted" style={{ margin: 0 }}>{lengthLabel(trip)} · {flightsLabel(trip)}</p>
       <div>
         <Link className="lv-act" href={`/trips/new?edit=${trip.id}`}>

@@ -2,6 +2,7 @@ import {
   AGE_GROUP, defaultPreferences, letterPicture, monthShort, nextHue, toDate, toISO, type ISODate, type Person,
 } from "@/lib/domain";
 import { searchPoints } from "@/lib/data/metros";
+import { MAX_GOALS } from "@/lib/data/goals";
 import { PLACES } from "@/lib/data/places";
 import { draftTrip, type TripDraft } from "@/lib/data/trip-draft";
 import type { PersonInput } from "@/lib/supabase/people-db";
@@ -91,7 +92,8 @@ export function checkTrip(t: TripSoFar, ctx: IntakeContext, countryOf: CountryOf
   if (searchPoints(airports.map((a) => a.code)).length > MAX_AIRPORTS) return bad(`I can compare up to ${MAX_AIRPORTS} airports in one trip. Which ones matter most?`);
 
   if (!name || !countryCode) return missing("place");
-  if (!t.activity) return missing("activity");
+  const [activity, ...alsoFor] = [...new Set(t.activities)].slice(0, MAX_GOALS);
+  if (!activity) return missing("activity");
   if (!airports.length) return missing("airports");
   if (!t.dates && !t.months.length) return missing("when");
   if (t.minDays == null || t.maxDays == null) return missing("length");
@@ -110,7 +112,8 @@ export function checkTrip(t: TripSoFar, ctx: IntakeContext, countryOf: CountryOf
       cities: airports.map((a) => ({ label: a.code, codes: [a.code] })),
     },
     picked: airports.map((a) => a.code),
-    activity: t.activity,
+    activity,
+    alsoFor,
     when: t.dates ? "dates" : "months",
     months: t.months,
     dates: t.dates ?? undefined,

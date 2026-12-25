@@ -113,7 +113,7 @@ export interface RefreshHooks {
   party?: Party;
 }
 
-type RefreshTrip = Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "activity" | "countryCode" | "cabin" | "maxStops" | "maxLeave" | "seats" | "schoolHolidays"> & { origin?: string };
+type RefreshTrip = Pick<Trip, "earliest" | "latest" | "lengths" | "months" | "airports" | "activity" | "alsoFor" | "countryCode" | "cabin" | "maxStops" | "maxLeave" | "seats" | "schoolHolidays"> & { origin?: string };
 
 export async function runRefresh(trip: RefreshTrip, settings: Settings, source: FareSource, today: ISODate, hooks: RefreshHooks = {}): Promise<RefreshOutcome> {
   const now = hooks.now ?? (() => new Date().toISOString());

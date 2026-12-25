@@ -7,8 +7,8 @@ import { IntakeRequest, systemPrompt, takeTurn, toModelMessages, type ModelMessa
 
 const ctx: IntakeContext = { today: "2026-12-16", homeAirport: "SIN", maxStops: 1, people: SAMPLE_PEOPLE };
 const checkTrip = (t: TripSoFar, c: IntakeContext) => check(t, c, countryOfAirport);
-const EMPTY: TripSoFar = { name: null, countryCode: null, airports: [], activity: null, minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] };
-const LISBON: TripSoFar = { ...EMPTY, name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activity: "food", minDays: 9, maxDays: 11, months: [4, 5] };
+const EMPTY: TripSoFar = { name: null, countryCode: null, airports: [], activities: [], minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] };
+const LISBON: TripSoFar = { ...EMPTY, name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activities: ["food"], minDays: 9, maxDays: 11, months: [4, 5] };
 const turn = (trip: TripSoFar, reply = "Okay.", quickReplies: string[] = []): ModelTurn => ({ trip, reply, quickReplies });
 const said = (text: string) => [{ role: "me" as const, text }];
 const error = (t: TripSoFar) => {
@@ -42,7 +42,7 @@ describe("checkTrip", () => {
   });
 
   it("is incomplete until there's a place, airports, an activity, a length and a time", () => {
-    for (const gap of [{ name: null }, { countryCode: null }, { airports: [] }, { activity: null }, { minDays: null }, { maxDays: null }, { months: [] }]) {
+    for (const gap of [{ name: null }, { countryCode: null }, { airports: [] }, { activities: [] }, { minDays: null }, { maxDays: null }, { months: [] }]) {
       expect(checkTrip({ ...LISBON, ...gap }, ctx).state).toBe("incomplete");
     }
   });
@@ -57,6 +57,11 @@ describe("checkTrip", () => {
     expect(checkTrip({ ...LISBON, name: "London", countryCode: "GB", airports: london }, ctx)).toMatchObject({ state: "ready" });
     // A wrong code is caught before the rest is filled in.
     expect(error({ ...EMPTY, airports: [{ city: "Nowhere", code: "QQQ" }] })).toContain("Nowhere");
+  });
+
+  it("takes up to three goals, the first as the main one", () => {
+    expect(checkTrip({ ...LISBON, activities: ["food", "beach", "food"] }, ctx)).toMatchObject({ draft: { activity: "food", alsoFor: ["beach"] } });
+    expect(checkTrip({ ...LISBON, activities: ["food", "beach", "city", "hiking"] }, ctx)).toMatchObject({ draft: { activity: "food", alsoFor: ["beach", "city"] } });
   });
 
   it("tidies codes and drops repeats", () => {

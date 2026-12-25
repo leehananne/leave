@@ -24,7 +24,7 @@ import { NoTurnError } from "@/lib/intake/claude";
 import { POST } from "./route";
 
 const turn: ModelTurn = {
-  trip: { name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activity: "food", minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] },
+  trip: { name: "Lisbon", countryCode: "PT", airports: [{ city: "Lisbon", code: "LIS" }], activities: ["food"], minDays: null, maxDays: null, months: [], dates: null, cabin: null, maxStops: null, maxLeave: null, people: [] },
   reply: "How long?", quickReplies: ["A week"],
 };
 const post = async (body: unknown) => {

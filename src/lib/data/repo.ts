@@ -1,5 +1,6 @@
 import { SG_HOLIDAYS, hueFor, type Hue } from "@/lib/domain";
 import { buildTrips, buildUpdates, PAST_TRIPS, INTAKE_CHAT, INTAKE_TRIP } from "./fixtures";
+import { goalsOf } from "./goals";
 import type { Activity, Trip } from "./types";
 
 /**
@@ -37,6 +38,13 @@ export const ACTIVITY_LABEL: Record<Activity, string> = {
   city: "City",
   hiking: "Hiking",
 };
+
+/** "Foliage and food". */
+export function goalsLabel(t: Pick<Trip, "activity" | "alsoFor">): string {
+  const [first, ...rest] = goalsOf(t).map((g) => ACTIVITY_LABEL[g]);
+  const others = rest.map((l) => l.toLowerCase());
+  return [first, ...others.slice(0, -1)].join(", ") + (others.length ? ` and ${others[others.length - 1]}` : "");
+}
 
 export const ACTIVITY_HUE: Record<Activity, Hue> = {
   foliage: "olive",

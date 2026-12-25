@@ -91,7 +91,7 @@ const saveError = (message: string) =>
 /** A draft as a trip, for sample-data mode (no database). `before` is the trip being edited, if any. */
 function sampleTrip(d: TripDraft, id: string, maxStops: number, before?: Trip): Trip {
   return {
-    id, name: d.name, countryCode: d.countryCode, localName: d.localName, airports: d.airports, activity: d.activity,
+    id, name: d.name, countryCode: d.countryCode, localName: d.localName, airports: d.airports, activity: d.activity, alsoFor: d.alsoFor,
     lengths: d.lengths, earliest: d.earliest, latest: d.latest, months: d.months,
     cabin: d.cabin ?? before?.cabin ?? "economy", maxStops: d.maxStops ?? maxStops, maxLeave: d.maxLeave ?? before?.maxLeave,
     people: d.people ?? before?.people, mildMonths: before?.mildMonths, status: before?.status ?? "watching", booking: before?.booking, priced: [],

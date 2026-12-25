@@ -50,7 +50,7 @@ The chat is a thin intake layer; ranking stays deterministic in code.
 1. **Where?** City, country or region ("somewhere in Japan" → candidate airports list to confirm).
 2. **How long?** Fixed ("7 days") or range ("5–8 days").
 3. **When-ish?** Date range or "next 6 months"; optional must-avoid dates.
-4. **What do you want to do?** Free text → mapped to an activity tag (foliage, skiing, beach, food, city, hiking…) used by the season model.
+4. **What do you want to do?** Free text → mapped to up to three activity tags (foliage, skiing, beach, food, city, hiking…) used by the season model.
 5. **Who's going?** Picked up when mentioned ("with my parents"), matched to saved people; never asked for (D-020).
 6. **Constraints?** Cabin, max stops, evening departure OK?
 7. **Confirm** — show a structured summary card; every line can be edited on the card; save on confirm.

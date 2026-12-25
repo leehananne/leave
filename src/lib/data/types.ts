@@ -28,7 +28,10 @@ export interface Trip {
   /** Departure airport; the person's home airport when the trip was saved. */
   origin?: string;
   airports: string[];
+  /** The main goal: the one its stamp shows. */
   activity: Activity;
+  /** The other goals, at most two (D-030). */
+  alsoFor?: Activity[];
   /** Per-trip stamp hue override; otherwise derived from the country code. */
   hue?: Hue;
   lengths: number[];

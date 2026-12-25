@@ -221,13 +221,13 @@ export function buildUpdates(now: Date): Update[] {
 
 /** Example intake transcript (requirements.md "Chat flow"). Shown in sample-data mode only. */
 export const INTAKE_CHAT: ChatMessage[] = [
-  { role: "me", text: "A week in Tokyo with my parents, May, June or autumn. Just wandering" },
+  { role: "me", text: "A week in Tokyo with my parents, May, June or autumn. Just wandering and eating" },
   { role: "claude", text: "I've added Mum and Dad, so milder dates rank higher. Is this right?" },
 ];
 
 /** The trip that chat works out. */
 export const INTAKE_TRIP: TripSoFar = {
-  name: "Tokyo", countryCode: "JP", airports: [{ city: "Tokyo", code: "HND" }, { city: "Tokyo", code: "NRT" }], activity: "city",
+  name: "Tokyo", countryCode: "JP", airports: [{ city: "Tokyo", code: "HND" }, { city: "Tokyo", code: "NRT" }], activities: ["city", "food"],
   minDays: 7, maxDays: 9, months: [5, 6, 9, 10], dates: null, cabin: null, maxStops: null, maxLeave: null,
   people: SAMPLE_PEOPLE.filter((p) => p.ageGroup === "senior").map(mentionOf),
 };
