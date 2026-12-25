@@ -6,6 +6,7 @@ import { SettingsProvider, THEME_BOOT } from "@/lib/settings-store";
 import { TripsProvider } from "@/lib/trips-store";
 import { UpdatesProvider } from "@/lib/updates-store";
 import { AppShell } from "@/components/shell/AppShell";
+import { CountOpens } from "@/components/shell/CountOpens";
 import { KeyboardFit } from "@/components/shell/KeyboardFit";
 import "@/styles/leave/tokens.css";
 import "@/styles/leave/bundle.css";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <KeyboardFit />
         <AuthProvider>
+          <CountOpens />
           <SettingsProvider>
             <PeopleProvider>
               <TripsProvider>
