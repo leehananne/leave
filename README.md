@@ -89,6 +89,7 @@ Production needs `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 | Hosting | Vercel: `main` is production, every other branch gets a preview |
 | Fare fetching (SerpApi) | Adapter (`src/lib/fares/serpapi.ts`): Calendar API to screen (up to 92 dates a search), Flights API to price, operating-carrier filter, free Account API for the allowance. Tested on recorded live responses (`docs/spike-serpapi.md`) and one live run (16 Dec 2026) |
 | Chat intake (Claude) | Add trip in chat works (D-018): `/api/chat` returns a reply and a checked draft, saved when confirmed. Needs `ANTHROPIC_API_KEY` and sign-in; otherwise it says it isn't connected. The chat on a saved trip is hidden until it works |
+| Usage counts | Opens, chat messages, fare checks, searches and Claude's cost, per person per day (D-031). Read them in Supabase → Table Editor → schema `reports`. Needs migration 0012 |
 | Persisted writes | Save, edit, delete, book and pause a trip: done (booking needs migration 0009). Alerts: not yet, so the switch is hidden |
 
 ## Structure
@@ -110,7 +111,7 @@ src/
   proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
   app/auth/confirm/route.ts   Where the sign-in email's link lands
   app/api/trips/[id]/refresh  POST: start a fare refresh for one of your trips (returns the run id at once)
-  app/api/chat                POST: one turn of the add-trip chat (reply, trip so far, draft); stores nothing
+  app/api/chat                POST: one turn of the add-trip chat (reply, trip so far, draft); counts the message, never stores it
   app/api/cron/refresh        GET: Vercel Cron, daily 03:17 SGT (vercel.json); refreshes trips that are due
   lib/
     domain/                   Pure, deterministic rules. No React, no I/O.

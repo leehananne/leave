@@ -135,6 +135,10 @@ Why: on an iPhone, a link in an email opens Safari, and an app on the home scree
 The cards say how windows are ranked, where trips are kept, and that fares get checked again. The search's progress shows along the top, the last button opens the top 3 once they're ready, and Skip is always there. It shows once per browser, for someone whose only trip is the one just added (`leave.first-trip` in localStorage). The way back to the list is now a pill button with a house, not a back arrow, matching the guide and the tab bar.
 Why: after a first search it wasn't clear that home is where watched trips are kept, and the search takes about a minute anyway. Alt: a tour before the first trip — rejected, there's nothing to point at yet. Alt: pointers over the real screens — they'd have to follow every layout change. Alt: remember it in the database — a migration, to save one repeat on a second device.
 
+**D-031 · 2026-12-25 · Accepted — Leave counts how often it's used, never what's typed.**
+One `usage_days` row per person per day (0012): times opened, chat messages and how many failed, what Claude charged, fare checks and SerpApi searches. Coming back after 30 minutes counts as another open. The app counts opens, the chat route counts messages, and the database counts fare checks as they finish, including those from before this. People can read their own row but not change it, and it goes with their account. Two views, `reports.usage_by_person` and `reports.usage_by_week`, are read in Supabase only: the API doesn't serve that schema, because they show everyone's email.
+Why: to see whether people come back, and what each person costs, before deciding on prices or an App Store version. Deleting a trip deletes its fare checks, so counting those rows would come out low. Alt: store the chats — rejected, how often doesn't need what was said. Alt: Vercel Analytics — page views, not people, chats or searches. Alt: a usage page in the app — needs an admin role, for one reader.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

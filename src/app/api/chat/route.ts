@@ -1,14 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import { todaySG } from "@/lib/fares/refresh-db";
 import type { IntakeContext } from "@/lib/intake/check";
 import { claudeAsk, NoTurnError } from "@/lib/intake/claude";
-import { IntakeRequest, systemPrompt, takeTurn } from "@/lib/intake/intake";
+import { IntakeRequest, systemPrompt, takeTurn, type Ask } from "@/lib/intake/intake";
 import { AUTH_ENABLED } from "@/lib/supabase/config";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { fetchPeople } from "@/lib/supabase/people-db";
 import { fetchSettings } from "@/lib/supabase/settings-db";
+import { countChat } from "@/lib/supabase/usage-db";
 
 export const maxDuration = 60;
 
@@ -18,8 +21,8 @@ const fail = (status: number, error: string, message: string) => NextResponse.js
 
 /**
  * POST /api/chat  { messages: { role: "me" | "claude", text }[], trip: TripSoFar | null }
- * One turn of the add-trip chat: Claude's reply and the trip so far. Nothing is stored here: the page checks
- * the trip, lets the person change it, and saves it when they confirm.
+ * One turn of the add-trip chat: Claude's reply and the trip so far. The page checks the trip, lets
+ * the person change it, and saves it when they confirm. What was typed isn't stored, only that a message was sent (D-031).
  */
 export async function POST(req: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -36,8 +39,16 @@ export async function POST(req: Request) {
   const [row, people] = await Promise.all([fetchSettings(sb), fetchPeople(sb)]);
   const settings = row?.settings ?? DEFAULT_SETTINGS;
   const ctx: IntakeContext = { today: todaySG(), homeAirport: settings.homeAirport, maxStops: settings.maxStops, people };
+  let usd = 0;
+  const res = await answer(claudeAsk(apiKey, systemPrompt(ctx), (cost) => (usd += cost)), body.data, ctx);
+  const admin = supabaseAdmin();
+  if (admin) await countChat(admin, auth.user.id, { failed: !res.ok, usd });
+  return res;
+}
+
+async function answer(ask: Ask, { messages, trip }: z.infer<typeof IntakeRequest>, ctx: IntakeContext) {
   try {
-    return NextResponse.json(await takeTurn(claudeAsk(apiKey, systemPrompt(ctx)), body.data.messages, body.data.trip, ctx));
+    return NextResponse.json(await takeTurn(ask, messages, trip, ctx));
   } catch (e) {
     if (e instanceof NoTurnError) {
       console.warn("Chat turn unusable:", e.message);
