@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo } from "react";
 import {
-  balanceOn,
+  changeRules,
+  daysLeftOn,
   leaveCredits,
   leaveBalances,
   leaveYearOf,
@@ -12,7 +13,6 @@ import {
   toISO,
   type ISODate,
   type LeaveRules,
-  type LeaveYearEntry,
   type Settings,
   type Spend,
   type YearBalance,
@@ -85,17 +85,12 @@ export function useLeave() {
     [currentYear, settings.leave, settings.leaveYears, booked, watching, credits],
   );
 
-  /** A change to a rule replaces what an older version of Settings let people set for one year. */
   const setRules = useCallback(
     (patch: Partial<LeaveRules>) => {
-      const leaveYears = Object.fromEntries(Object.entries(settings.leaveYears).map(([year, e]): [string, LeaveYearEntry] => [year, {
-        ...e,
-        ...("entitlement" in patch && Number(year) >= currentYear && { entitlement: undefined }),
-        ...("carryCap" in patch && Number(year) > currentYear && { carriedIn: undefined }),
-      }]));
-      update({ leave: { ...settings.leave, ...patch }, leaveYears });
+      const next = changeRules(patch, today, settings.leave, settings.leaveYears, booked, credits);
+      update({ leave: next.rules, leaveYears: next.entries });
     },
-    [settings.leave, settings.leaveYears, currentYear, update],
+    [settings.leave, settings.leaveYears, booked, credits, today, update],
   );
 
   /** Re-reads the HR balance for the current leave year. */
@@ -108,14 +103,10 @@ export function useLeave() {
     [currentYear, settings.leave, settings.leaveYears, booked, credits, today, update],
   );
 
-  /** Today's balance as the HR system would show it: before booked trips from today on. */
-  const daysLeftNow = useMemo(() => {
-    const entry = settings.leaveYears[currentYear] ?? { taken: 0, adjustment: 0 };
-    const prevLeft = leftBefore(currentYear, settings.leave, settings.leaveYears, booked, credits);
-    const from = entry.asOf ?? years[0].start;
-    const usedSince = booked.filter((s) => s.date >= from && s.date < today).reduce((n, s) => n + s.days, 0);
-    return balanceOn(currentYear, today, settings.leave, entry, prevLeft) - usedSince;
-  }, [years, settings.leave, settings.leaveYears, currentYear, booked, credits, today]);
+  const daysLeftNow = useMemo(
+    () => daysLeftOn(today, settings.leave, settings.leaveYears, booked, credits),
+    [settings.leave, settings.leaveYears, booked, credits, today],
+  );
 
   return { picture, years, booked, credits, today, setRules, setDaysLeftNow, daysLeftNow, rules: settings.leave };
 }

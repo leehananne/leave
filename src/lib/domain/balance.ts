@@ -287,6 +287,53 @@ export function balanceOn(year: number, date: ISODate, rules: LeaveRules, entry:
   return half(l.carried + l.annual);
 }
 
+/** Today's balance as the HR system would show it: before booked trips from today on. */
+export function daysLeftOn(
+  today: ISODate,
+  rules: LeaveRules,
+  entries: Record<string, LeaveYearEntry | undefined>,
+  booked: Spend[],
+  credits: Credit[] = [],
+): number {
+  const year = leaveYearOf(today, rules.yearStartMonth);
+  const entry = entries[year] ?? { taken: 0, adjustment: 0 };
+  const from = entry.asOf ?? yearBounds(year, rules.yearStartMonth).start;
+  const usedSince = booked.filter((s) => s.date >= from && s.date < today).reduce((n, s) => n + s.days, 0);
+  return balanceOn(year, today, rules, entry, leftBefore(year, rules, entries, booked, credits)) - usedSince;
+}
+
+/**
+ * Changes a standing rule. The rule replaces what an older version of Settings let people set for one year, and:
+ * - the current year gets an entry, so what's left of it can carry over. The person has seen its balance next to the rules.
+ * - "days left today", if they've typed it, stays as typed: the HR system's number wins over the rules.
+ */
+export function changeRules(
+  patch: Partial<LeaveRules>,
+  today: ISODate,
+  rules: LeaveRules,
+  entries: Record<string, LeaveYearEntry | undefined>,
+  booked: Spend[],
+  credits: Credit[] = [],
+): { rules: LeaveRules; entries: Record<string, LeaveYearEntry> } {
+  const next = { ...rules, ...patch };
+  const year = leaveYearOf(today, next.yearStartMonth);
+  const out: Record<string, LeaveYearEntry> = {};
+  for (const [y, e] of Object.entries(entries)) {
+    if (!e) continue;
+    out[y] = {
+      ...e,
+      ...("entitlement" in patch && Number(y) >= year && { entitlement: undefined }),
+      ...("carryCap" in patch && Number(y) > year && { carriedIn: undefined }),
+    };
+  }
+  out[year] ??= { taken: 0, adjustment: 0 };
+  if (entries[year]?.asOf) {
+    const typed = daysLeftOn(today, rules, entries, booked, credits);
+    out[year] = setDaysLeftNow(year, typed, today, next, out[year], leftBefore(year, next, out, booked, credits));
+  }
+  return { rules: next, entries: out };
+}
+
 /** "2027", or "2026/27" for a leave year that doesn't start in January. */
 export const leaveYearName = (year: number, startMonth: number) => (startMonth === 1 ? String(year) : `${year}/${pad((year + 1) % 100)}`);
 

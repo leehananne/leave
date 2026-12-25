@@ -142,6 +142,10 @@ Why: after a first search it wasn't clear that home is where watched trips are k
 
 Why: the first people to try Leave wanted nature and food together, took the strip and the length for something else, and still didn't find the way back. Alt: one goal, with the other tiles faded — doesn't let them say what they want. Alt: the best of the goals, not the average — then dates that suit only one look as good as dates that suit both. Alt: no limit — with every goal picked, every month looks the same.
 
+**D-031 · 2026-12-25 · Accepted — Leave counts how often it's used, never what's typed.**
+One `usage_days` row per person per day (0012): times opened, chat messages and how many failed, what Claude charged, fare checks and SerpApi searches. Coming back after 30 minutes counts as another open. The app counts opens, the chat route counts messages, and the database counts fare checks as they finish, including those from before this. People can read their own row but not change it, and it goes with their account. Two views, `reports.usage_by_person` and `reports.usage_by_week`, are read in Supabase only: the API doesn't serve that schema, because they show everyone's email.
+Why: to see whether people come back, and what each person costs, before deciding on prices or an App Store version. Deleting a trip deletes its fare checks, so counting those rows would come out low. Alt: store the chats — rejected, how often doesn't need what was said. Alt: Vercel Analytics — page views, not people, chats or searches. Alt: a usage page in the app — needs an admin role, for one reader.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

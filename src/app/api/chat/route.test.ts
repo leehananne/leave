@@ -3,16 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_PEOPLE } from "@/lib/data/fixtures";
 import type { ModelTurn } from "@/lib/intake/intake";
 
-const h = vi.hoisted(() => ({ user: null as { id: string } | null, ask: vi.fn(), prompt: "" }));
+const h = vi.hoisted(() => ({ user: null as { id: string } | null, ask: vi.fn(), prompt: "", cost: 0, rpc: vi.fn(), admin: true }));
 vi.mock("@/lib/supabase/config", () => ({ AUTH_ENABLED: true }));
 vi.mock("@/lib/supabase/server", () => ({ supabaseServer: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }) }));
+vi.mock("@/lib/supabase/admin", () => ({ supabaseAdmin: () => (h.admin ? { rpc: h.rpc } : null) }));
 vi.mock("@/lib/supabase/settings-db", () => ({ fetchSettings: async () => null }));
 vi.mock("@/lib/supabase/people-db", () => ({ fetchPeople: async () => SAMPLE_PEOPLE }));
 vi.mock("@/lib/intake/claude", () => ({
   NoTurnError: class NoTurnError extends Error {},
-  claudeAsk: (_key: string, system: string) => {
+  claudeAsk: (_key: string, system: string, onCost: (usd: number) => void) => {
     h.prompt = system;
-    return h.ask;
+    return (messages: unknown) => {
+      onCost(h.cost);
+      return h.ask(messages);
+    };
   },
 }));
 
@@ -34,6 +38,9 @@ describe("POST /api/chat", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     h.user = { id: "u1" };
     h.ask.mockReset().mockResolvedValue(turn);
+    h.rpc.mockReset().mockResolvedValue({ error: null });
+    h.cost = 0.01;
+    h.admin = true;
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -65,5 +72,29 @@ describe("POST /api/chat", () => {
     expect(await post(hello)).toMatchObject({ status: 503, body: { error: "busy" } });
     h.ask.mockRejectedValueOnce(new Anthropic.APIConnectionError({ message: "down" }));
     expect(await post(hello)).toMatchObject({ status: 502, body: { error: "claude" } });
+  });
+
+  it("counts each message for the person who sent it, and nothing they typed", async () => {
+    await post(hello);
+    expect(h.rpc.mock.calls).toEqual([["count_chat", { person: "u1", failed: false, usd: 0.01 }]]);
+    h.ask.mockRejectedValueOnce(new NoTurnError("stopped: refusal"));
+    await post(hello);
+    expect(h.rpc).toHaveBeenLastCalledWith("count_chat", { person: "u1", failed: true, usd: 0.01 });
+  });
+
+  it("doesn't count a message that never reached Claude", async () => {
+    await post("not json");
+    h.user = null;
+    await post(hello);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("answers even when counting fails or isn't set up", async () => {
+    h.rpc.mockResolvedValueOnce({ error: { message: "no such function" } });
+    expect((await post(hello)).status).toBe(200);
+    h.rpc.mockRejectedValueOnce(new Error("offline"));
+    expect((await post(hello)).status).toBe(200);
+    h.admin = false;
+    expect((await post(hello)).status).toBe(200);
   });
 });

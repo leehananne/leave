@@ -103,7 +103,12 @@ season_scores(destination, month, activity, score numeric,
 rankings(id, trip_id, computed_at, window_id, rank, cost,
          components jsonb, archetypes text[], dominated bool)
 
+-- unused since D-018: chats aren't stored
 chat_messages(id, trip_id null, role, content, tool_calls jsonb, created_at)
+
+-- counts only, per person per day in Singapore (D-031)
+usage_days(owner, day, opens, last_seen_at, chat_messages, chat_failed,
+           claude_usd, fare_checks, searches)
 ```
 
 **Who's going (0007).** The app writes only `trips.people` and `trips.mild_months`. A trigger works out the seats and `school_holidays` from the people's rows, drops ids that aren't the owner's, and leaves booked and past trips alone. Changing a person's age group, lap or school setting updates the watched and paused trips they're on. A trip whose seats or school setting change loses its fares and is searched again; milder months and easier journeys only re-rank.

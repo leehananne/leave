@@ -147,13 +147,14 @@ available = entitlement + carried in (until it expires) + adjustment − taken �
 - Every leave day of a booked trip is charged to its own date (from the leave counting in §2), so a trip over New Year splits across two leave years.
 - Booked trips leaving before `asOf` are assumed to be inside `taken` already.
 - **Days left now:** the person types the balance their HR system shows today. The app keeps `taken`, sets `asOf` to today, and sets the adjustment so today's balance equals that number.
-- **Carry-over** comes from the previous year's left, capped, only if that year is known (it has an entry, or carries from one that does). A year nobody described is not assumed unused.
+- **Carry-over** comes from the previous year's left, capped, only if that year is known (it has an entry, or carries from one that does). A year nobody described is not assumed unused. Changing any rule describes the current year, since its balance is on the same screen.
+- **Changing a rule** keeps "days left now" as typed. Setup shows next year's total (days a year + carried over) under the rules, so a wrong carry-over setting is visible there.
 - A booked trip is past the day after its return date; its leave stays counted (D-023).
 - Paused trips are neither subtracted nor shown as "would use".
 - Watched (not booked) trips are never subtracted; they show as "would use", and as a reserve warning if booking them all would dip below it.
 - Balances can go negative; the UI says by how much.
 
-**Test cases** (`balance.test.ts`): taken + booked, watched as "would use", year boundaries, `asOf`, half days, reserve, uncapped / capped / no carry, unknown previous year, carry chained through a year, carried-first draw and lapse, "days left now" including after a lapse, and a New Year trip split across years.
+**Test cases** (`balance.test.ts`): taken + booked, watched as "would use", year boundaries, `asOf`, half days, reserve, uncapped / capped / no carry, unknown previous year, carry chained through a year, carried-first draw and lapse, "days left now" including after a lapse, rule changes keeping "days left now", choosing carry-over without typing it, and a New Year trip split across years.
 
 ## 6. Travellers (D-020)
 
