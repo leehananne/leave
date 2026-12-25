@@ -15,6 +15,23 @@ export function parseCodeSent(raw: string | null, now: number): CodeSent | null 
   }
 }
 
+export interface CodeLink { email: string; code: string }
+
+/**
+ * The email's button opens /welcome#otp=…&email=… (D-032). After the #, neither is sent to a server or logged. Not called
+ * `code`: Supabase would take that for one of its own links.
+ */
+export function parseCodeLink(hash: string): CodeLink | null {
+  const q = new URLSearchParams(hash.replace(/^#/, ""));
+  const code = q.get("otp") ?? "", email = (q.get("email") ?? "").replace(/ /g, "+"); // a bare + reads as a space
+  return /^\d{6,10}$/.test(code) && email.includes("@") ? { email, code } : null;
+}
+export const readCodeLink = () => parseCodeLink(window.location.hash);
+/** Once it's used or replaced, so a reload doesn't bring it back. */
+export function clearCodeLink() {
+  if (readCodeLink()) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+}
+
 // Phones often reload the app while you're in your email, so where the code went is kept in this browser.
 export function readCodeSent(): CodeSent | null {
   try { return parseCodeSent(localStorage.getItem(KEY), Date.now()); } catch { return null; }
