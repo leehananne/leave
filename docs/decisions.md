@@ -146,6 +146,10 @@ Why: the first people to try Leave wanted nature and food together, took the str
 One `usage_days` row per person per day (0012): times opened, chat messages and how many failed, what Claude charged, fare checks and SerpApi searches. Coming back after 30 minutes counts as another open. The app counts opens, the chat route counts messages, and the database counts fare checks as they finish, including those from before this. People can read their own row but not change it, and it goes with their account. Two views, `reports.usage_by_person` and `reports.usage_by_week`, are read in Supabase only: the API doesn't serve that schema, because they show everyone's email.
 Why: to see whether people come back, and what each person costs, before deciding on prices or an App Store version. Deleting a trip deletes its fare checks, so counting those rows would come out low. Alt: store the chats — rejected, how often doesn't need what was said. Alt: Vercel Analytics — page views, not people, chats or searches. Alt: a usage page in the app — needs an admin role, for one reader.
 
+**D-032 · 2026-12-25 · Accepted — The sign-in email also has a button that opens Leave with the code filled in.**
+Adds to D-028; the code stays first. The button goes to `/welcome#otp=…&email=…`, which fills in the code and waits for Sign in to be tapped. That screen also has Copy code, for people who use Leave from their home screen.
+Why: typing six digits across two apps was the slow part, and emails can't run a copy button. Opening the link doesn't use the code up, which is what ruled a link out in D-028: a mail scanner can open it, and on an iPhone, where links open the browser and not the app, the code can still be copied over. After the `#`, the code isn't sent to the server or logged. Alt: sign in as soon as the link opens — some scanners run the page too, and an iPhone would sign in the wrong place. Alt: Supabase's own link — it signs in on opening, so the same.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

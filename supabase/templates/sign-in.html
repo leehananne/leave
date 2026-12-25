@@ -10,8 +10,9 @@
         <tr>
           <td align="center" style="padding:32px 24px 36px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#161615">
             <h1 style="margin:0;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:36px;line-height:40px">Ready to leave?</h1>
-            <p style="margin:8px 0 24px;font-size:16px;line-height:24px">Type this code into Leave to sign in.</p>
+            <p style="margin:8px 0 24px;font-size:16px;line-height:24px">Here's your code to sign in.</p>
             <p style="margin:0;padding:18px 12px;background:#f2f1ec;border-radius:16px;font-size:34px;line-height:40px;font-weight:600;letter-spacing:6px">{{ .Token }}</p>
+            <a href="{{ .SiteURL }}/welcome#otp={{ .Token }}&amp;email={{ .Email }}" style="display:block;margin:12px 0 0;padding:16px 12px;background:#161615;border-radius:16px;font-size:16px;line-height:24px;font-weight:600;color:#ffffff;text-decoration:none">Open Leave with this code</a>
             <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#5c5a55">It works once, for an hour. Didn't ask for it? You can ignore this email.</p>
           </td>
         </tr>
