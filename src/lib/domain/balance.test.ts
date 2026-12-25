@@ -3,7 +3,9 @@ import {
   DEFAULT_LEAVE_RULES,
   balanceLines,
   balanceOn,
+  changeRules,
   countLeave,
+  daysLeftOn,
   expiryDate,
   leaveBalances,
   leaveYearName,
@@ -163,6 +165,50 @@ describe("days left right now", () => {
     const entry = setDaysLeftNow(2027, 12, "2027-06-01", r, { carriedIn: 5, taken: 0, adjustment: 0 });
     expect(balanceOn(2027, "2027-06-01", r, entry)).toBe(12);
     expect(yearBalance(2027, r, entry, []).left).toBe(12);
+  });
+});
+
+describe("changing a rule", () => {
+  const today = "2026-12-24";
+  const typed16 = (r: LeaveRules) => ({ 2026: setDaysLeftNow(2026, 16, today, r, undefined) });
+
+  it("carries 16 unused days into a 24-day year", () => {
+    const r = rules({ entitlement: 24 });
+    const next = changeRules({ carryCap: null }, today, r, typed16(r), []);
+    const [y] = leaveBalances([2027], next.rules, next.entries, []);
+    expect([y.carriedIn, y.total, y.left]).toEqual([16, 40, 40]);
+  });
+
+  it("carries the days shown as left, even if the person never typed them", () => {
+    const next = changeRules({ carryCap: null }, today, rules({ entitlement: 24 }), {}, []);
+    expect(daysLeftOn(today, next.rules, next.entries, [])).toBe(24);
+    expect(leaveBalances([2027], next.rules, next.entries, [])[0].total).toBe(48);
+  });
+
+  it("keeps the days left they typed when days a year changes after it", () => {
+    const next = changeRules({ entitlement: 24 }, today, rules({ carryCap: null }), typed16(rules({ carryCap: null })), []);
+    expect(daysLeftOn(today, next.rules, next.entries, [])).toBe(16);
+    expect(leaveBalances([2027], next.rules, next.entries, [])[0].total).toBe(40);
+  });
+
+  it("follows the rules when they haven't typed a balance", () => {
+    const next = changeRules({ entitlement: 24 }, today, rules(), {}, []);
+    expect(daysLeftOn(today, next.rules, next.entries, [])).toBe(24);
+  });
+
+  it("still takes a trip off once it's been, after a rule changes", () => {
+    const r = rules({ carryCap: null });
+    const entries = { 2026: setDaysLeftNow(2026, 16, "2026-12-01", r, undefined) };
+    const booked = [trip("2026-12-10", 2), trip("2026-12-30", 1)];
+    const next = changeRules({ entitlement: 24 }, today, r, entries, booked);
+    expect(daysLeftOn(today, next.rules, next.entries, booked)).toBe(14);
+    const [y26, y27] = leaveBalances([2026, 2027], next.rules, next.entries, booked);
+    expect([y26.left, y27.carriedIn]).toEqual([13, 13]);
+  });
+
+  it("drops what an older version set for one year", () => {
+    const next = changeRules({ entitlement: 24, carryCap: null }, today, rules(), { 2027: { entitlement: 10, carriedIn: 3, taken: 0, adjustment: 0 } }, []);
+    expect(leaveBalances([2027], next.rules, next.entries, [])[0]).toMatchObject({ entitlement: 24, carriedIn: 24 });
   });
 });
 

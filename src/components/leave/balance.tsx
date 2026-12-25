@@ -129,9 +129,10 @@ function HowItAddsUp() {
   );
 }
 
-/** Onboarding · your leave: what's left now, the yearly entitlement, carry-over. */
+/** Onboarding · your leave: what's left now, the yearly entitlement, carry-over, and what that makes next year. */
 export function OnboardingLeave() {
-  const { rules, setRules, setDaysLeftNow, daysLeftNow } = useLeave();
+  const { rules, setRules, setDaysLeftNow, daysLeftNow, years } = useLeave();
+  const next = years[1];
   const now = Math.round(daysLeftNow * 2) / 2;
   return (
     <div className="sdw-card" style={{ padding: "4px 18px 12px" }}>
@@ -146,6 +147,10 @@ export function OnboardingLeave() {
           onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
       </div>
       <CarryFields rules={rules} setRules={setRules} />
+      <div className="lv-setrow" aria-live="polite">
+        <span>{leaveYearName(next.year, rules.yearStartMonth)} leave<small>{num(next.entitlement)} a year + {num(next.carriedIn)} carried over</small></span>
+        <strong style={{ fontWeight: 600 }}>{num(next.entitlement + next.carriedIn)} {dayWord(next.entitlement + next.carriedIn)}</strong>
+      </div>
     </div>
   );
 }
