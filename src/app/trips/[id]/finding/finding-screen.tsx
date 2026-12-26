@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SG_HOLIDAYS, amount, dayWord, num, partyOf, toISO, totalPrice } from "@/lib/domain";
+import { SG_HOLIDAYS, amount, dayWord, num, partyOf, toISO } from "@/lib/domain";
 import { ACTIVITY_ICON, tripHue } from "@/lib/data/repo";
 import type { Trip } from "@/lib/data/types";
 import { TripGate } from "@/components/leave/trip-gate";
@@ -73,7 +73,7 @@ function Finding({ trip }: { trip: Trip }) {
     ["Pricing the shortlist", mode === "failed" && stage === 3 ? "Stopped: see above" : pricedNote],
     ["Ranking your top 3", `On ${rankedOn}`],
   ];
-  const from = all.length ? Math.min(...all.map(totalPrice)) : undefined;
+  const from = all.length ? Math.min(...all.map((w) => w.price)) : undefined;
   const minLeave = all.length ? Math.min(...all.map((w) => w.leave.leaveDays)) : undefined;
   const lo = Math.min(...trip.lengths), hi = Math.max(...trip.lengths);
   // The tiles are there from the start, so nothing moves when their numbers come in.

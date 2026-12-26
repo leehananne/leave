@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { sgd, fmtDate, toISO, totalPrice } from "@/lib/domain";
+import { sgd, fmtDate, toISO } from "@/lib/domain";
 import { isBooked, isPast, plannedTrips } from "@/lib/data/bookings";
 import { tripHue } from "@/lib/data/repo";
 import { useUpdates } from "@/lib/updates-store";
@@ -110,7 +110,7 @@ function Sidebar({ path }: { path: string }) {
         <p className="overline sdw-muted" style={{ margin: "4px 12px 6px" }}>Watching</p>
         {watching.map(({ trip, best }) =>
           item(`/trips/${trip.id}`, path.startsWith(`/trips/${trip.id}`), `var(--sticker-${tripHue(trip)}-fill)`, trip.name,
-            trip.status === "paused" ? "Paused" : best ? sgd(totalPrice(best), best.confidence === "indicative") : trip.fetchedAt || trip.noFaresReason ? "No flights" : "Not checked"))}
+            trip.status === "paused" ? "Paused" : best ? sgd(best.price, best.confidence === "indicative") : trip.fetchedAt || trip.noFaresReason ? "No flights" : "Not checked"))}
         {booked.length > 0 && <p className="overline sdw-muted" style={{ margin: "14px 12px 6px" }}>Booked</p>}
         {booked.map(({ trip }) =>
           item(`/trips/${trip.id}`, onTrip?.id === trip.id, `var(--sticker-${tripHue(trip)}-fill)`, trip.name, trip.booking ? fmtDate(trip.booking.depart).slice(4) : ""))}

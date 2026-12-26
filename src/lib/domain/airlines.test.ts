@@ -13,7 +13,7 @@ describe("the airlines to pick from", () => {
     for (const name of ALLIANCES) expect(all.some((a) => a.alliance === name)).toBe(true);
   });
 
-  // An airline missing from the list can't be turned on, so every fare it flies is dropped (D-032). Peach and ZIPAIR
+  // An airline missing from the list can't be turned on, so every fare it flies is dropped (D-033). Peach and ZIPAIR
   // were the cheapest direct fares to Osaka and Tokyo in these recordings, and weren't on it.
   it("include every airline that flies from or to Singapore in the recorded Google Flights results", () => {
     const dir = "src/lib/fares/fixtures/serpapi/";

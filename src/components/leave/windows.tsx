@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { dowShort, fmtRange, num, sgd, SOLO_PARTY, totalPrice, type Party, type RankedWindow } from "@/lib/domain";
+import { dowShort, fmtRange, num, sgd, SOLO_PARTY, type Party, type RankedWindow } from "@/lib/domain";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
 import { Journey, allianceNote, hours, legsOf } from "./journey";
-import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonLine, Sparkline, StaleChip, WeatherLine, allOfYou, eachLabel, estimateLabel, perLeaveDay, specialNote } from "./data";
+import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonLine, Sparkline, StaleChip, WeatherLine, allOfYou, ESTIMATE_LABEL, eachLabel, perLeaveDay, specialNote } from "./data";
 
 export function timesLine(w: RankedWindow): string {
   const out = w.departTime ? `Departs ${dowShort(w.depart)} ${w.departTime}` : `Departs ${dowShort(w.depart)}`;
@@ -46,7 +46,7 @@ export function WindowCard({ w, windows, whyHref, stale, party = SOLO_PARTY }: {
       <KeyStats w={w} people={party.size} priceSub={stale ? <span style={{ color: "var(--stale-fg)", fontWeight: 500 }}>{stale}</span> : undefined} />
       <div className="lv-badges">
         {signal && <BookingSignal signal={signal} />}
-        <ArchetypeBadges archetypes={w.archetypes} bagsExtra={w.bagsExtra} />
+        <ArchetypeBadges w={w} />
       </div>
       <div className="sdw-window__row">
         <span className="sdw-window__label">
@@ -158,7 +158,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
                   {stale ? (
                     <div style={{ marginTop: 8 }}><StaleChip label={stale} /></div>
                   ) : ind ? (
-                    <div className="caption sdw-muted" style={{ marginTop: 4 }}>{estimateLabel(w)}</div>
+                    <div className="caption sdw-muted" style={{ marginTop: 4 }}>{ESTIMATE_LABEL}</div>
                   ) : (
                     <div style={{ marginTop: 8 }}><BookingSignal signal={w.signal} /></div>
                   )}
@@ -186,7 +186,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
           </tr>
           <tr>
             <th scope="row">Best for</th>
-            {windows.map((w) => <td key={w.key} className={lead(w)}><div className="sdw-row"><ArchetypeBadges archetypes={w.archetypes} bagsExtra={w.bagsExtra} /></div></td>)}
+            {windows.map((w) => <td key={w.key} className={lead(w)}><div className="sdw-row"><ArchetypeBadges w={w} /></div></td>)}
           </tr>
           <tr>
             <th scope="row">Flight</th>
@@ -237,5 +237,5 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
 }
 
 export function priceLabel(w: RankedWindow) {
-  return sgd(totalPrice(w), w.confidence === "indicative");
+  return sgd(w.price, w.confidence === "indicative");
 }

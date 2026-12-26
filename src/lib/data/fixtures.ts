@@ -79,9 +79,9 @@ export function buildTrips(now: Date): Trip[] {
       inJapan({ depart: "2027-11-19", ret: "2027-11-23", price: 1480, confidence: "detailed", departTime: "20:15", returnTime: "21:30",
         carrier: "KE", stops: 1, via: "ICN", flightMinutes: 545, priceLevel: "high",
         history: history(now, 1370, 1480) }),
-      inJapan({ depart: "2027-12-10", ret: "2027-12-16", price: 1060, bagFee: 60, bagsExtra: true, confidence: "indicative", departTime: "23:55",
+      inJapan({ depart: "2027-12-10", ret: "2027-12-16", price: 1120, bagsExtra: true, confidence: "indicative", departTime: "23:55",
         returnTime: "07:20", carrier: "TR", stops: 0, flightMinutes: 410, priceLevel: "typical",
-        history: history(now, 1080, 1060) }),
+        history: history(now, 1140, 1120) }),
       inJapan({ depart: "2027-11-27", ret: "2027-12-01", price: 1560, confidence: "detailed", departTime: "08:40", returnTime: "16:05",
         carrier: "SQ", stops: 0, flightMinutes: 420, priceLevel: "typical",
         history: history(now, 1530, 1560) }),
@@ -120,7 +120,7 @@ export function buildTrips(now: Date): Trip[] {
       inKorea({ depart: "2027-02-06", ret: "2027-02-12", price: 1210, confidence: "detailed", departTime: "09:20", returnTime: "16:45",
         carrier: "OZ", stops: 0, flightMinutes: 400, priceLevel: "high" }),
       inKorea({ depart: "2027-01-09", ret: "2027-01-15", price: 980, confidence: "indicative", departTime: "22:00", returnTime: "07:10",
-        carrier: "TR", stops: 0, flightMinutes: 395, bagsExtra: true, bagFee: 60, priceLevel: "typical" }),
+        carrier: "TR", stops: 0, flightMinutes: 395, bagsExtra: true, priceLevel: "typical" }),
     ],
   };
 

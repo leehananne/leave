@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { dayWord, DEFAULT_SETTINGS, fmtRange, num, sgd, totalPrice } from "@/lib/domain";
+import { dayWord, DEFAULT_SETTINGS, fmtRange, num, sgd } from "@/lib/domain";
 import { getSampleTrip } from "@/lib/data/repo";
 import { useSettings } from "@/lib/settings-store";
 import { useRanking } from "@/lib/use-trips";
@@ -33,7 +33,7 @@ export default function WhatMattersPage() {
             <li key={w.key} className="lv-setrow">
               <i>{w.rank}</i>
               <span>{fmtRange(w.depart, w.ret)}<small className="lv-ellipsis">{num(w.leave.leaveDays)} leave {dayWord(w.leave.leaveDays)} · {w.seasonNote}</small></span>
-              <strong>{sgd(totalPrice(w))}</strong>
+              <strong>{sgd(w.price)}</strong>
             </li>
           ))}
         </ol>

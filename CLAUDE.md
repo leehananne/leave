@@ -5,7 +5,7 @@ It shows the top 3 windows per trip, using an airline allowlist and the Singapor
 Personal app, invite-only, deployed on Vercel. The owner is a UX architect and engineer: explain at graduate engineering level, concise, no padding.
 
 ## Source of truth
-- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-032), design-brief.md, spike-serpapi.md.
+- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-034), design-brief.md, spike-serpapi.md.
 - `design-system/` is the Leave design system (D-010): tokens.json, README.md, doodles.
 - A change in direction gets a new D-0xx entry in docs/decisions.md (date · status · decision, then Why / Alt).
 

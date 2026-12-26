@@ -51,5 +51,5 @@ quadruple the calendar cost.
 
 ## Still open
 
-- Bag fees: booking options give the allowance as text, not a price; D-008's bag fee stays a setting for now.
+- Bag fees: booking options give the allowance as text, not a price, so bags are a label and never an amount (D-034).
 - One-way pricing (`type=2`) wasn't tested.

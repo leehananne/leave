@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
   ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, oneDp, sgd,
-  totalPrice, weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricedWindow, type PricePoint, type RankedWindow,
+  weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricedWindow, type PricePoint, type RankedWindow,
   type Signal, type Weather, type WeatherFeel,
 } from "@/lib/domain";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { AirlineLogo } from "./airlines";
+import { BagsPill, bagAirlines } from "./bags";
 
 /* ---------- KeyStats: Price · Days off · Leave, always as three tiles ---------- */
 export function Key({ label, icon, pre, value, unit, sub, indicative, compact = true, size, subStyle }: {
@@ -31,7 +32,7 @@ export const perLeaveDay = (leave: Pick<LeaveResult, "leaveDays" | "efficiency">
 
 /** `people`: how many the price covers. For a group it's the total, and the leave is only the person's own (D-020). */
 export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
-  w: Pick<RankedWindow, "price" | "bagFee" | "confidence" | "signal" | "leave" | "depart" | "ret">;
+  w: Pick<RankedWindow, "price" | "confidence" | "signal" | "leave" | "depart" | "ret">;
   size?: number; subs?: boolean; people?: number; priceSub?: ReactNode;
 }) {
   const group = people > 1;
@@ -60,15 +61,14 @@ export function specialNote(leave: Pick<LeaveResult, "special">): string | undef
 export const allOfYou = (people: number) => (people === 2 ? "Both of you" : `All ${people} of you`);
 
 /** The group's price shared out evenly, which is what ranking compares. */
-export const eachLabel = (w: Pick<RankedWindow, "price" | "confidence" | "bagFee">, people: number) =>
-  `about ${sgd(w.price / people)} each${w.confidence === "indicative" && w.bagFee ? ` · +S$${amount(w.bagFee)} bags` : ""}`;
+export const eachLabel = (w: Pick<RankedWindow, "price">, people: number) => `about ${sgd(w.price / people)} each`;
 
 /** "Estimate" for a price that hasn't been checked against a real flight. */
-export const estimateLabel = (w: Pick<RankedWindow, "bagFee">) => (w.bagFee ? `Estimate · +S$${w.bagFee} bags` : "Estimate");
+export const ESTIMATE_LABEL = "Estimate";
 
 /** Under a price: whether it's an estimate, else whether it's a good one. */
-function PriceNote({ w }: { w: Pick<RankedWindow, "confidence" | "bagFee" | "signal"> }) {
-  if (w.confidence === "indicative") return <>{estimateLabel(w)}</>;
+function PriceNote({ w }: { w: Pick<RankedWindow, "confidence" | "signal"> }) {
+  if (w.confidence === "indicative") return <>{ESTIMATE_LABEL}</>;
   return w.signal ? <span style={{ color: `var(--${w.signal}-fg)`, fontWeight: 500 }}>{SIGNAL_LABEL[w.signal]}</span> : null;
 }
 
@@ -92,7 +92,9 @@ export function StaleChip({ label }: { label: string }) {
 /* ---------- Archetype badges (fixed words, fixed order) ---------- */
 const ARCH_ICON: Record<Archetype, IconName> = { best: "sparkles", cheapest: "piggy-bank", leave: "calendar-minus", season: "sun", value: "scale" };
 /** What a window is best for. "Best overall" only shows by itself: beside another badge it just repeats No.1. */
-export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archetype[]; bagsExtra?: boolean }) {
+export function ArchetypeBadges({ w }: { w: Pick<RankedWindow, "archetypes" | "bagsExtra" | "segments" | "carrier"> }) {
+  const { archetypes } = w;
+  const bags = bagAirlines(w);
   const shown = archetypes.length > 1 ? archetypes.filter((a) => a !== "best") : archetypes;
   return (
     <>
@@ -102,7 +104,7 @@ export function ArchetypeBadges({ archetypes, bagsExtra }: { archetypes: Archety
           {ARCHETYPE_LABEL[a]}
         </span>
       ))}
-      {bagsExtra && <span className="sdw-chip sdw-chip--info"><Icon name="luggage" size="sm" />Bags extra</span>}
+      {bags.length > 0 && <BagsPill airlines={bags} />}
     </>
   );
 }
@@ -259,5 +261,5 @@ export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleM
 }
 
 export function windowAriaLabel(w: RankedWindow): string {
-  return `${fmtRange(w.depart, w.ret)}: ${sgd(totalPrice(w), w.confidence === "indicative")}, ${w.leave.daysOff} days off, ${num(w.leave.leaveDays)} leave days`;
+  return `${fmtRange(w.depart, w.ret)}: ${sgd(w.price, w.confidence === "indicative")}, ${w.leave.daysOff} days off, ${num(w.leave.leaveDays)} leave days`;
 }

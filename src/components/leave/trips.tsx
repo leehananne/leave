@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addDays, fmtRange, headcount, monthShort, num, sgd, SOLO, toDate, totalPrice, type RankedWindow } from "@/lib/domain";
+import { addDays, fmtRange, headcount, monthShort, num, sgd, SOLO, toDate, type RankedWindow } from "@/lib/domain";
 import { monthsLabel } from "@/lib/data/trip-draft";
 import type { Trip } from "@/lib/data/types";
 import { goalsOf } from "@/lib/data/goals";
@@ -38,7 +38,7 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
   if (!best) return `${t.name}, ${goalsLabel(t).toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No windows yet.`;
   const tail = t.status === "paused" ? "Paused." : stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
-  return `${t.name}, ${goalsLabel(t).toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(totalPrice(best), best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
+  return `${t.name}, ${goalsLabel(t).toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(best.price, best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
 }
 
 /** The one chip a card has room for: paused, then old prices, then whether to book. */

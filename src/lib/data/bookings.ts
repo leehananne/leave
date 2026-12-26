@@ -1,4 +1,4 @@
-import { countLeave, diffDays, leaveOptions, monthShort, toDate, totalPrice, type ISODate, type LeaveResult, type RankedWindow, type Settings } from "@/lib/domain";
+import { countLeave, diffDays, leaveOptions, monthShort, toDate, type ISODate, type LeaveResult, type RankedWindow, type Settings } from "@/lib/domain";
 import { tripHue } from "./repo";
 import type { Booking, PastTrip, Trip } from "./types";
 
@@ -29,7 +29,7 @@ export function bookingFrom(trip: Pick<Trip, "airports">, w: RankedWindow): Book
     destinationCode: landed && trip.airports.includes(landed) ? landed : trip.airports[0],
     carrier: w.carrier || undefined,
     outTime: w.departTime,
-    paid: Math.round(totalPrice(w)),
+    paid: Math.round(w.price),
   };
 }
 
