@@ -175,9 +175,9 @@ The first batch from the persona review (docs/backlog.md).
 Why: the review found the ranking sound but unreadable: costs that looked like fares, and estimates that looked better than No.1. Alt: hide estimates — then nobody could question the ranking. Alt: price every date — up to hundreds of searches a trip.
 
 **D-036 · 2026-12-26 · Accepted — Every public holiday has a sticker on the calendar.**
-New Year: fireworks. Chinese New Year: oranges, firecrackers, ang bao, one a day. Hari Raya Puasa: ketupat. Good Friday: hot cross bun. Labour Day: biceps. Hari Raya Haji: sheep. Vesak: lotus. National Day: parachute (the Red Lions). Deepavali: oil lamp. Christmas: tree. A holiday the person added: bunting. A Sunday holiday marks the Sunday and the Monday off. A lion dances once across the Chinese New Year days when the month opens, and again when one is tapped; it's off for anyone who asks for less motion.
+New Year: fireworks. Chinese New Year: oranges, firecrackers, ang bao, one a day. Hari Raya Puasa: ketupat. Good Friday: hot cross bun. Labour Day: biceps. Hari Raya Haji: mosque with a crescent. Vesak: lotus. National Day: parachute (the Red Lions). Deepavali: oil lamp. Christmas: tree. A holiday the person added: bunting. A Sunday holiday marks the Sunday and the Monday off. A lion dances once across the Chinese New Year days when the month opens, and again when one is tapped; it's off for anyone who asks for less motion.
 The drawings are original, coloured, and in code (`components/leave/holiday-art.tsx`), because a one-ink doodle isn't recognisable at 20 px. The holiday's name is always in words too: in the day's label and in the day sheet. This is an exception to "no doodles in data": the sticker says why a day is free, which is data here.
-Alt: one dot for every holiday — clear, but says nothing about which.
+Alt: a sheep for Hari Raya Haji — it is the animal sacrificed, so a cute one could read as flippant. Alt: one dot for every holiday — clear, but says nothing about which.
 
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").

@@ -2,7 +2,7 @@ import { SG_HOLIDAYS, type ISODate, type PublicHoliday } from "@/lib/domain";
 
 /** The drawings in components/leave/holiday-art.tsx. */
 export type HolidayArtName =
-  | "fireworks" | "oranges" | "firecrackers" | "ang-bao" | "ketupat" | "bun" | "biceps" | "sheep" | "lotus" | "parachute" | "lamp" | "tree" | "bunting";
+  | "fireworks" | "oranges" | "firecrackers" | "ang-bao" | "ketupat" | "bun" | "biceps" | "mosque" | "lotus" | "parachute" | "lamp" | "tree" | "bunting";
 
 /** One drawing per holiday, or one per day for a holiday that lasts several (D-036). */
 const ART: Record<string, HolidayArtName[]> = {
@@ -11,7 +11,7 @@ const ART: Record<string, HolidayArtName[]> = {
   "Hari Raya Puasa": ["ketupat"],
   "Good Friday": ["bun"],
   "Labour Day": ["biceps"],
-  "Hari Raya Haji": ["sheep"],
+  "Hari Raya Haji": ["mosque"],
   "Vesak Day": ["lotus"],
   "National Day": ["parachute"],
   "Deepavali": ["lamp"],

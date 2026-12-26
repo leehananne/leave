@@ -57,12 +57,13 @@ const ART: Record<HolidayArtName, ReactNode> = {
       <path d="M17 9h6M19 24c-1 3-1 5 1 7M31 28c2 0 4 1 5 3" />
     </>
   ),
-  sheep: (
+  mosque: (
     <>
-      <path d="M17 36v8M31 36v8" strokeWidth="3.5" />
-      <path d="M13 37c-5 0-8-4-7-8-4-3-3-9 2-10 0-5 5-8 9-6 3-4 9-4 12 0 5-2 10 2 9 7 5 2 5 8 1 10 1 5-4 8-8 7-4 3-14 3-18 0z" fill={CREAM} />
-      <path d="M26 20c0-3 3-4 7-4s8 1 8 4c0 7-3 12-7.5 12S26 27 26 20z" fill={BROWN} /><path d="M26 19c-3-1-5 0-6 2 2 2 4 2 6 1M41 19c2-1 4 0 5 2-2 2-3 2-5 1" fill={BROWN} />
-      <circle cx="31" cy="22" r="1" /><circle cx="36" cy="22" r="1" />
+      <path d="M5 44V20l4-6 4 6v24zM35 44V20l4-6 4 6v24z" fill={CREAM} /><path d="M5 25h8M35 25h8" />
+      <path d="M13 29h22v15H13z" fill={CREAM} />
+      <path d="M13 29c-2-8 5-11 11-16 6 5 13 8 11 16z" fill={GREEN} />
+      <path d="M20 44v-5c0-3 2-4 4-6 2 2 4 3 4 6v5z" fill={BROWN} /><path d="M3 44h42" />
+      <path d="M26.5 2.5a4.5 4.5 0 1 0 0 7 3.5 3.5 0 0 1 0-7z" fill={YELLOW} strokeWidth="1.5" />
     </>
   ),
   lotus: (
