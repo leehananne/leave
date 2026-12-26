@@ -109,7 +109,7 @@ The same options apply to the return day (`return_day_policy`, default `full`; a
 
 Each person picks the airlines they'd fly (D-021). Every airline starts off and none is blocked. It's an allowlist rather than a blocklist, so an airline the app doesn't know is never shown.
 
-**Airlines to pick from:** 64 in eight regions, kept in `src/lib/domain/airlines.ts` with each one's alliance. An airline that has merged into another isn't listed separately: Korean Air includes Asiana (OZ), and Alaska includes Hawaiian (HA).
+**Airlines to pick from:** 96 in nine regions, every passenger airline flying from Changi plus the long-haul ones that connect onwards (D-032), kept in `src/lib/domain/airlines.ts` with each one's alliance. An airline that has merged into another isn't listed separately: Korean Air includes Asiana (OZ), and Alaska includes Hawaiian (HA).
 
 **Low-cost caveat:** Scoot, AirAsia, Jetstar, VietJet, Cebu Pacific and IndiGo fares usually exclude checked bags and meals, so they aren't like-for-like with full-service fares. Flag them as "Bags extra" and, where the source exposes it, add the bag fee before ranking.
 
