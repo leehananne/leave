@@ -79,8 +79,12 @@ function compareChecks(trip: Trip, prev: Ranked, cur: Ranked, people: number): U
   }).sort((a, b) => b.by - a.by);
   if (!drops.length) return [];
   const { w, by } = drops[0];
-  return [{ ...base, kind: "price-drop", title: `${trip.name} is ${sgd(by)} cheaper`, body: `No.${w.rank}, ${says(w)}`, good: w.signal === "good" }];
+  return [{ ...base, kind: "price-drop", ...(w.rank === 1 && { cheaper: by }), title: `${trip.name} is ${sgd(by)} cheaper`, body: `No.${w.rank}, ${says(w)} Compared with the last check.`, good: w.signal === "good" }];
 }
+
+/** How much cheaper a trip's No.1 got at its latest check: the same figure as on Updates. Gone once a later check finds no drop. */
+export const cheaperNow = (trip: Pick<Trip, "id" | "fetchedAt">, updates: Update[]): number | undefined =>
+  updates.find((u) => u.tripId === trip.id && u.cheaper && trip.fetchedAt && Math.abs(Date.parse(u.at) - Date.parse(trip.fetchedAt)) < 3_600_000)?.cheaper;
 
 /** Whether an update came in after the person last looked. */
 export const isUnread = (u: Update, seenAt: string | null) => !seenAt || new Date(u.at).getTime() > new Date(seenAt).getTime();

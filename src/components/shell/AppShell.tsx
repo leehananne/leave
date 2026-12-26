@@ -125,13 +125,14 @@ function Sidebar({ path }: { path: string }) {
 }
 
 /** Mobile floating tab bar + Add trip orb (Trips, Calendar, Chat). Hidden from bp-md. */
-export function MobileDock({ current, calendarHref }: { current: "home" | "calendar" | "chat"; calendarHref?: string }) {
+export function MobileDock({ current, calendarHref }: { current?: "home" | "calendar" | "chat"; calendarHref?: string }) {
   const { trips } = useTrips();
   const first = plannedTrips(trips)[0];
   calendarHref ??= first ? `/trips/${first.trip.id}/calendar` : "/trips/new";
   const tab = (key: typeof current, href: string, icon: string, label: string) => (
-    <Link className="sdw-tabbar__item" href={href} aria-current={current === key ? "page" : undefined} aria-label={label}>
+    <Link className="sdw-tabbar__item" href={href} aria-current={current === key ? "page" : undefined}>
       <Icon name={icon} />
+      {label}
     </Link>
   );
   return (

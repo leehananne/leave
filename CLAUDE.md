@@ -5,7 +5,7 @@ It shows the top 3 windows per trip, using an airline allowlist and the Singapor
 Personal app, invite-only, deployed on Vercel. The owner is a UX architect and engineer: explain at graduate engineering level, concise, no padding.
 
 ## Source of truth
-- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-034), design-brief.md, spike-serpapi.md.
+- `docs/` wins over code until the docs are updated: requirements.md, domain-rules.md, ranking-algorithm.md, architecture.md, decisions.md (D-001…D-036), design-brief.md, spike-serpapi.md.
 - `design-system/` is the Leave design system (D-010): tokens.json, README.md, doodles.
 - A change in direction gets a new D-0xx entry in docs/decisions.md (date · status · decision, then Why / Alt).
 
@@ -32,7 +32,7 @@ Personal app, invite-only, deployed on Vercel. The owner is a UX architect and e
 - Never print, log or commit secret values.
 
 ## Layout
-- `src/app`: routes. Screens: welcome, settings, trips/new (tiles form, plus chat), trips/[id] (detail, calendar, finding), updates. API: api/trips/[id]/refresh and api/cron/refresh.
+- `src/app`: routes. Screens: welcome, settings, trips/new (tiles form, plus chat), trips/[id] (detail, calendar, finding), updates. API: api/trips/[id]/refresh, api/trips/[id]/check (one price, one search) and api/cron/refresh.
 - `src/components/leave`: app components. `components/ui` and `components/shell`: primitives and the app frame.
 - `src/lib/domain`: pure, tested rules: leave counting, holidays, balance, days off, allowlist, windows, ranking.
 - `src/lib/data`: place catalogue, season scores (season.ts; dates and sources in season-dates.ts), climate table, trip drafting, sample fixtures.

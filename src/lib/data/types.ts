@@ -88,6 +88,8 @@ export type UpdateKind = "price-drop" | "new-leader" | "first-prices" | "failed"
 
 /** Something a fare check found (lib/updates.ts). */
 export interface Update {
+  /** How much cheaper the trip's No.1 got, on a price-drop about it. */
+  cheaper?: number;
   id: string;
   kind: UpdateKind;
   tripId: string;

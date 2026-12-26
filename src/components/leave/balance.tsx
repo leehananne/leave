@@ -80,7 +80,7 @@ export function AnnualLeave() {
         <div className="lv-setrow" style={{ minHeight: 76 }}>
           <span>Days left today<small>From your HR app.<br />Booked trips come off.</small></span>
           <Stepper label="Days left today" less="Half a day less" more="Half a day more" width={44} value={num(now)}
-            onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
+            onLess={() => setDaysLeftNow(Math.max(0, halfStep(now, -0.5)))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
         </div>
       </div>
       <div className="lv-box">
@@ -144,7 +144,7 @@ export function OnboardingLeave() {
       <div className="lv-setrow">
         <span>Days left today<small>From your HR app</small></span>
         <Stepper label="Days left today" less="Half a day less" more="Half a day more" width={52} value={num(now)}
-          onLess={() => setDaysLeftNow(halfStep(now, -0.5))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
+          onLess={() => setDaysLeftNow(Math.max(0, halfStep(now, -0.5)))} onMore={() => setDaysLeftNow(halfStep(now, 0.5))} />
       </div>
       <CarryFields rules={rules} setRules={setRules} />
       <div className="lv-setrow" aria-live="polite">

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ago, airlineShort, companionsOf, compare, dayWord, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, SOLO, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
+import { ago, companionsOf, compare, dayWord, fmtRange, harshness, isStale, monthShort, nameList, num, partyOf, sgd, toDate, toISO, widenedNote, type CostComponents, type Party, type RankedWindow, type Settings } from "@/lib/domain";
 import { goalsOf } from "@/lib/data/goals";
 import { ACTIVITY_HUE, ACTIVITY_ICON, ACTIVITY_LABEL, goalsLabel, tripHue } from "@/lib/data/repo";
 import { isPast, isWatched } from "@/lib/data/bookings";
+import { googleFlightsLink, whoFlies } from "@/lib/data/booking-link";
 import { BookingSheet } from "@/components/leave/booking-sheet";
 import { Ticket } from "@/components/leave/ticket";
 import { TripGate } from "@/components/leave/trip-gate";
@@ -23,9 +24,10 @@ import { ActivitySticker, DestinationStamp, RankSeal } from "@/components/leave/
 import { COMPONENT_LABEL, ScoreBreakdown } from "@/components/leave/data";
 import { HomePointer } from "@/components/leave/home-pointer";
 import { NoAirline } from "@/components/leave/no-airline";
+import { DidYouBook, leftToBook } from "@/components/leave/did-you-book";
 import { ComparisonTable, RankTabs, WindowCard } from "@/components/leave/windows";
 import { AvatarStack, PrefRow } from "@/components/leave/people";
-import { flightsLabel, lengthLabel, peopleOn, rangeLabel } from "@/components/leave/trips";
+import { flightsLabel, lengthLabel, rangeLabel } from "@/components/leave/trips";
 
 /** `booked` marks a window as booked; `booking` edits what was booked. */
 export type TripSheet = "why" | "manage" | "booked" | "booking";
@@ -67,7 +69,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
       <div className="lv-page lv-page--wide lv-detail lv-fit-m">
         <TopBar
           back={{ href: "/", label: "Trips", home: true }}
-          right={<Link className="sdw-topbar__link" href={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=manage`} scroll={false}>Edit</Link>}
+          right={<Link className="sdw-topbar__link lv-manage" href={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=manage`} scroll={false}>Manage</Link>}
         />
 
         <div className="lv-detail__top">
@@ -117,12 +119,12 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
             </div>
 
             <div className="lv-actionbar" style={party.size > 1 ? { flexWrap: "wrap" } : undefined}>
-              <LinkButton href={`${base}/calendar`} variant="secondary" className="lv-below-lg" style={{ flex: 1 }}>All windows</LinkButton>
-              <a className="sdw-btn sdw-btn--primary" style={{ flex: 1.4 }} href={bookingLink(trip, sel)} target="_blank" rel="noreferrer">
-                {party.size > 1 ? `Book for ${party.size}` : `Book on ${airlineShort(sel.carrier)}`}
+              <LinkButton href={`${base}/calendar`} variant="secondary" className="lv-below-lg" style={{ flex: 1 }}>All dates</LinkButton>
+              <a className="sdw-btn sdw-btn--primary" style={{ flex: 2.1, padding: "0 12px" }} href={googleFlightsLink(trip, sel)} target="_blank" rel="noreferrer" onClick={() => leftToBook(trip.id, sel)}>
+                Check on Google Flights
                 <Icon name="arrow-up-right" />
               </a>
-              {party.size > 1 && <p className="lv-actionbar__note">Set Google Flights to {party.size} people before you compare.</p>}
+              {party.size > 1 && <p className="lv-actionbar__note">Set Google Flights to {whoFlies(trip.seats)} before you compare.</p>}
             </div>
           </>
         )}
@@ -132,6 +134,7 @@ function Detail({ trip, selected, sheet }: { trip: Trip; selected: number; sheet
       {sheet === "why" && top.length > 1 && <WhySheet trip={trip} party={party} windows={top} focus={sel} settings={settings} closeHref={closeHref} onAction={toast.show} />}
       {sheet === "manage" && <ManageSheet trip={trip} bookedHref={`${base}?${selected > 1 ? `w=${selected}&` : ""}sheet=booked`} closeHref={closeHref} onAction={toast.show} />}
       {sheet === "booked" && <BookingSheet trip={trip} windows={top} focus={sel} closeHref={closeHref} onError={toast.show} />}
+      <DidYouBook tripId={trip.id} windows={top} hidden={!!sheet} />
       {toast.node}
     </div>
   );
@@ -249,7 +252,7 @@ function noFaresTitle(reason: string) {
   if (reason.startsWith("Not on sale")) return "Not on sale yet";
   if (reason.startsWith("No departures left")) return "No dates left to search";
   if (reason.startsWith("No school holidays left")) return "No school holidays left";
-  if (reason.startsWith("Every window needs")) return "Over your leave limit";
+  if (reason.startsWith("All these dates need")) return "Over your leave limit";
   if (reason.startsWith("Pick the airlines")) return "Pick your airlines first";
   if (reason.startsWith("Google Flights shows no fares")) return "No fares found";
   return "None of your airlines go there";
@@ -258,7 +261,7 @@ function noFaresTitle(reason: string) {
 /** Saved, but not priced yet: a run is going, failed, can't run here, or hasn't been asked for. */
 function AwaitingFares({ trip, run, onCheck }: { trip: Trip; run: FareRun; onCheck: () => void }) {
   const windows = windowsOnSale(trip, toISO(useNow())).length;
-  const searching = `${num(windows)} date windows${trip.schoolHolidays ? " in the school holidays" : ""}, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
+  const searching = `${num(windows)} date options${trip.schoolHolidays ? " in the school holidays" : ""}, leaving ${rangeLabel(trip)}, into ${trip.airports.join(", ")}`;
   const busy = run.phase === "starting" || run.phase === "running";
   const [title, body] =
     busy ? ["Checking prices", `Searching ${searching}. This takes about a minute.`]
@@ -297,6 +300,7 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
   const scaleMax = Math.max(a.cost, b.cost);
   const close = c.costGap < 0.05 * a.cost;
   const dL = b.leave.leaveDays - a.leave.leaveDays;
+  const dD = a.leave.daysOff - b.leave.daysOff;
   const reasons: string[] = [];
   const mild = nameList(party.mild);
   const heat = [a, b].some((w) => w.weather && harshness(w.weather).heat > 0);
@@ -306,11 +310,13 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
   const byWeather = (c.deltas.weather ?? 0) >= 0.5 && Object.values(c.deltas).every((d) => d <= c.deltas.weather!);
   const [ma, mb] = [a, b].map((w) => monthShort(toDate(w.depart).getUTCMonth()));
   const canFavour = partyOf({ ...trip, mildMonths: true }, others).mild;
+  // Days away aren't scored, so they're only said to put extra leave in context.
+  if (dL < 0 && dD > 0) reasons.push(`you're away ${num(dD)} ${dayWord(dD)} longer`);
   if (c.deltas.price > 0) reasons.push(`its fare is ${c.deltas.price > 200 ? "much " : ""}lower`);
   if ((c.deltas.weather ?? 0) >= 0.5) reasons.push(`it's ${milder} for ${mild}`);
-  if (c.deltas.season > 0) reasons.push(a.seasonNote === "In season" ? "it lands in season" : "the season suits it better");
+  if (c.deltas.season > 0) reasons.push(a.seasonNote === "In season" && b.seasonNote !== "In season" ? "it lands in season" : "the season is better");
   if (dL > 0) reasons.push(`it saves ${group ? "you " : ""}${num(dL)} leave day${dL === 1 ? "" : "s"}`);
-  const cost = dL < 0 ? `No.${a.rank} costs ${num(-dL)} more leave day${dL === -1 ? "" : "s"}, but ` : `No.${a.rank} wins because `;
+  const cost = dL < 0 ? `No.${a.rank} uses ${num(-dL)} more leave day${dL === -1 ? "" : "s"}, but ` : `No.${a.rank} wins because `;
   const leaveWord = group ? "Your leave" : "Leave";
   const easyFor = party.easy.length ? ` for ${nameList(party.easy)}` : "";
   const row = (k: keyof CostComponents, label: string) => {
@@ -341,11 +347,14 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
           {close ? " It's close." : ""}
         </p>
         <p className="sdw-muted" style={{ margin: "6px 0 0", fontSize: 14, lineHeight: "20px" }}>
-          {cost}{reasons.join(" and ") || "it adds up to less"}.
+          {cost}{reasons.length > 1 ? `${reasons.slice(0, -1).join(", ")} and ${reasons.at(-1)}` : reasons[0] ?? "it adds up to less"}.
         </p>
       </div>
 
       <div className="sdw-breakdown" style={{ gap: 10 }}>
+        <p className="caption sdw-muted" style={{ margin: 0 }}>
+          Lower wins. The score is the fare{each}, plus {sgd(settings.lambda)} for each leave day, plus season, {party.mild.length > 0 && "weather, "}stops and flight time.
+        </p>
         {[a, b].map((w) => (
           <ScoreBreakdown key={w.key} w={w} scaleMax={scaleMax}
             title={<><RankSeal rank={w.rank} small />{fmtRange(w.depart, w.ret)}</>} />
@@ -356,11 +365,18 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
         <p className="overline sdw-muted" style={{ margin: "0 0 4px" }}>No.{a.rank} vs No.{b.rank}{group && ", per person"}</p>
         {row("price", group ? `Fare · ${sgd(a.components.price)} vs ${sgd(b.components.price)}` : COMPONENT_LABEL.price)}
         {row("leave", dL === 0 ? `${leaveWord} · same days` : `${leaveWord} · ${num(Math.abs(dL))} ${dL < 0 ? "more" : "fewer"} ${dayWord(Math.abs(dL))} × ${sgd(settings.lambda)}`)}
-        {row("season", `Season · ${a.season.toFixed(2)} vs ${b.season.toFixed(2)}`)}
+        {dD !== 0 && (
+          <div className="lv-delta">
+            <i className="sdw-swatch" style={{ background: "transparent" }} />
+            <span>Days away · {num(a.leave.daysOff)} vs {num(b.leave.daysOff)}</span>
+            <strong style={{ color: dD > 0 ? "var(--good-fg)" : undefined }}>{num(Math.abs(dD))} {dD > 0 ? "more" : "fewer"}</strong>
+          </div>
+        )}
+        {row("season", `Season${a.seasonNote && b.seasonNote ? ` · ${a.seasonNote === b.seasonNote ? `both ${a.seasonNote.toLowerCase()}` : `${a.seasonNote.toLowerCase()} vs ${b.seasonNote.toLowerCase()}`}` : ""}`)}
         {row("weather", `${heat && !cold ? "Heat" : cold && !heat ? "Cold" : "Weather"} for ${mild}`)}
         {row("stops", `Stops${easyFor} · ${a.stops === b.stops ? `both ${a.stops}` : `${a.stops} vs ${b.stops}`}`)}
         {row("duration", `Flight time${easyFor}`)}
-        <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>Season and weather are a usual year, not a forecast. Climate data: Meteostat and NASA POWER.</p>
+        {[a, b].some((w) => w.weather) && <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>A usual year, not a forecast. Climate data: Meteostat and NASA POWER.</p>}
       </div>
 
       {canFavour.length > 0 && (
@@ -371,9 +387,10 @@ function WhySheet({ trip, party, windows, focus, settings, closeHref, onAction }
       {c.flipLambda != null && (
         <Banner kind="info" icon="scale" title="What would flip it">
           If a leave day is worth {dL < 0 ? "more" : "less"} than <strong>{sgd(c.flipLambda)}</strong> to you, No.{b.rank} wins.
+          <Link href="/settings/what-matters" className="lv-worth">Change what a leave day is worth</Link>
         </Banner>
       )}
-      <LinkButton href="/settings/what-matters" variant="secondary" block>Change what a leave day is worth</LinkButton>
+      {c.flipLambda == null && <Link href="/settings/what-matters" className="lv-worth">Change what a leave day is worth</Link>}
     </Sheet>
   );
 }
@@ -435,7 +452,7 @@ function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bo
         </Link>
         <Link className="lv-act" href={bookedHref} scroll={false} replace>
           <span className="lv-act__ico" style={{ background: "var(--good-bg)", color: "var(--good-fg)" }}><Icon name="badge-check" /></span>
-          <span><b>I booked a window</b><small>Moves it to Booked and counts its leave</small></span>
+          <span><b>I booked this trip</b><small>Moves it to Booked and counts its leave</small></span>
           <Icon name="chevron-right" />
         </Link>
         <div className="lv-act" style={{ cursor: "default" }}>
@@ -447,13 +464,4 @@ function ManageSheet({ trip, bookedHref, closeHref, onAction }: { trip: Trip; bo
       </div>
     </Sheet>
   );
-}
-
-/** Until fare snapshots carry a deep link, hand off to a Google Flights search for the exact dates and people. */
-function bookingLink(trip: Trip, w: RankedWindow): string {
-  const { adults, children, infantsSeat, infantsLap } = trip.seats ?? SOLO;
-  const infants = infantsSeat + infantsLap;
-  const who = [`${adults} adult${adults > 1 ? "s" : ""}`, children && `${children} child${children > 1 ? "ren" : ""}`, infants && `${infants} infant${infants > 1 ? "s" : ""}`];
-  const q = `Flights from ${trip.origin ?? "SIN"} to ${trip.airports[0]} on ${w.depart} through ${w.ret}${peopleOn(trip) > 1 ? ` for ${who.filter(Boolean).join(" ")}` : ""}`;
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}`;
 }

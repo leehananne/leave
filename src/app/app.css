@@ -79,6 +79,23 @@ body { min-height: 100dvh; }
   padding: 12px 16px calc(env(safe-area-inset-bottom) + 20px);
   display: flex; gap: 10px; background: var(--canvas); border-top: 1px solid var(--line);
 }
+.sdw-legend .lv-narrow { display: none; }
+@media (max-width: 359.98px) {
+  .lv-detail .lv-actionbar { gap: 8px; }
+  .lv-detail .lv-actionbar .sdw-btn { padding: 0 8px !important; font-size: 14px; white-space: nowrap; }
+  .lv-detail .lv-actionbar .sdw-btn .sdw-ic { display: none; }
+  .lv-wide { display: none !important; }
+  .sdw-legend .lv-narrow { display: inline; }
+  .lv-calpage .sdw-legend { gap: 4px 6px; font-size: 11px; }
+}
+.lv-manage { min-height: 44px; padding: 0 8px; margin-right: -8px; color: var(--ink); font-weight: 500; }
+.lv-worth { display: flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: inherit; }
+/* "Did you book these dates?", above the action bar. */
+.lv-askbook {
+  position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 92px); z-index: 25; padding: 18px; border-radius: 24px;
+  background: var(--surface); box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 14px;
+}
+@media (min-width: 640px) { .lv-askbook { left: auto; right: 24px; bottom: 24px; width: 380px; } }
 .lv-actionbar--stack { flex-direction: column; }
 .lv-actionbar__note { flex: 1 0 100%; margin: 0; text-align: center; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 @media (min-width: 640px) {
@@ -172,6 +189,8 @@ body { min-height: 100dvh; }
 .lv-months [aria-pressed="true"] .lv-months__bar i { background: var(--canvas); }
 /* The months and two lines under them; the best-season banner takes the same space. */
 .lv-whenbox { height: calc(2 * var(--month-h, 40px) + 6px + 4px + 32px); flex: none; display: flex; flex-direction: column; gap: 4px; }
+/* The best season needs only its sentence; the room goes to the two lengths. */
+.lv-whenbox[data-mode="best"] { height: auto; min-height: 72px; }
 .lv-whenbox > .sdw-banner { flex: 1; align-items: center; }
 .lv-whenbox__note { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 
@@ -206,6 +225,9 @@ body { min-height: 100dvh; }
 .lv-place__note { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 .lv-place__code { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; color: var(--ink-muted); }
 .lv-place__on { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); }
+.lv-length { flex: 1; display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 16px; padding: 6px 8px; }
+.lv-length output { text-align: center; font: 600 16px/18px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-length small { display: block; font: 500 11px/13px var(--font-sans); color: var(--ink-muted); }
 .lv-add__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lv-add .lv-goals { row-gap: 12px; padding-top: 4px; }
 .lv-add { --month-h: clamp(32px, 4.4dvh, 38px); }
@@ -219,6 +241,8 @@ body { min-height: 100dvh; }
   .lv-add__sec { gap: 5px; }
   .lv-add { --month-h: 30px; }
   .lv-add .sdw-banner { padding: 8px 12px; font-size: 13px; line-height: 18px; }
+  .lv-whenbox[data-mode="best"] { min-height: 60px; }
+  .lv-length { padding: 3px 8px; }
   .lv-add .display-l { font-size: 30px; line-height: 32px; }
   .lv-add .lv-goal__check { top: -10px; margin-left: -9px; width: 18px; height: 18px; }
   .lv-add .lv-goal__check .sdw-ic { width: 11px; height: 11px; }
@@ -283,6 +307,34 @@ body { min-height: 100dvh; }
 .lv-day:disabled { opacity: 0.4; cursor: not-allowed; }
 .lv-day__bar { width: 100%; height: 10px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
 .lv-day__rank { position: absolute; top: -6px; right: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: italic 400 12px/1 var(--font-display); background: var(--surface-inverse); color: var(--on-inverse); }
+/* A public holiday wears its sticker beside the date (D-036). It keeps its colour on days with no price. */
+.lv-day__hol { width: 100%; display: flex; align-items: center; justify-content: space-evenly; font-weight: 700; color: var(--accent-ink); }
+.lv-day__hol .lv-hol { flex: none; width: clamp(18px, 58%, 26px); height: auto; margin: -2px 0 -10px; }
+/* Clear of the rank badge. */
+.lv-day__hol:has(~ .lv-day__rank) .lv-hol { margin: 3px 0 -15px; }
+.lv-day--hol:disabled { opacity: 1; background: color-mix(in srgb, var(--surface) 40%, transparent); }
+.lv-day--hol:disabled .lv-day__hol { color: color-mix(in srgb, var(--accent-ink) 60%, transparent); }
+.lv-day--hol:disabled .lv-day__bar { opacity: .4; }
+.lv-hol { color: #161615; overflow: visible; }
+/* On dark, a pale edge, like a cut-out sticker. */
+[data-theme="dark"] .lv-hol { filter: drop-shadow(.6px 0 #f2f1ec) drop-shadow(-.6px 0 #f2f1ec) drop-shadow(0 .6px #f2f1ec) drop-shadow(0 -.6px #f2f1ec); }
+.lv-cal--days { position: relative; }
+.lv-lionrun { position: absolute; inset: 0; z-index: 1; display: none; align-items: flex-end; justify-content: flex-end; overflow: hidden; pointer-events: none; }
+.lv-lionrun .lv-lion { flex: none; width: 58px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lv-lionrun { display: flex; }
+  .lv-lion { transform: translateX(calc(-100cqw - 8px)); }
+  .lv-lionrun { container-type: inline-size; }
+  .lv-lion { animation: lv-lion-run var(--run) linear var(--wait) both; }
+  .lv-lion__head { transform-origin: 59px 40px; animation: lv-lion-nod .4s ease-in-out infinite alternate; }
+  .lv-lion__legs { transform-origin: 50% 36px; animation: lv-lion-step .2s ease-in-out infinite alternate; }
+  .lv-lion__legs--front { animation-direction: alternate-reverse; }
+  .lv-hop { animation: lv-hop .5s ease-out; }
+}
+@keyframes lv-lion-run { from { transform: translateX(calc(-100cqw - 8px)); } to { transform: translateX(100%); } }
+@keyframes lv-lion-nod { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-2px); } }
+@keyframes lv-lion-step { from { transform: skewX(-10deg); } to { transform: skewX(10deg); } }
+@keyframes lv-hop { 40% { transform: translateY(-6px) rotate(-8deg); } }
 .lv-day__rank--1 { background: var(--accent); color: var(--on-accent); }
 .lv-daysheet {
   background: var(--surface); border-radius: 32px 32px 0 0; box-shadow: var(--shadow-float);
@@ -293,6 +345,12 @@ body { min-height: 100dvh; }
   display: grid; grid-template-columns: 1fr 72px 32px 40px; gap: 6px; align-items: center; padding: 10px 12px;
   border-radius: 16px; background: var(--surface-sunken);
 }
+.lv-winrow--rough { width: 100%; border: 0; text-align: left; font: inherit; color: var(--ink); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+button.lv-winrow--rough { cursor: pointer; }
+button.lv-winrow--rough:disabled { cursor: progress; }
+.lv-winrow__check { font: 500 12px/16px var(--font-sans); color: var(--info-fg); text-decoration: underline; text-underline-offset: 2px; }
+.lv-daysheet__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin: 0 0 10px; }
+.lv-daysheet__head > span { display: inline-flex; align-items: center; gap: 6px; }
 .lv-winrow strong { font: 600 16px/20px var(--font-sans); font-variant-numeric: tabular-nums; }
 
 /* ---------- Booked & past ---------- */
@@ -416,6 +474,8 @@ button.lv-setrow:first-child { border: 0; }
 /* Special leave in the day strip, and what the pips mean. */
 .sdw-pip--special { display: inline-grid; place-items: center; background: var(--sticker-mustard-fill); box-shadow: inset 0 0 0 1.5px var(--sticker-mustard-ink); }
 .sdw-pip--special::after { content: ""; width: 6px; height: 6px; border-radius: 1.5px; transform: rotate(45deg); background: var(--sticker-mustard-ink); }
+.lv-pip--evening { display: inline-grid; place-items: center; background: var(--info-bg); box-shadow: inset 0 0 0 1.5px var(--info-fg); color: var(--info-fg); }
+.lv-piplegend .lv-pip--evening svg { width: 7px; height: 7px; }
 .lv-piplegend { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 14px; white-space: nowrap; font: 400 12px/16px var(--font-sans); color: var(--ink-muted); }
 .lv-piplegend > span { display: inline-flex; align-items: center; gap: 6px; }
 .lv-piplegend .sdw-pip { width: 10px; height: 14px; border-radius: 3px; }

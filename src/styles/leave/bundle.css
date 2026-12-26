@@ -132,7 +132,8 @@ i.sdw-ic--lg, svg.sdw-ic--lg { width: 22px; height: 22px; }
 
 /* ---------- Navigation ---------- */
 .sdw-tabbar { display: inline-flex; gap: var(--space-1); padding: 6px; border-radius: var(--radius-pill); }
-.sdw-tabbar__item { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.sdw-tabbar__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 68px; height: 52px; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--ink); font: 500 11px/14px var(--font-sans); text-decoration: none; cursor: pointer; }
+@media (max-width: 359.98px) { .sdw-tabbar__item { width: 60px; } }
 .sdw-tabbar__item[aria-current="page"] { background: var(--surface-inverse); color: var(--on-inverse); }
 .sdw-topbar { display: flex; justify-content: space-between; align-items: center; height: 44px; }
 .sdw-topbar__link { border: 0; background: none; padding: 0 2px; font: 400 15px/22px var(--font-sans); color: var(--ink-muted); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-1); }

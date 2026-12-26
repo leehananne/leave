@@ -125,6 +125,7 @@ usage_days(owner, day, opens, last_seen_at, chat_messages, chat_failed,
 |---|---|---|
 | `refresh_holidays` | Monthly + on demand | Pull MOM datasets for current and next year |
 | Fare refresh (`/api/trips/{id}/refresh`, `/api/cron/refresh`; D-017) | On save or search change; then weekly, every 3 days within 6 weeks of `earliest` (Vercel Cron, daily check) | Screen (calendar, one length) → price the top 3 → if nothing fits, try 2 stops, then any airline (D-021) → save snapshots and rankings, one `fare_refreshes` row per run |
+| Check price (`/api/trips/{id}/check`; D-035) | A tap on a calendar estimate | One Flights search for one of the trip's own date pairs → one `detail` snapshot on the latest run. No `fare_refreshes` row |
 | `rank` | In the browser, on every settings change; the job also stores the top 3 it saw | Recompute rankings |
 | `confirm_top3` (P1) | Daily for active trips | Duffel re-price |
 | `notify` (P1) | After rank | Alert on "Good price" or rank change |

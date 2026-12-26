@@ -164,7 +164,7 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
     prelim.push(pw);
   }
   if (!prelim.length)
-    return empty(`Every window needs more than ${trip.maxLeave} leave days. Raise the limit or pick other dates.`, screened);
+    return empty(`All these dates need more than ${trip.maxLeave} leave days. Raise the limit or pick other dates.`, screened);
   await hooks.onStage?.("pricing", { windows: plan.windows.length, screened: screened.length });
 
   // 3. Price: the top 3, spread apart; replace any without an allowlisted itinerary while searches remain.
@@ -233,6 +233,22 @@ export async function runRefresh(trip: RefreshTrip, settings: Settings, source: 
 
   // 4. Rank, as the app does.
   return { plan, screened, priced, ranking: rank(priced.map((p) => p.window), settings, party), ...(widenedStops && { widenedStops }) };
+}
+
+/**
+ * Prices one set of dates the person asked about (D-035): one Flights search, on their airlines and within the trip's stops
+ * (or the stops it was widened to). Undefined when none of their airlines fly it.
+ */
+export async function priceOne(trip: RefreshTrip & Pick<Trip, "widenedStops">, w: DateWindow, settings: Settings, source: Pick<FareSource, "price">, party: Party = SOLO_PARTY, at = new Date().toISOString()): Promise<PricedDetail | undefined> {
+  const points = searchPoints(trip.airports);
+  const route: Route = { origin: trip.origin ?? settings.homeAirport, destinations: trip.airports.length <= MAX_CODES ? trip.airports : points.map((p) => p.id) };
+  const its = await source.price(route, w.depart, w.ret, {
+    cabin: trip.cabin, maxStops: Math.max(trip.maxStops, trip.widenedStops ?? 0), allowlist: settings.allowlist, seats: trip.seats,
+  });
+  const landing: Landing = (x, it) => ({ ...x, ...windowFacts(trip, x.depart, x.ret, landingOf(it.segments)) });
+  const blank: PricedWindow = { depart: w.depart, ret: w.ret, price: 0, confidence: "indicative", fetchedAt: at, carrier: "", stops: 0, flightMinutes: 0, ...windowFacts(trip, w.depart, w.ret) };
+  const best = bestItinerary(blank, its, settings, at, party, landing);
+  return best && { window: toPriced(landing(blank, best), best, at), itinerary: best };
 }
 
 /** Up to `n` windows from `pool` (in order), apart from each other and from `chosen`: Δ days first, then just not overlapping. */

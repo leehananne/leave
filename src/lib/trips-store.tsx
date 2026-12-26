@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { buildTrips } from "@/lib/data/fixtures";
-import { companionsOf, seatsFor, wants, type Person } from "@/lib/domain";
+import { companionsOf, seatsFor, wants, type ISODate, type Person } from "@/lib/domain";
 import type { TripDraft } from "@/lib/data/trip-draft";
 import type { Booking, Trip } from "@/lib/data/types";
 import { isWatched } from "@/lib/data/bookings";
@@ -48,6 +48,8 @@ interface Ctx {
   kicks: Record<string, FareKick>;
   /** `fresh` runs even if this search ran minutes ago, for when the person's airlines have changed since. */
   checkPrices: (id: string, reason?: "saved" | "manual", fresh?: boolean) => Promise<FareKick>;
+  /** Prices one set of dates on the person's airlines (one search), then shows it with the rest. */
+  checkDates: (id: string, depart: ISODate, ret: ISODate) => Promise<{ found: boolean } | { error: string }>;
   /** Re-reads one trip and its prices, after a run finishes. */
   reload: (id: string) => Promise<void>;
 }
@@ -65,6 +67,7 @@ const TripsContext = createContext<Ctx>({
   retry: () => {},
   kicks: {},
   checkPrices: async () => ({ state: "unavailable", message: "Not ready" }),
+  checkDates: async () => ({ error: "Not ready" }),
   reload: async () => {},
 });
 
@@ -187,6 +190,19 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     setTrips((ts) => ts.map((t) => (t.id === id ? fresh : t)));
   }, [sample]);
 
+  const checkDates = useCallback(async (id: string, depart: ISODate, ret: ISODate) => {
+    if (sample) return { error: "Fare checks aren't connected on this deploy." };
+    try {
+      const res = await fetch(`/api/trips/${id}/check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ depart, ret }) });
+      const body = (await res.json().catch(() => ({}))) as { found?: boolean; message?: string };
+      if (!res.ok || body.found === undefined) return { error: body.message ?? "Couldn't check that price. Try again in a minute." };
+      if (body.found) await reload(id);
+      return { found: body.found };
+    } catch {
+      return { error: "Couldn't reach the server. Check your connection and try again." };
+    }
+  }, [sample, reload]);
+
   const save = useCallback(async (draft: TripDraft, id?: string): Promise<SaveResult> => {
     const before = id ? trips.find((t) => t.id === id) : undefined;
     const maxStops = before?.maxStops ?? settings.maxStops;
@@ -253,8 +269,8 @@ export function TripsProvider({ children }: { children: ReactNode }) {
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
   const value = useMemo(
-    () => ({ trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, reload }),
-    [trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, reload],
+    () => ({ trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, checkDates, reload }),
+    [trips, status, sample, save, remove, setMildMonths, setPaused, book, unbook, retry, kicks, checkPrices, checkDates, reload],
   );
   return <TripsContext.Provider value={value}>{children}</TripsContext.Provider>;
 }

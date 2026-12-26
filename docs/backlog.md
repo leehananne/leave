@@ -19,34 +19,34 @@ Severity: **Bug** (wrong result), **Major**, **Minor**, **Polish**. ✅ means ch
 
 | # | Bug | Where | Found by | |
 |---|---|---|---|---|
-| B-01 | **Picking "Dec" late in December picks this December.** `searchSpan` keeps whichever year has more days on sale. On 25 Dec, Dec 2026 has 5 (27–31) and Dec 2027 has none: sales run 330 days ahead, to 20 Nov 2027. A family watching next year's school holidays is watching this week, and the label still says "Dec, Jun 2027" | `src/lib/data/trip-draft.ts:104` | Priya | ✅ |
+| B-01 | ✅ **Done (D-035).** **Picking "Dec" late in December picks this December.** `searchSpan` keeps whichever year has more days on sale. On 25 Dec, Dec 2026 has 5 (27–31) and Dec 2027 has none: sales run 330 days ahead, to 20 Nov 2027. A family watching next year's school holidays is watching this week, and the label still says "Dec, Jun 2027" | `src/lib/data/trip-draft.ts:104` | Priya | ✅ |
 | B-02 | ✅ **Done (D-033).** **Peach (MM) and ZIPAIR (ZG) aren't in the airline list**, so they can't be turned on. The operating-carrier rule then drops every fare they fly. In the recorded searches, Peach is the cheapest SIN–KIX fare both times (S$495 vs Scoot S$623; S$709 vs S$975 over Chinese New Year), and ZIPAIR is the cheapest direct SIN–NRT over Chinese New Year (S$1,215). Add both as low-cost (bags extra), with logos, and check which other carriers out of SIN are missing | `src/lib/domain/airlines.ts`; fixtures `outbound-osa-*.json`, `outbound-tyo-*.json` | Anne | ✅ |
-| B-03 | **The Book link always searches the trip's first airport.** A window priced into KIX opens a SIN→HND search on Google Flights, at a different price. The booking sheet already uses the real landing airport | `src/app/trips/[id]/trip-detail.tsx:457` | Mei | ✅ |
+| B-03 | ✅ **Done (D-035).** **The Book link always searches the trip's first airport.** A window priced into KIX opens a SIN→HND search on Google Flights, at a different price. The booking sheet already uses the real landing airport | `src/app/trips/[id]/trip-detail.tsx:457` | Mei | ✅ |
 | B-04 | ✅ **Done (D-034): labelled, not estimated.** **Live fares never include a bag fee.** The pipeline only sets `bagsExtra`; only the sample data has a `bagFee`. So budget airlines rank on a price nobody pays. Where a fee exists, it's one flat amount added to the group total, then split per person | `src/lib/fares/refresh.ts:288`, `src/lib/domain/ranking.ts:93` | Priya | ✅ |
-| B-05 | **A past Saturday-holiday credit is probably counted twice.** In "Left today" mode, credits for the year are added on top of the HR figure whatever their date, so the balance and carry-over come out one day high | `src/lib/domain/balance.ts:375` | Mei | likely |
-| B-06 | "Days left today" can go below zero (−20) | `src/components/leave/balance.tsx:146` | Richard | |
-| B-07 | The "Change what a leave day is worth" button in the Why sheet is squashed to 15 px tall | Why sheet | Mei | |
-| B-08 | Home says "Down S$90 this month" and Updates says "S$82 cheaper" for the same fare, and neither names what it's compared with | `src/components/leave/trips.tsx:69` | Mei, Richard | may be the sample data |
-| B-09 | For groups, "Book for 4 · set Google Flights to 4 people" should say "3 adults and 1 child": Google asks by fare type, and a teen pays the adult fare | `trip-detail.tsx:125` | Priya | |
-| B-10 | The Why sheet says "it lands in season" when both windows are in season (1.00 vs 0.87) | `trip-detail.tsx:311` | Mei | |
+| B-05 | ✅ **Done (D-035).** **A past Saturday-holiday credit is probably counted twice.** In "Left today" mode, credits for the year are added on top of the HR figure whatever their date, so the balance and carry-over come out one day high | `src/lib/domain/balance.ts:375` | Mei | likely |
+| B-06 | ✅ **Done (D-035).** "Days left today" can go below zero (−20) | `src/components/leave/balance.tsx:146` | Richard | |
+| B-07 | ✅ **Done (D-035).** The "Change what a leave day is worth" button in the Why sheet is squashed to 15 px tall | Why sheet | Mei | |
+| B-08 | ✅ **Done (D-035).** Home says "Down S$90 this month" and Updates says "S$82 cheaper" for the same fare, and neither names what it's compared with | `src/components/leave/trips.tsx:69` | Mei, Richard | may be the sample data |
+| B-09 | ✅ **Done (D-035).** For groups, "Book for 4 · set Google Flights to 4 people" should say "3 adults and 1 child": Google asks by fare type, and a teen pays the adult fare | `trip-detail.tsx:125` | Priya | |
+| B-10 | ✅ **Done (D-035).** The Why sheet says "it lands in season" when both windows are in season (1.00 vs 0.87) | `trip-detail.tsx:311` | Mei | |
 
 ## 2. Trust in the ranking (all four personas)
 
 | # | Sev | Problem | Fix |
 |---|---|---|---|
-| T-01 | Major | The Why sheet shows totals like S$1,984 vs S$2,072 next to a S$1,180 fare. They're ranking costs that include leave at S$200 a day, but nothing labels them, so they read as prices | Label them "Score: fare + leave at S$200/day + …, lower wins", or show only the differences |
-| T-02 | Major | Calendar estimates look better than No.1: "~S$950, 2 leave days" against No.1 at S$1,180 and 4 leave days. The same ~S$950 repeats for every trip length, and nothing says why it isn't ranked | Dim estimates and say "Rough price, not checked on your airlines". Add "Price this one" |
-| T-03 | Major | Days away aren't in the ranking or its explanation. "Costs 2 more leave days" never says "and 2 more days away". Days away per leave day is the leave optimiser's core number | Add a "Days away 7 vs 5" line. Consider a term or setting for valuing longer trips |
-| T-04 | Major | For groups, "S$58 ahead of No.2" is per person but sits under a group total | Say "S$58 a person", or show the gap as a group total |
+| T-01 | Major | ✅ **Done (D-035).** The Why sheet shows totals like S$1,984 vs S$2,072 next to a S$1,180 fare. They're ranking costs that include leave at S$200 a day, but nothing labels them, so they read as prices | Label them "Score: fare + leave at S$200/day + …, lower wins", or show only the differences |
+| T-02 | Major | ✅ **Done (D-035).** Calendar estimates look better than No.1: "~S$950, 2 leave days" against No.1 at S$1,180 and 4 leave days. The same ~S$950 repeats for every trip length, and nothing says why it isn't ranked | Dim estimates and say "Rough price, not checked on your airlines". Add "Price this one" |
+| T-03 | Major | **Partly done (D-035): the Why sheet shows "Days away 7 vs 5"; it still isn't scored.** Days away aren't in the ranking or its explanation. "Costs 2 more leave days" never says "and 2 more days away". Days away per leave day is the leave optimiser's core number | Add a "Days away 7 vs 5" line. Consider a term or setting for valuing longer trips |
+| T-04 | Major | ✅ **Done (D-035).** For groups, "S$58 ahead of No.2" is per person but sits under a group total | Say "S$58 a person", or show the gap as a group total |
 | T-05 | Major | Settings → What matters: "A leave day is worth S$200" is per person for groups, and the screen never says so | Add a line for groups, e.g. "S$200 × 4 = S$800 of family fares" |
-| T-06 | Minor | Jargon: "windows", "Screening prices", "Pricing the shortlist", "Season 1.00 / 0.87", "1.8× leave", and an unexplained "~" | Say "dates" or "date options". Show the season in words. Explain "~" as an estimate |
-| T-07 | Minor | "Days off 7 · 1.8× leave" sits next to "Leave 4 days". The evening-departure rule, the app's best idea, is invisible: a free Friday looks like the weekend | Use "Away 7 days / Leave used 4". Give the leave strip a pip and a note for evening flights, e.g. "Fri: leaves 19:40, so no leave" |
+| T-06 | Minor | ✅ **Done (D-035).** Jargon: "windows", "Screening prices", "Pricing the shortlist", "Season 1.00 / 0.87", "1.8× leave", and an unexplained "~" | Say "dates" or "date options". Show the season in words. Explain "~" as an estimate |
+| T-07 | Minor | ✅ **Done (D-035).** "Days off 7 · 1.8× leave" sits next to "Leave 4 days". The evening-departure rule, the app's best idea, is invisible: a free Friday looks like the weekend | Use "Away 7 days / Leave used 4". Give the leave strip a pip and a note for evening flights, e.g. "Fri: leaves 19:40, so no leave" |
 
 ## 3. The trip form (all four personas)
 
 | # | Sev | Problem | Fix |
 |---|---|---|---|
-| F-01 | Major | The "How long?" stepper slides a fixed range (5–8 → 4–7 …) and loses its width at the ends. It can't do one exact length ("exactly 4"), a long weekend (3–4) or a wide range (6–10) | Separate shortest and longest steppers, or presets: Long weekend, A week, Two weeks |
+| F-01 | Major | ✅ **Done (D-035).** The "How long?" stepper slides a fixed range (5–8 → 4–7 …) and loses its width at the ends. It can't do one exact length ("exactly 4"), a long weekend (3–4) or a wide range (6–10) | Separate shortest and longest steppers, or presets: Long weekend, A week, Two weeks |
 | F-02 | Major | No leave cap. "I'll take one Friday off" only works in chat (`maxLeave`) | Add "Most leave I'll use", defaulting to "Any" |
 | F-03 | Major | No stops or cabin choice. The Manage sheet promises "flights", but the edit form has none, and Settings has no stops row either | Add a Flights row (Direct only / Up to 1 / Up to 2, plus cabin) that stays editable after saving |
 | F-04 | Major *(code)* | If nothing fits, the run widens to 2 stops and only says so in a banner, so "nothing with 2 stops" can still bring back 2-stop results | Ask per trip "Allow more stops if nothing fits?", off by default for anyone who favours easier journeys |
@@ -61,12 +61,12 @@ Severity: **Bug** (wrong result), **Major**, **Minor**, **Polish**. ✅ means ch
 
 | # | Sev | Problem | Fix |
 |---|---|---|---|
-| N-01 | Major | "I booked a window" and "Pause watching" are behind a grey "Edit" link (30×22 px). "Book on ANA" actually opens Google Flights and records nothing, and nothing asks when you come back | Rename to "Manage" (44 px). Label the button "Check on Google Flights". Show a "Booked these dates?" banner on return |
+| N-01 | Major | ✅ **Done (D-035).** "I booked a window" and "Pause watching" are behind a grey "Edit" link (30×22 px). "Book on ANA" actually opens Google Flights and records nothing, and nothing asks when you come back | Rename to "Manage" (44 px). Label the button "Check on Google Flights". Show a "Booked these dates?" banner on return |
 | N-02 | Major | The Calendar tab opens the first trip's calendar, not a view of the year | Build a year view (N-08), or move calendar into the trip |
-| N-03 | Major | Public holidays aren't marked on the trip calendar, and neither are special-leave ranges. The design brief asks for both | Red for holidays, yellow for special leave, both in the legend |
-| N-04 | Major | The tab bar has icons only. On Updates, the house shows as the current page | Add labels; fix the current state |
+| N-03 | Major | **Partly done (D-036): public holidays are marked; special leave isn't yet.** Public holidays aren't marked on the trip calendar, and neither are special-leave ranges. The design brief asks for both | Red for holidays, yellow for special leave, both in the legend |
+| N-04 | Major | ✅ **Done (D-035).** The tab bar has icons only. On Updates, the house shows as the current page | Add labels; fix the current state |
 | N-05 | Major | After three guide cards (one says where trips live), the first look at results is dimmed again by the Trips pointer, which says the same thing | Make the pointer a hint that doesn't dim the page and clears on scroll; it was added for Dad's feedback (D-030), so keep it. Use the guide cards to explain how to read results instead |
-| N-06 | Minor | Text links (Edit, Back, Cancel, Use chat) are 22 px tall and light grey | 44 px hit area, darker text |
+| N-06 | Minor | ✅ **Done (D-035).** Text links (Edit, Back, Cancel, Use chat) are 22 px tall and light grey | 44 px hit area, darker text |
 | N-07 | Minor | The home leave card ("25 of 25 days left · 10 planned") can't be tapped, doesn't show what's left after planned trips, and leaves out birthday leave | Link it to "How it adds up"; add "15 after planned" |
 | N-08 | — | *(missing)* A year view: all trips, public holidays, school holidays, special leave and the running balance. Mei, Priya and Richard all expected the Calendar tab to be this | |
 | N-09 | Minor | Removing a person re-searches every trip they're on, without saying so | Name the affected trips in the confirm sheet |

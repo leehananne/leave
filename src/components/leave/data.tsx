@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
-  ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, oneDp, sgd,
+  ARCHETYPE_LABEL, SIGNAL_LABEL, airlineName, amount, dayWord, dowLetter, fmtDate, fmtRange, flightTime, median, nameList, num, sgd,
   weatherFeel, type Archetype, type CostComponents, type LeaveDay, type LeaveResult, type Person, type PricedWindow, type PricePoint, type RankedWindow,
   type Signal, type Weather, type WeatherFeel,
 } from "@/lib/domain";
@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { AirlineLogo } from "./airlines";
 import { BagsPill, bagAirlines } from "./bags";
 
-/* ---------- KeyStats: Price · Days off · Leave, always as three tiles ---------- */
+/* ---------- KeyStats: Price · Away · Leave, always as three tiles ---------- */
 export function Key({ label, icon, pre, value, unit, sub, indicative, compact = true, size, subStyle }: {
   label: string; icon?: IconName; pre?: string; value: ReactNode; unit?: string; sub?: ReactNode;
   indicative?: boolean; compact?: boolean; size?: number; subStyle?: CSSProperties;
@@ -26,9 +26,11 @@ export function Key({ label, icon, pre, value, unit, sub, indicative, compact = 
   );
 }
 
-/** "1.8× leave": days away for each leave day spent. Nothing when it costs none. */
-export const perLeaveDay = (leave: Pick<LeaveResult, "leaveDays" | "efficiency">) =>
-  leave.leaveDays > 0 ? `${oneDp(leave.efficiency)}× leave` : undefined;
+/** Under the leave: special leave on top, else how many of the days away cost none ("3 days free"). */
+export function leaveNote(leave: Pick<LeaveResult, "leaveDays" | "daysOff" | "special">): string | undefined {
+  const free = leave.daysOff - leave.leaveDays;
+  return specialNote(leave) ?? (leave.leaveDays === 0 ? "None needed" : free > 0 ? `${num(free)} ${dayWord(free)} free` : undefined);
+}
 
 /** `people`: how many the price covers. For a group it's the total, and the leave is only the person's own (D-020). */
 export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
@@ -42,10 +44,9 @@ export function KeyStats({ w, size, subs = true, people = 1, priceSub }: {
     <div className={`sdw-keys${group && subs ? " lv-keys--group" : ""}`}>
       <Key label={group ? (subs ? allOfYou(people) : `Price for ${people}`) : "Price"} pre={ind ? "~S$" : "S$"} value={amount(w.price)} indicative={ind} size={size}
         sub={subs ? priceSub ?? (group ? eachLabel(w, people) : <PriceNote w={w} />) : undefined} />
-      <Key label="Days off" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size}
-        sub={subs ? perLeaveDay(w.leave) : undefined} />
+      <Key label="Away" icon={subs ? "sun" : undefined} value={w.leave.daysOff} unit={dayWord(w.leave.daysOff)} size={size} />
       <Key label={group && subs ? "Your leave" : "Leave"} icon={subs ? "calendar-minus" : undefined} value={num(L)} unit={dayWord(L)} size={size}
-        sub={subs ? specialNote(w.leave) ?? (L === 0 ? "None needed" : undefined) : undefined} />
+        sub={subs ? leaveNote(w.leave) : undefined} />
     </div>
   );
 }
@@ -132,6 +133,10 @@ export function AirlineChip({ w }: { w: Pick<RankedWindow, "carrier" | "operatin
 
 /* ---------- Leave pips: one per day, kind encoded by shape too ---------- */
 const PIP_WHY: Record<LeaveDay["kind"], string> = { leave: "leave day", weekend: "weekend", free: "free day, no leave", holiday: "public holiday", special: "special leave" };
+/** A weekday that costs nothing because the flight leaves in the evening (D-009). Free days from the employer have a name. */
+const isEvening = (d: LeaveDay, i: number) => i === 0 && d.kind === "free" && !d.holidayName;
+const Moon = () => <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" /></svg>;
+
 export function LeavePips({ days }: { days: LeaveDay[] }) {
   const count = (k: LeaveDay["kind"]) => days.filter((d) => d.kind === k).length;
   const parts = [
@@ -143,9 +148,9 @@ export function LeavePips({ days }: { days: LeaveDay[] }) {
   ].filter(Boolean);
   return (
     <div className="sdw-pips" role="img" aria-label={parts.join(", ")}>
-      {days.map((d) => (
-        <span key={d.date} title={`${fmtDate(d.date)}: ${d.holidayName ?? PIP_WHY[d.kind]}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-          <span className={`sdw-pip sdw-pip--${d.kind}`} />
+      {days.map((d, i) => (
+        <span key={d.date} title={`${fmtDate(d.date)}: ${d.holidayName ?? (isEvening(d, i) ? "evening flight, no leave" : PIP_WHY[d.kind])}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+          <span className={`sdw-pip sdw-pip--${d.kind} ${isEvening(d, i) ? "lv-pip--evening" : ""}`}>{isEvening(d, i) && <Moon />}</span>
           <span style={{ font: "500 10px/12px var(--font-sans)", color: "var(--ink-muted)" }}>{dowLetter(d.date)}</span>
         </span>
       ))}
@@ -153,17 +158,20 @@ export function LeavePips({ days }: { days: LeaveDay[] }) {
   );
 }
 
-/** What the pips mean, for the kinds in `days`: all of a trip's windows, so it stays the same from one to the next. */
-export function PipLegend({ days }: { days: LeaveDay[] }) {
+/** What the pips mean, for the kinds in `days`: all of a trip's windows. An evening flight is `w`'s own, with its time. */
+export function PipLegend({ days, w }: { days: LeaveDay[]; w: Pick<RankedWindow, "leave" | "departTime"> }) {
+  const evening = isEvening(w.leave.days[0], 0) && w.departTime;
   const has = (...kinds: LeaveDay["kind"][]) => days.some((d) => kinds.includes(d.kind));
   const names = [...new Set(days.filter((d) => d.kind === "special").map((d) => d.holidayName!))];
   const items: [LeaveDay["kind"], string, boolean][] = [
     ["leave", "Leave day", has("leave")], ["holiday", "Public holiday", has("holiday")],
-    ["special", names.length === 1 && names[0].length <= 14 ? names[0] : "Special leave", has("special")], ["free", "No leave", has("free", "weekend")],
+    ["special", names.length === 1 && names[0].length <= 14 ? names[0] : "Special leave", has("special")],
+    ["free", "No leave", !evening && has("free", "weekend")],
   ];
   return (
     <span className="lv-piplegend" aria-hidden="true">
       {items.filter(([, , shown]) => shown).map(([kind, label]) => <span key={kind}><i className={`sdw-pip sdw-pip--${kind}`} /><span>{label}</span></span>)}
+      {evening && <span><i className="sdw-pip lv-pip--evening"><Moon /></i><span>Flies {evening}, no leave</span></span>}
     </span>
   );
 }
@@ -176,12 +184,12 @@ export function SeasonIndicator({ score, note }: { score: number; note: string }
       <span className="sdw-season__steps" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((i) => <span key={i} className={`sdw-season__step ${i <= on ? "sdw-season__step--on" : ""}`} />)}
       </span>
-      <span><span className="sdw-season__score">{score.toFixed(2)}</span> · {note}</span>
+      <span>{note}</span>
     </span>
   );
 }
 
-/** The season score with its reason, and a note when everyone else is travelling too. */
+/** How well the season fits, with its reason, and a note when everyone else is travelling too. */
 export function SeasonLine({ w }: { w: Pick<PricedWindow, "season" | "seasonNote" | "seasonWhy" | "crowds"> }) {
   return (
     <span className="lv-season">
@@ -249,7 +257,7 @@ export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleM
     <div>
       <div className="sdw-breakdown__total">
         <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{title}</span>
-        <strong>{sgd(w.cost)}</strong>
+        <strong><span className="sdw-muted" style={{ fontWeight: 400 }}>Score</span> {amount(w.cost)}</strong>
       </div>
       <div className="sdw-breakdown__bar" style={{ marginTop: 6 }} role="img" aria-label={`No.${w.rank}: ${label}`}>
         {keys.map((k) => cost(k) > 0.5 && (
@@ -261,5 +269,5 @@ export function ScoreBreakdown({ w, scaleMax, title }: { w: RankedWindow; scaleM
 }
 
 export function windowAriaLabel(w: RankedWindow): string {
-  return `${fmtRange(w.depart, w.ret)}: ${sgd(w.price, w.confidence === "indicative")}, ${w.leave.daysOff} days off, ${num(w.leave.leaveDays)} leave days`;
+  return `${fmtRange(w.depart, w.ret)}: ${sgd(w.price, w.confidence === "indicative")}, ${w.leave.daysOff} days away, ${num(w.leave.leaveDays)} leave days`;
 }

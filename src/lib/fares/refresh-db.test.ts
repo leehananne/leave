@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { accountAllowance, pooledAllowance, searchKey, todaySG } from "./refresh-db";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_SETTINGS } from "@/lib/domain";
+import { fromRow, type TripRow } from "@/lib/supabase/trips-db";
+import { accountAllowance, checkDates, oneCheckAllowed, pooledAllowance, searchKey, todaySG } from "./refresh-db";
 
 describe("search allowance", () => {
   it("shares one allowance between parallel runs", () => {
@@ -36,5 +39,59 @@ describe("todaySG", () => {
   it("is Singapore's date", () => {
     expect(todaySG(new Date("2026-12-16T15:59:00Z"))).toBe("2026-12-16");
     expect(todaySG(new Date("2026-12-16T16:00:00Z"))).toBe("2026-12-17");
+  });
+});
+
+describe("checking one set of dates (D-035)", () => {
+  const w = { depart: "2027-10-20", ret: "2027-10-25" };
+  const row = {
+    id: "t1", owner: "me", name: "Japan", country_code: "JP", activity: "foliage", also_for: [], destinations: ["HND"], length_days: [6], earliest: "2027-10-01", latest: "2027-11-11",
+    people: [], adults: 1, children: 0, infants_seat: 0, infants_lap: 0, school_holidays: false, mild_months: false,
+    months: [10, 11], cabin: "economy", max_stops: 1, origin: "SIN", status: "watching", fetched_at: "2026-12-16T00:00:00Z", last_refresh_id: "r1",
+  };
+  /** Just enough of a Supabase client: records every write, and answers reads with the trip and the saved window. */
+  function fakeDb(trip: Record<string, unknown>) {
+    const writes: { table: string; op: string; value?: unknown; where: Record<string, unknown> }[] = [];
+    const from = (table: string) => {
+      const where: Record<string, unknown> = {};
+      const answer = { data: table === "windows" ? [{ id: "w1", depart: w.depart, return: w.ret }] : trip, error: null };
+      const write = (op: string) => (value?: unknown) => (writes.push({ table, op, value, where }), q);
+      const q = {
+        select: () => q, returns: () => q, maybeSingle: () => q, eq: (k: string, v: unknown) => ((where[k] = v), q),
+        insert: write("insert"), update: write("update"), upsert: write("upsert"), delete: write("delete"),
+        then: (ok: (a: typeof answer) => unknown) => Promise.resolve(answer).then(ok),
+      };
+      return q;
+    };
+    return { sb: { from } as unknown as SupabaseClient, writes };
+  }
+  const flight = {
+    ...w, priceSgd: 640, stops: 0, durationMin: 420, departTime: "20:35",
+    segments: [{ from: "SIN", to: "HND", marketing: "NH", operating: "NH", departs: "2027-10-20T20:35", arrives: "2027-10-21T04:40" }],
+  };
+  const settings = { ...DEFAULT_SETTINGS, allowlist: ["NH"] };
+  const trip = fromRow(row as unknown as TripRow);
+
+  it("adds the price to the latest run, replacing an earlier check of the same dates", async () => {
+    const { sb, writes } = fakeDb(row);
+    expect(await checkDates(sb, trip, w, settings, [], { price: async () => [flight] })).toBe(true);
+    const fares = writes.filter((x) => x.table === "fare_snapshots");
+    expect(fares.map((x) => x.op)).toEqual(["delete", "insert"]);
+    expect(fares[0].where).toEqual({ refresh_id: "r1", window_id: "w1", stage: "detail" });
+    expect(fares[1].value).toMatchObject([{ refresh_id: "r1", window_id: "w1", stage: "detail", price_sgd: 640, operating_carriers: ["NH"] }]);
+  });
+
+  it("saves nothing when none of their airlines fly, or when the trip was edited meanwhile", async () => {
+    const none = fakeDb(row);
+    expect(await checkDates(none.sb, trip, w, settings, [], { price: async () => [] })).toBe(false);
+    expect(none.writes).toEqual([]);
+    const edited = fakeDb({ ...row, destinations: ["KIX"] });
+    await expect(checkDates(edited.sb, trip, w, settings, [], { price: async () => [flight] })).rejects.toThrow(/trip changed/);
+    expect(edited.writes).toEqual([]);
+  });
+
+  it("keeps the last searches of the month for new trips", async () => {
+    expect(await oneCheckAllowed(async () => 100)).toBeNull();
+    expect(await oneCheckAllowed(async () => 15)).toMatch(/kept for new trips/);
   });
 });

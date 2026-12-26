@@ -213,7 +213,7 @@ export const PAST_TRIPS: PastTrip[] = [
 /** What the Updates page shows in sample-data mode, in the words lib/updates.ts uses. */
 export function buildUpdates(now: Date): Update[] {
   return [
-    { id: "u1", kind: "price-drop", tripId: "japan", title: "Japan is S$82 cheaper", body: "No.1, Fri 26 Nov – Thu 2 Dec: S$1,180, 4 leave days.", good: true, at: hoursAgo(now, 2) },
+    { id: "u1", kind: "price-drop", tripId: "japan", cheaper: 82, title: "Japan is S$82 cheaper", body: "No.1, Fri 26 Nov – Thu 2 Dec: S$1,180, 4 leave days. Compared with the last check.", good: true, at: hoursAgo(now, 2) },
     { id: "u2", kind: "new-leader", tripId: "korea", title: "New No.1 for Korea", body: "Sat 16 – Fri 22 Jan: S$890, 5 leave days. It was Sat 9 – Fri 15 Jan.", at: hoursAgo(now, 50) },
     { id: "u3", kind: "failed", tripId: "taiwan", title: "Couldn't check Taiwan prices", body: "Google Flights didn't answer. Prices are from 3 d ago.", at: hoursAgo(now, 60) },
   ];

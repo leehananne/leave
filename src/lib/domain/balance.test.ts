@@ -249,6 +249,18 @@ describe("how it adds up", () => {
     expect(sum(lines)).toBe(total(lines));
   });
 
+  it("doesn't add a Saturday holiday again when the HR figure already has it", () => {
+    const r = rules({ carryCap: null });
+    const credits = [{ year: 2026, days: 1, label: "Hari Raya Puasa (Saturday)", date: "2026-03-21" }];
+    const typedAfter = { 2026: setDaysLeftNow(2026, 4, "2026-06-01", r, undefined) };
+    const [after] = leaveBalances([2026], r, typedAfter, [], [], credits);
+    expect(after.left).toBe(4);
+    expect(show(balanceLines(after, { leftToday: 4, today: "2026-06-01", booked: [], credits }))).toEqual(["Left today 4", "Left to use 4"]);
+    const typedBefore = { 2026: setDaysLeftNow(2026, 4, "2026-02-01", r, undefined) };
+    const [before] = leaveBalances([2026], r, typedBefore, [], [], credits);
+    expect(before.left).toBe(5);
+  });
+
   it("still adds up when carried days lapse, in either year", () => {
     const r = rules({ carryCap: null, carryExpiry: "03-31" });
     const entries = { 2026: setDaysLeftNow(2026, 4, today, r, undefined) };

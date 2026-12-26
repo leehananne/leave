@@ -52,7 +52,7 @@ export function Ticket({ trip, today, href }: { trip: Trip; today: ISODate; href
       <div style={{ padding: "14px 18px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="sdw-keys">
           <Key label={people > 1 ? `Paid for ${people}` : "Paid"} pre={b.paid != null ? "S$" : undefined} value={b.paid != null ? amount(b.paid) : "–"} size={20} />
-          <Key label="Days off" value={leave.daysOff} unit="days" size={20} />
+          <Key label="Away" value={leave.daysOff} unit="days" size={20} />
           <Key label="Leave" value={num(leave.leaveDays)} unit={dayWord(leave.leaveDays)} size={20} />
         </div>
         {leave.holidaysCovered.length > 0 && (

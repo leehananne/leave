@@ -163,6 +163,22 @@ Why: the operating-carrier rule makes the list the boundary of what can be found
 Changes D-008, which meant to add a bag fee so low-cost fares compared fairly. A window with a low-cost airline on it shows a "Bags extra" pill, last in the row that says what the window is best for. Tapping it opens a short note: the fee isn't in the price or the ranking, a cabin bag usually adds nothing, and anyone checking a bag should see the airline's fee before booking. The `bagFee` field is gone, along with the S$60 in the sample trips; real fares never had one.
 Why: the fee can't be confirmed. SerpApi's booking options gave only "1 free carry-on" for Scoot, with no price for a checked bag, and some people travel with a cabin bag only. The cost: a low-cost fare can be "Cheapest" on its price without bags, and the pill is what says so. Alt: estimate a fee per airline — rejected, a guess would change the ranking. Alt: the pill right under the price — harder to miss, but more weight than most trips need.
 
+**D-035 · 2026-12-26 · Accepted — Say what the numbers are, and check a price on request.**
+The first batch from the persona review (docs/backlog.md).
+- **Words.** "Dates", not "windows". "Away 7 days" and "Leave 4 days, 3 days free" replace "Days off" and "1.8× leave". The season is in words. A free evening departure has its own mark: "Flies 19:40, no leave".
+- **The ranking total is a score**, without S$, with "Lower wins" and what's in it. Days away are shown next to it but still not scored. Gaps for a group say "a person".
+- **Estimates look like estimates** on the calendar: below the checked dates, outlined, under "Rough prices, not checked on your airlines yet". **Check price** runs one Flights search for those dates (`POST /api/trips/{id}/check`) and adds the result to the trip's latest run, so it's ranked with the rest. The next scheduled run replaces it like any other price. It keeps the same 15 searches in reserve as the cron. These searches aren't in the usage counts (D-031), which only count whole runs.
+- **Booking.** "Check on Google Flights" says where the button goes, and searches the airport the flight lands at. On the way back the app asks once whether the dates were booked.
+- **Trip length** has a shortest and a longest, so one exact length is possible.
+- **A season with under a week left means the next one**, even if it isn't on sale yet; the form says when prices start.
+- **A Saturday holiday before the day the HR figure was typed isn't added again**, as that figure already has it.
+Why: the review found the ranking sound but unreadable: costs that looked like fares, and estimates that looked better than No.1. Alt: hide estimates — then nobody could question the ranking. Alt: price every date — up to hundreds of searches a trip.
+
+**D-036 · 2026-12-26 · Accepted — Every public holiday has a sticker on the calendar.**
+New Year: fireworks. Chinese New Year: oranges, firecrackers, ang bao, one a day. Hari Raya Puasa: ketupat. Good Friday: hot cross bun. Labour Day: biceps. Hari Raya Haji: sheep. Vesak: lotus. National Day: parachute (the Red Lions). Deepavali: oil lamp. Christmas: tree. A holiday the person added: bunting. A Sunday holiday marks the Sunday and the Monday off. A lion dances once across the Chinese New Year days when the month opens, and again when one is tapped; it's off for anyone who asks for less motion.
+The drawings are original, coloured, and in code (`components/leave/holiday-art.tsx`), because a one-ink doodle isn't recognisable at 20 px. The holiday's name is always in words too: in the day's label and in the day sheet. This is an exception to "no doodles in data": the sticker says why a day is free, which is data here.
+Alt: one dot for every holiday — clear, but says nothing about which.
+
 ## Open questions
 1. ~~Name~~ — resolved in D-011 (the project itself stays "see da werld").
 2. ~~Allowlist edge cases~~ — resolved in D-008.

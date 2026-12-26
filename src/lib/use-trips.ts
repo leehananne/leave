@@ -15,8 +15,6 @@ export interface TripSummary {
   top: RankedWindow[];
   /** "3 d old" when prices are past the refresh window. */
   stale?: string;
-  /** 30-day price change of the best window. */
-  change?: number;
 }
 
 /** The person's settings with what booked trips have used taken off: what every trip still being planned is counted with. */
@@ -56,13 +54,11 @@ export function useTrips(): { now: Date; trips: TripSummary[] } {
     const trips = saved.map((trip) => {
       const { top } = rank(trip.priced, settings, partyOf(trip, others));
       const best = top[0];
-      const hist = best?.history;
       return {
         trip,
         best,
         top,
         stale: trip.fetchedAt && isStale(trip.fetchedAt, now) ? ago(trip.fetchedAt, now).replace(" ago", " old") : undefined,
-        change: hist && hist.length > 1 ? hist[hist.length - 1].price - hist[0].price : undefined,
       };
     });
     return { now, trips };

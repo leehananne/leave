@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { amount, num, oneDp, toISO } from "@/lib/domain";
+import { amount, dayWord, num, toISO } from "@/lib/domain";
 import { isBooked, isWatched } from "@/lib/data/bookings";
 import { ACTIVITY_ICON } from "@/lib/data/repo";
 import type { PastTrip } from "@/lib/data/types";
@@ -39,7 +39,7 @@ export function TripsScreen({ tab }: { tab: "booked" | "past" }) {
             </>
           ) : (
             <Nothing doodle="boarding-pass" title="Nothing booked yet" action={watching ? <LinkButton href="/" variant="secondary">See your trips</LinkButton> : <LinkButton href="/trips/new" variant="secondary">Add a trip</LinkButton>}>
-              Once you&apos;ve booked, open the trip, tap Edit, then &ldquo;I booked a window&rdquo;.
+              Once you&apos;ve booked, open the trip, tap Manage, then &ldquo;I booked this trip&rdquo;.
             </Nothing>
           )
         ) : past.length ? (
@@ -79,7 +79,7 @@ function Passport({ year, trips }: { year: number; trips: PastTrip[] }) {
       <div className="sdw-keys">
         <Key label="Spent" pre={paid.length ? "S$" : undefined} value={paid.length ? amount(spent) : "–"} size={20}
           sub={paid.length > 0 && paid.length < trips.length ? `on ${paid.length} of ${trips.length}` : undefined} />
-        <Key label="Days off" value={off} size={20} sub={leave > 0 ? `${oneDp(off / leave)}× leave` : undefined} />
+        <Key label="Away" value={off} unit={dayWord(off)} size={20} />
         <Key label="Leave" value={num(leave)} size={20} />
       </div>
     </section>

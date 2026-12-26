@@ -10,6 +10,8 @@ import type { Activity, Trip } from "./types";
 
 /** Days between today and the first departure we search, so there's time to book. */
 export const LEAD_DAYS = 2;
+/** Fewer departure days than this left in a season, and the person means the next one. */
+const SEASON_TAIL = 7;
 export const MIN_LENGTH = 2;
 export const MAX_LENGTH = 21;
 
@@ -91,8 +93,10 @@ function runsOf(months: number[]): number[][] {
  * The dates to search for departure `months`. Each run of consecutive months (a season) is searched once: either the
  * one under way or the next one, whichever has more departure days on sale (LEAD_DAYS out to the sale horizon). So on
  * 16 Dec, Oct–Dec foliage means Oct–Nov next year, not the last fortnight of this December; Dec–Jan means this one.
+ * With under a week left (SEASON_TAIL), it's the next one even if none of it is on sale yet: "Dec" on 25 Dec is next December.
  * `latest` leaves room for a trip departing on the last day of the last month, even past the horizon: the fare job
- * searches what's on sale each time, so later dates join as airlines open them (D-027). `lastDepart` is what's on sale now.
+ * searches what's on sale each time, so later dates join as airlines open them (D-027). `lastDepart` is what's on sale now; before
+ * `earliest` when nothing is.
  */
 export function searchSpan(months: number[], maxLength: number, today: ISODate): Span | undefined {
   const t = toDate(today);
@@ -108,10 +112,11 @@ export function searchSpan(months: number[], maxLength: number, today: ISODate):
       const start = monthStart(y, first), end = monthEnd(wraps ? y + 1 : y, last);
       const from = max(start, soonest), to = min(end, horizon);
       const days = from <= to ? diffDays(from, to) + 1 : 0;
-      return { from, to, end, days, months: run };
+      return { start, from, to, end, days, months: run };
     });
-    return options.reduce((best, o) => (o.days > best.days ? o : best));
-  }).filter((p) => p.days > 0);
+    const best = options.reduce((b, o) => (o.days > b.days ? o : b));
+    return best.days < SEASON_TAIL ? options.find((o) => o.start > today) ?? best : best;
+  });
   if (picks.length === 0) return undefined;
 
   picks.sort((a, b) => (a.from < b.from ? -1 : 1));
@@ -173,6 +178,12 @@ function peopleHint(people: Person[], span: Span, min: number, max: number): str
 /** A place with only the cities picked. */
 const pickedOf = (place: Place, picked: string[]): Place => ({ ...place, cities: place.cities.filter((c) => picked.includes(c.label)) });
 
+/** "Dec 2027 isn't on sale yet. Prices start around 5 Jan.", when none of what's searched is. */
+function notOnSale(span: Span): string | undefined {
+  if (span.lastDepart >= span.earliest) return undefined;
+  return `${monthShort(toDate(span.earliest).getUTCMonth())} ${toDate(span.earliest).getUTCFullYear()} isn't on sale yet. Prices start around ${shortDate(addDays(span.earliest, -SALE_HORIZON_DAYS))}.`;
+}
+
 const shortDate = (d: ISODate) => `${toDate(d).getUTCDate()} ${monthShort(toDate(d).getUTCMonth())}`;
 
 /**
@@ -188,13 +199,13 @@ export function seasonHint(dest: string | Place, goals: Activity | Activity[], m
   const dates = span.lastDepart === addDays(today, SALE_HORIZON_DAYS)
     ? `Flights are on sale up to ${shortDate(span.lastDepart)} so far.`
     : [goals].flat().join() === "foliage" && `Searches departures in ${monthsLabel(span.months)} ${toDate(span.lastDepart).getUTCFullYear()}.`;
-  return [seasonWords(goals, place), peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
+  return [seasonWords(goals, place), notOnSale(span) ?? peopleHint(people, span, minLength, maxLength) ?? dates].filter(Boolean).join(" ");
 }
 
-/** The same for months the person picked: only worth saying when someone going changes what's searched or how it ranks. */
+/** The same for months the person picked: only worth saying when they aren't on sale yet, or someone going changes what's searched or how it ranks. */
 export function monthsHint(months: number[], maxLength: number, today: ISODate, people: Person[], minLength = maxLength): string | undefined {
   const span = months.length ? searchSpan(months, maxLength, today) : undefined;
-  return span && peopleHint(people, span, minLength, maxLength);
+  return span && (notOnSale(span) ?? peopleHint(people, span, minLength, maxLength));
 }
 
 /** Checks the form and turns it into a trip to save, or says what's missing. */

@@ -5,6 +5,8 @@ import { plannedTrips } from "@/lib/data/bookings";
 import { useOnline } from "@/lib/use-now";
 import { useTripStore } from "@/lib/trips-store";
 import { useTrips } from "@/lib/use-trips";
+import { cheaperNow } from "@/lib/updates";
+import { useUpdates } from "@/lib/updates-store";
 import { Banner, Doodle, Icon, LinkButton } from "@/components/ui";
 import { HomeHeader, HomeTop, Nothing, TripsLoaded } from "@/components/leave/home-top";
 import { TripCardCompact, TripCardExpanded } from "@/components/leave/trips";
@@ -14,6 +16,7 @@ import { MobileDock } from "@/components/shell/AppShell";
 export function HomeScreen({ empty }: { empty?: boolean }) {
   const { trips } = useTrips();
   const { status } = useTripStore();
+  const { updates } = useUpdates();
   const online = useOnline();
   const watching = empty ? [] : plannedTrips(trips);
   const none = empty || (status === "ready" && trips.length === 0);
@@ -41,7 +44,7 @@ export function HomeScreen({ empty }: { empty?: boolean }) {
             {hero ? (
               <>
                 <h1 className="sdw-sr">Your trips</h1>
-                <TripCardExpanded trip={hero.trip} best={hero.best} stale={hero.stale} change={hero.change} />
+                <TripCardExpanded trip={hero.trip} best={hero.best} stale={hero.stale} cheaper={cheaperNow(hero.trip, updates)} />
               </>
             ) : (
               <Nothing doodle="traveller" title="Where to next?" action={<LinkButton href="/trips/new" variant="accent" icon="plus">Add a trip</LinkButton>}>
@@ -69,7 +72,7 @@ function EmptyHome({ online }: { online: boolean }) {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "24px 0 8px" }}>
         <Doodle name="traveller" width={150} height={160} />
         <h1 className="display-l" style={{ margin: "8px 0 0" }}>Where to next?</h1>
-        <p className="sdw-muted" style={{ margin: 0 }}>Add a trip to see its three best windows.</p>
+        <p className="sdw-muted" style={{ margin: 0 }}>Add a trip to see its three best dates.</p>
       </div>
       {online ? (
         <LinkButton href="/trips/new" variant="accent" size="lg" block icon="plus">Add a trip</LinkButton>

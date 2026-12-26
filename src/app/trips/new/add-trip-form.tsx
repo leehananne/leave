@@ -19,7 +19,7 @@ import { useTripStore } from "@/lib/trips-store";
 import { headLabel, WhoPicker } from "@/components/leave/people";
 import { PlaceResultList } from "@/components/leave/place-results";
 import { TripGate } from "@/components/leave/trip-gate";
-import { Banner, Doodle, Icon, Segmented, Stepper, TopBar } from "@/components/ui";
+import { Banner, Doodle, Icon, Segmented, IconButton, TopBar } from "@/components/ui";
 
 const GOALS: { id: Activity; label: string; doodle: string }[] = [
   { id: "foliage", label: "Foliage", doodle: "leaf" },
@@ -257,8 +257,7 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
           <Segmented label="When" value={mode} onChange={onWhen}
             options={[{ value: "best", label: "Best season" }, { value: "months", label: "Pick months" }]} />
         </div>
-        {/* Both fill the same space, so nothing below moves. */}
-        <div className="lv-whenbox">
+        <div className="lv-whenbox" data-mode={mode}>
           {mode === "best" ? (
             <Banner kind="info" icon={goals.length ? ACTIVITY_ICON[goals[0]] : "calendar"}>
               {hint ?? (!goals.length ? `Pick ${dest ? "" : "a place and "}what it's for to see the best months.` : "Pick a place to see its best months.")}
@@ -279,17 +278,16 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         </div>
       </section>
 
-      <section style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <div>
+      <section className="lv-add__sec">
+        <div className="lv-add__row">
           <h2 className="title" style={{ margin: 0 }}>How long?</h2>
-          <p className="caption sdw-muted" style={{ margin: "2px 0 0" }}>Includes both travel days</p>
+          <span className="caption sdw-muted">Includes both travel days</span>
         </div>
-        <Stepper
-          label="Trip length" less="Shorter" more="Longer"
-          value={len.min === len.max ? `${len.min} d` : `${len.min}–${len.max} d`}
-          onLess={() => setLen({ min: Math.max(MIN_LENGTH, len.min - 1), max: Math.max(MIN_LENGTH + 1, len.max - 1) })}
-          onMore={() => setLen({ min: Math.min(MAX_LENGTH - 1, len.min + 1), max: Math.min(MAX_LENGTH, len.max + 1) })}
-        />
+        <div style={{ display: "flex", gap: 8 }}>
+          {/* Each end moves on its own; past the other, it takes it along. */}
+          <LengthStep label="Shortest" days={len.min} onChange={(min) => setLen({ min, max: Math.max(min, len.max) })} />
+          <LengthStep label="Longest" days={len.max} onChange={(max) => setLen({ min: Math.min(len.min, max), max })} />
+        </div>
       </section>
       </>}
       </div>
@@ -299,13 +297,23 @@ function AddTripForm({ initial, editId }: { initial: Initial; editId?: string })
         {searching ? (
           <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={stopSearching}>{dest ? "Done" : "Pick a place"}</button>
         ) : <button type="button" className="sdw-btn sdw-btn--primary sdw-btn--lg sdw-btn--block" onClick={submit} disabled={saving} aria-busy={saving}>
-          {saving ? "Saving…" : editId ? "Save and re-rank" : "Find my best windows"}
+          {saving ? "Saving…" : editId ? "Save and re-rank" : "Find my best dates"}
         </button>}
         {!editId && !dest && !searching && <Link className="sdw-composer sdw-glass lv-add__chat" href="/trips/new/chat" style={{ height: 44, color: "var(--ink-muted)", font: "400 14px/20px var(--font-sans)" }}>
           <Icon name="message-circle" />
           <span style={{ flex: 1 }}>Or just tell me, e.g. &ldquo;a week of skiing in Feb&rdquo;</span>
         </Link>}
       </div>
+    </div>
+  );
+}
+
+function LengthStep({ label, days, onChange }: { label: string; days: number; onChange: (days: number) => void }) {
+  return (
+    <div className="lv-length" role="group" aria-label={`${label} trip`}>
+      <IconButton icon="minus" label={`${label}: a day less`} small disabled={days <= MIN_LENGTH} onClick={() => onChange(days - 1)} />
+      <output aria-live="polite"><small>{label}</small>{days} days</output>
+      <IconButton icon="plus" label={`${label}: a day more`} small disabled={days >= MAX_LENGTH} onClick={() => onChange(days + 1)} />
     </div>
   );
 }

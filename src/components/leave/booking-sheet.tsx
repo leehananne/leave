@@ -52,13 +52,13 @@ export function BookingSheet({ trip, windows, focus, closeHref, onError }: {
     <Sheet title={trip.booking ? "Edit booking" : "What did you book?"} closeHref={closeHref} labelId="booking-title" footer={
       <>
         <p className="caption sdw-muted" role="status" style={{ margin: 0, textAlign: "center" }}>
-          {leave ? `${leave.daysOff} ${dayWord(leave.daysOff)} off, using ${num(leave.leaveDays)} leave ${dayWord(leave.leaveDays)}` : problem}
+          {leave ? `${leave.daysOff} ${dayWord(leave.daysOff)} away, using ${num(leave.leaveDays)} leave ${dayWord(leave.leaveDays)}` : problem}
         </p>
         <Button variant="primary" block onClick={save} disabled={!!problem || saving}>{saving ? "Saving…" : "Save booking"}</Button>
       </>
     }>
       {!trip.booking && windows.length > 0 && (
-        <div className="lv-pickrow" role="group" aria-label="Which window">
+        <div className="lv-pickrow" role="group" aria-label="Which dates">
           {windows.map((w) => (
             <button key={w.key} type="button" className="lv-option" aria-pressed={b.depart === w.depart && b.ret === w.ret} onClick={() => setB(bookingFrom(trip, w))}>
               No.{w.rank}<small>{fmtDate(w.depart).slice(4)}</small>

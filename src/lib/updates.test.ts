@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "@/lib/domain";
 import { buildTrips } from "@/lib/data/fixtures";
-import { isUnread, updatesFor, type FareCheck, type HistoryRow } from "./updates";
+import { isUnread, cheaperNow, updatesFor, type FareCheck, type HistoryRow } from "./updates";
 
 const NOW = new Date("2026-12-20T04:00:00Z");
 const trip = { ...buildTrips(NOW).find((t) => t.id === "japan")!, fetchedAt: "2026-12-17T01:00:00Z", people: [], seats: undefined };
@@ -23,6 +23,9 @@ describe("updates from fare checks", () => {
     const [u, ...rest] = updates([check(15), check(16)], [fare(15, A, 1000), fare(16, A, 950)]);
     expect(rest).toEqual([]);
     expect(u).toMatchObject({ id: "c16", kind: "price-drop", title: "Japan is S$50 cheaper", tripId: "japan" });
+    expect(cheaperNow({ id: "japan", fetchedAt: u.at }, [u])).toBe(50);
+    expect(cheaperNow({ id: "japan", fetchedAt: "2026-12-23T01:00:00Z" }, [u])).toBeUndefined(); // a later check found no drop
+    expect(u.body).toContain("Compared with the last check.");
     expect(u.body).toContain("No.1, Fri 5 – Thu 11 Nov: S$950");
     expect(updates([check(15), check(16)], [fare(15, A, 1000), fare(16, A, 951)])).toEqual([]);
     expect(updates([check(15), check(16)], [fare(15, A, 1000), fare(16, A, 1200)])).toEqual([]);
