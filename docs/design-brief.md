@@ -56,7 +56,7 @@ For a group the tiles read **All 3 of you** (the group's total), **Away** and **
 Header: rank seal, dates (+ weekday), departure time.
 1. Price (SGD), large · confidence · booking signal
 2. Away, large
-3. Leave, large · special leave used, days free ("3 days free"), or "None needed"
+3. Leave, large · special leave used, days free ("3 days free"), or "None needed". Under it, the day strip: a mark per day, with its key
 4. Best for (archetypes). "Best overall" only shows when it's the only one
 5. Airline(s) and route (stops, flight time)
 6. Season fit

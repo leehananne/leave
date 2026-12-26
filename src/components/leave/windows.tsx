@@ -184,6 +184,15 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
             ))}
           </tr>
           <tr>
+            <th scope="row">Leave days</th>
+            {windows.map((w) => (
+              <td key={w.key} className={lead(w)}>
+                <div className="lv-daystrip"><LeavePips days={w.leave.days} /><PipLegend days={w.leave.days} w={w} /></div>
+                {w.leave.holidaysPending && <div style={{ marginTop: 8 }}><Chip kind="stale" icon="clock">Holidays not out yet</Chip></div>}
+              </td>
+            ))}
+          </tr>
+          <tr>
             <th scope="row">Best for</th>
             {windows.map((w) => <td key={w.key} className={lead(w)}><div className="sdw-row"><ArchetypeBadges w={w} /></div></td>)}
           </tr>

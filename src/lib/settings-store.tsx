@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { cleanAllowlist, DEFAULT_SETTINGS, type Settings } from "@/lib/domain";
 import { SAMPLE_AIRLINES } from "@/lib/data/fixtures";
 import { useAuth } from "@/lib/auth";
+import { statusFor, type SettingsStatus } from "@/lib/settings-status";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fetchSettings, toPayload } from "@/lib/supabase/settings-db";
 
@@ -14,8 +15,6 @@ import { fetchSettings, toPayload } from "@/lib/supabase/settings-db";
  */
 const KEY = "leave.settings.v1";
 const SAVE_DELAY_MS = 500;
-
-export type SettingsStatus = "loading" | "ready" | "error";
 
 interface Ctx {
   settings: Settings;
@@ -85,12 +84,14 @@ const loadFromDb = () => fetchSettings(supabaseBrowser());
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { auth } = useAuth();
   const [settings, setSettings] = useState<Settings>(auth.status === "off" ? SAMPLE_SETTINGS : DEFAULT_SETTINGS);
-  const [status, setStatus] = useState<SettingsStatus>(auth.status === "off" ? "ready" : "loading");
+  const [loaded, setStatus] = useState<SettingsStatus>(auth.status === "off" ? "ready" : "loading");
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [onboardedAt, setOnboardedAt] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const userId = auth.status === "in" ? auth.userId : null;
+  const status = statusFor(loaded, userId, loadedFor);
   // What the next save sends, and whether saving is allowed (only once this person's settings have loaded).
   const latest = useRef({ settings, onboardedAt, canSave: false });
   const saver = useRef<{ timer?: ReturnType<typeof setTimeout>; running?: Promise<boolean>; next?: Promise<boolean> }>({});
@@ -145,6 +146,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       writeLocal(null);
       setSettings(DEFAULT_SETTINGS);
       setOnboardedAt(null);
+      setLoadedFor(null);
       setStatus("ready");
       return;
     }
@@ -157,6 +159,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         latest.current = { settings: next, onboardedAt: saved?.onboardedAt ?? null, canSave: true };
         setSettings(next);
         setOnboardedAt(saved?.onboardedAt ?? null);
+        setLoadedFor(userId);
         writeLocal(next);
         setStatus("ready");
       },
