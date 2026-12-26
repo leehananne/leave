@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/settings-store";
 import { Banner, Button, Doodle, Icon, Switch } from "@/components/ui";
@@ -20,16 +20,18 @@ export function Onboarding({ initialStep, linkProblem }: { initialStep: number; 
   const [step, setStep] = useState(initialStep);
   const signedIn = auth.status === "in" && status === "ready";
 
-  // Signed out: only the welcome step (with sign-in). Just signed in: on to setup, or home if it's done.
+  const finishing = useRef(false);
+
+  // Signed out: only the welcome step (with sign-in). Signed in: home if setup is done, whichever step the address says; else on to setup.
   useEffect(() => {
     if (auth.status === "out" && step > 0) setStep(0);
-    if (signedIn && step === 0) {
-      if (onboarded) router.replace("/");
-      else setStep(1);
-    }
+    if (!signedIn || finishing.current) return;
+    if (onboarded) router.replace("/");
+    else if (step === 0) setStep(1);
   }, [auth.status, signedIn, onboarded, step, router]);
 
   const finish = () => {
+    finishing.current = true; // on to the first trip, not home
     finishOnboarding();
     router.push("/trips/new");
   };
