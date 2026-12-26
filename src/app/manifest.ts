@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Leave",
     short_name: "Leave",
-    description: "The three best date windows per trip, by fare, leave and season.",
+    description: "The three best sets of dates per trip, by fare, leave and season.",
     start_url: "/",
     display: "standalone",
     background_color: "#f2f1ec",

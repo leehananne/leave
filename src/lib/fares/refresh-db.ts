@@ -5,7 +5,7 @@ import type { Trip } from "@/lib/data/types";
 import { fromRow, searchKey, TRIP_COLUMNS, type TripRow } from "@/lib/supabase/trips-db";
 
 export { searchKey };
-import { planRefresh, runRefresh, type RefreshOutcome } from "./refresh";
+import { planRefresh, priceOne, runRefresh, type PricedDetail, type RefreshOutcome } from "./refresh";
 import { searchesLeft } from "./serpapi";
 import type { FareSource } from "./source";
 
@@ -39,6 +39,12 @@ export const accountAllowance = (lookup = () => searchesLeft()) => async (needed
     console.warn("SerpApi account check failed; running anyway:", e);
     return null;
   }
+};
+
+/** One search the person asked for (D-035). It leaves the same reserve as the cron, so new trips can still be priced. */
+export const oneCheckAllowed = async (lookup = () => searchesLeft()): Promise<string | null> => {
+  const left = await lookup().catch(() => Infinity);
+  return left > RESERVED_FOR_SAVES ? null : "This month's searches are nearly used up, so the rest are kept for new trips.";
 };
 
 /** One allowance shared by the cron's parallel runs, so together they can't overspend. */
@@ -130,14 +136,40 @@ export async function executeRefresh(sb: SupabaseClient, refreshId: string, trip
   }
 }
 
-/** Windows, then snapshots tied to this run, then the top 3. */
-async function save(sb: SupabaseClient, refreshId: string, trip: Trip, settings: Settings, out: RefreshOutcome) {
-  const wanted = new Map<string, { depart: ISODate; ret: ISODate; departTime?: string }>();
-  for (const s of out.screened) wanted.set(`${s.depart}_${s.ret}`, { depart: s.depart, ret: s.ret });
-  for (const p of out.priced) wanted.set(`${p.window.depart}_${p.window.ret}`, p.window);
-  if (!wanted.size) return;
+/**
+ * Prices one set of dates and adds it to the trip's latest finished run, so it's ranked with the rest until the next run
+ * replaces them all (D-035). False when none of the person's airlines fly it. Throws when it can't be checked.
+ */
+export async function checkDates(sb: SupabaseClient, trip: Trip, w: { depart: ISODate; ret: ISODate }, settings: Settings, people: Person[], source: Pick<FareSource, "price">): Promise<boolean> {
+  const found = await priceOne(trip, w, settings, source, partyOf(trip, people));
+  if (!found) return false;
+  // Read again: a run may have finished, or the trip been edited, while the search was out.
+  const { data: now, error } = await sb.from("trips").select(`${TRIP_COLUMNS}, last_refresh_id`).eq("id", trip.id).maybeSingle<TripRow & { last_refresh_id: string | null }>();
+  if (error) throw error;
+  if (!now?.last_refresh_id || searchKey(fromRow(now)) !== searchKey(trip)) throw new Error("The trip changed while its price was being checked. Try again.");
+  const windowId = await saveWindows(sb, trip, settings, [found.window]);
+  const id = windowId(w.depart, w.ret);
+  // Replaces an earlier check of the same dates, so a second tap can't list them twice.
+  await sb.from("fare_snapshots").delete().eq("refresh_id", now.last_refresh_id).eq("window_id", id).eq("stage", "detail").then(check);
+  await sb.from("fare_snapshots").insert([{ ...snapshotBase(now.last_refresh_id), window_id: id, ...detailRow(found) }], { defaultToNull: false }).then(check);
+  await sb.from("trips").update({ no_fares_reason: null, airline_ideas: null }).eq("id", trip.id).then(check);
+  return true;
+}
 
-  const rows = [...wanted.values()].map((w) => {
+const snapshotBase = (refreshId: string) => ({ refresh_id: refreshId, source: "serpapi", currency: "SGD", fx_rate: 1 });
+
+const detailRow = ({ window: w, itinerary: it }: PricedDetail) => ({
+  stage: "detail", price_native: w.price, price_sgd: w.price,
+  marketing_carriers: [...new Set(it.segments.map((s) => s.marketing))],
+  operating_carriers: [...new Set(it.segments.map((s) => s.operating))],
+  stops: it.stops, via: it.segments.slice(0, -1).map((s) => s.to), duration_min: it.durationMin,
+  price_level: it.priceLevel ?? null, depart_time: it.departTime || null, price_history: it.history ?? null,
+  raw: { segments: it.segments, departureToken: it.departureToken, bookingToken: it.bookingToken },
+});
+
+/** Saves the windows with their leave, and gives back each one's id. */
+async function saveWindows(sb: SupabaseClient, trip: Trip, settings: Settings, wanted: { depart: ISODate; ret: ISODate; departTime?: string }[]) {
+  const rows = wanted.map((w) => {
     const leave = leaveFor(w, settings);
     return { trip_id: trip.id, depart: w.depart, return: w.ret, days_off: leave.daysOff, leave_days: leave.leaveDays, holidays_covered: leave.holidaysCovered };
   });
@@ -145,26 +177,29 @@ async function save(sb: SupabaseClient, refreshId: string, trip: Trip, settings:
     .select("id, depart, return").returns<{ id: string; depart: string; return: string }[]>();
   if (error) throw error;
   const idOf = new Map(windows.map((w) => [`${w.depart}_${w.return}`, w.id]));
-  const windowId = (depart: ISODate, ret: ISODate) => {
+  return (depart: ISODate, ret: ISODate) => {
     const id = idOf.get(`${depart}_${ret}`);
     if (!id) throw new Error(`window ${depart}–${ret} wasn't saved`);
     return id;
   };
+}
 
-  const base = { refresh_id: refreshId, source: "serpapi", currency: "SGD", fx_rate: 1 };
+/** Windows, then snapshots tied to this run, then the top 3. */
+async function save(sb: SupabaseClient, refreshId: string, trip: Trip, settings: Settings, out: RefreshOutcome) {
+  const wanted = new Map<string, { depart: ISODate; ret: ISODate; departTime?: string }>();
+  for (const s of out.screened) wanted.set(`${s.depart}_${s.ret}`, { depart: s.depart, ret: s.ret });
+  for (const p of out.priced) wanted.set(`${p.window.depart}_${p.window.ret}`, p.window);
+  if (!wanted.size) return;
+
+  const windowId = await saveWindows(sb, trip, settings, [...wanted.values()]);
+
+  const base = snapshotBase(refreshId);
   const snapshots = [
     ...out.screened.map((s) => ({
       ...base, window_id: windowId(s.depart, s.ret), stage: "screen", price_native: s.price, price_sgd: s.price, raw: { airport: s.airport },
       marketing_carriers: [], operating_carriers: [], via: [],
     })),
-    ...out.priced.map(({ window: w, itinerary: it }) => ({
-      ...base, window_id: windowId(w.depart, w.ret), stage: "detail", price_native: w.price, price_sgd: w.price,
-      marketing_carriers: [...new Set(it.segments.map((s) => s.marketing))],
-      operating_carriers: [...new Set(it.segments.map((s) => s.operating))],
-      stops: it.stops, via: it.segments.slice(0, -1).map((s) => s.to), duration_min: it.durationMin,
-      price_level: it.priceLevel ?? null, depart_time: it.departTime || null, price_history: it.history ?? null,
-      raw: { segments: it.segments, departureToken: it.departureToken, bookingToken: it.bookingToken },
-    })),
+    ...out.priced.map((p) => ({ ...base, window_id: windowId(p.window.depart, p.window.ret), ...detailRow(p) })),
   ];
   // defaultToNull: false, so a column one row leaves out gets its default rather than null (PostgREST bulk insert).
   await sb.from("fare_snapshots").insert(snapshots, { defaultToNull: false }).then(check);

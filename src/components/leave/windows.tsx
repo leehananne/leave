@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { dowShort, fmtRange, num, sgd, SOLO_PARTY, type Party, type RankedWindow } from "@/lib/domain";
+import { amount, dowShort, fmtRange, num, sgd, SOLO_PARTY, type Party, type RankedWindow } from "@/lib/domain";
 import { Icon } from "@/components/ui/Icon";
 import { Chip } from "@/components/ui";
 import { RankSeal } from "./identity";
 import { Journey, allianceNote, hours, legsOf } from "./journey";
-import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonLine, Sparkline, StaleChip, WeatherLine, allOfYou, ESTIMATE_LABEL, eachLabel, perLeaveDay, specialNote } from "./data";
+import { AirlineChip, ArchetypeBadges, BookingSignal, KeyStats, LeavePips, PipLegend, SeasonLine, Sparkline, StaleChip, WeatherLine, allOfYou, ESTIMATE_LABEL, eachLabel, leaveNote } from "./data";
 
 export function timesLine(w: RankedWindow): string {
   const out = w.departTime ? `Departs ${dowShort(w.depart)} ${w.departTime}` : `Departs ${dowShort(w.depart)}`;
@@ -22,18 +22,18 @@ function specialSaves(w: RankedWindow): string {
   return `${name} saves ${days === 1 ? "a day" : days === 0.5 ? "half a day" : `${num(days)} days`}`;
 }
 
-/** "S$123 ahead of No.2", or how far behind No.1. The gap is what ranks them, so it's the number worth showing. */
-function rankGap(w: RankedWindow, windows: RankedWindow[]): string | undefined {
-  const [first, second] = windows;
-  if (w.rank === 1) return second && `${sgd(second.cost - w.cost)} ahead of No.2`;
-  return `${sgd(w.cost - first.cost)} behind No.1`;
+/** "S$123 ahead of No.2" (for a group, a person), or how far behind No.1. The gap is what ranks them, so it's the number worth showing. */
+function rankGap(w: RankedWindow, windows: RankedWindow[], party: Party): string | undefined {
+  const [first, second] = windows, each = party.size > 1 ? " a person" : "";
+  if (w.rank === 1) return second && `${sgd(second.cost - w.cost)}${each} ahead of No.2`;
+  return `${sgd(w.cost - first.cost)}${each} behind No.1`;
 }
 
 /** One ranked window as a card — the mobile form of a comparison column (WindowCard README). */
 export function WindowCard({ w, windows, whyHref, stale, party = SOLO_PARTY }: { w: RankedWindow; windows: RankedWindow[]; whyHref: string; stale?: string; party?: Party }) {
   const legs = legsOf(w);
   const alliance = legs && allianceNote(legs);
-  const gap = rankGap(w, windows);
+  const gap = rankGap(w, windows, party);
   const signal = party.size > 1 && !stale && w.signal; // alone, it's under the price
   return (
     <article className="sdw-window" role="tabpanel" id={`window-${w.rank}`} aria-label={fmtRange(w.depart, w.ret)} style={{ padding: 18 }}>
@@ -64,7 +64,7 @@ export function WindowCard({ w, windows, whyHref, stale, party = SOLO_PARTY }: {
         <span className="sdw-window__label">Leave days</span>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
           <LeavePips days={w.leave.days} />
-          <PipLegend days={windows.flatMap((x) => x.leave.days)} />
+          <PipLegend days={windows.flatMap((x) => x.leave.days)} w={w} />
           {w.leave.holidaysPending && <Chip kind="stale" icon="clock">Holidays not out yet</Chip>}
         </span>
       </div>
@@ -94,7 +94,7 @@ export function WindowCard({ w, windows, whyHref, stale, party = SOLO_PARTY }: {
 /** No.1 / No.2 / No.3 selector above the mobile window card. */
 export function RankTabs({ windows, selected, hrefFor }: { windows: RankedWindow[]; selected: number; hrefFor: (rank: number) => string }) {
   return (
-    <div className="lv-ranktabs" role="tablist" aria-label="Top 3 windows">
+    <div className="lv-ranktabs" role="tablist" aria-label="Top 3 dates">
       {windows.map((w) => {
         const sel = w.rank === selected;
         const lead = w.rank === 1;
@@ -128,7 +128,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
   return (
     <div className="sdw-compare">
       <table>
-        <caption className="sdw-sr">Top {windows.length} windows for {trip}</caption>
+        <caption className="sdw-sr">Top {windows.length} dates for {trip}</caption>
         <thead>
           <tr>
             <th scope="col"><span className="overline sdw-muted">Top 3</span></th>
@@ -143,7 +143,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
                 </div>
               </th>
             ))}
-            {windows.length < 3 && <th scope="col"><span className="caption sdw-muted">No other window fits</span></th>}
+            {windows.length < 3 && <th scope="col"><span className="caption sdw-muted">No other dates fit</span></th>}
           </tr>
         </thead>
         <tbody>
@@ -167,11 +167,10 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
             })}
           </tr>
           <tr>
-            <th scope="row">Days off</th>
+            <th scope="row">Away</th>
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
                 {big(String(w.leave.daysOff), "days")}
-                <div className="caption sdw-muted">{perLeaveDay(w.leave)}</div>
               </td>
             ))}
           </tr>
@@ -180,7 +179,7 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
                 {big(num(w.leave.leaveDays), w.leave.leaveDays === 1 ? "day" : "days")}
-                <div className="caption sdw-muted">{specialNote(w.leave) ?? (w.leave.leaveDays === 0 ? "None needed" : undefined)}</div>
+                <div className="caption sdw-muted">{leaveNote(w.leave)}</div>
               </td>
             ))}
           </tr>
@@ -216,16 +215,16 @@ export function ComparisonTable({ trip, windows, whyHref, stale, party = SOLO_PA
             </tr>
           )}
           <tr>
-            <th scope="row">Trend</th>
+            <th scope="row">Last 30 days</th>
             {windows.map((w) => <td key={w.key} className={lead(w)}><Sparkline points={w.history} width={120} /></td>)}
           </tr>
           <tr>
-            <th scope="row">Overall{group && ", each"}</th>
+            <th scope="row">Score{group && ", each"}<div className="caption sdw-muted">Lower wins</div></th>
             {windows.map((w) => (
               <td key={w.key} className={lead(w)}>
-                <div style={{ font: "600 15px/20px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{sgd(w.cost)}</div>
+                <div style={{ font: "600 15px/20px var(--font-sans)", fontVariantNumeric: "tabular-nums" }}>{amount(w.cost)}</div>
                 {windows.length > 1 && (
-                  <Link href={whyHref} scroll={false} className="caption sdw-muted" style={{ textDecoration: "underline" }}>{rankGap(w, windows)}</Link>
+                  <Link href={whyHref} scroll={false} className="caption sdw-muted" style={{ textDecoration: "underline" }}>{rankGap(w, windows, party)}</Link>
                 )}
               </td>
             ))}

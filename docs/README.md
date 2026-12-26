@@ -34,9 +34,9 @@ The design system itself (tokens, brand book, component previews, doodles) lives
 This is the only active product in the "see da werld" project; the earlier Flyt idea has been scrapped and nothing here depends on it.
 
 ## Glossary
-- **Window** — a concrete (depart date, return date) pair for a trip.
+- **Window** — a concrete (depart date, return date) pair for a trip. "Dates" on screen (D-035).
 - **Leave days (L)** — weekdays inside a window that are not public holidays (rules in `domain-rules.md`).
-- **Days off** — total calendar days of the window (the trip's duration).
+- **Days off** — total calendar days of the window (the trip's duration). "Away" on screen.
 - **Leave efficiency** — days off ÷ leave days.
 - **Season fit (S)** — 0–1 suitability of the destination for the chosen activity during the window.
 - **λ (lambda)** — what one leave day is worth to me in SGD; converts leave into money for ranking.

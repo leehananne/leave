@@ -20,9 +20,9 @@
   - **People and goals are the exception (D-020):** a person's picture is a letter or a doodle face they build (hair, extras, one of the six hues), so those doodles are coloured and sit inside buttons, as do the goal tiles.
 
 ## Key stats (decided 25 Nov 2026)
-For the user, the three numbers that matter are **Price**, **Days off** (the trip's duration: days away) and **Leave** (annual leave used). Wherever a window appears they are shown together as big KeyStats tiles (or large aligned rows in the table) — never run together in one line. Efficiency (days off per leave day) is supporting text. Flight time is always labelled "flight", never "duration".
+For the user, the three numbers that matter are **Price**, **Away** (the trip's duration) and **Leave** (annual leave used). Wherever a window appears they are shown together as big KeyStats tiles (or large aligned rows in the table) — never run together in one line. Under Leave: how many days away cost none ("3 days free"). Flight time is always labelled "flight", never "duration".
 
-For a group the tiles read **All 3 of you** (the group's total), **Days off** and **Your leave** (D-020). Costs in "why this ranking" are per person, and say so.
+For a group the tiles read **All 3 of you** (the group's total), **Away** and **Your leave** (D-020). Costs in "why this ranking" are per person, and say so.
 
 ## Screens
 1. **Home / trips list** — a card per active trip: destination, best window, key stats (price, days off, leave), booking signal, last updated.
@@ -35,14 +35,14 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 ## Core components
 | Component | Notes |
 |---|---|
-| Key stats | Price · Days off · Leave as three tiles; used in window card, comparison table, trip card, leave meter |
+| Key stats | Price · Away · Leave as three tiles; used in window card, comparison table, trip card, leave meter |
 | Trip card | Compact and expanded states, both with key stats |
 | Comparison table | Desktop: 3 columns × attribute rows. Mobile: 3 stacked or swipeable window cards with the same order |
 | Window column/card | Dates, rank seal, key stats, signal, archetype badges (Cheapest, Least leave, Best season, Best value) |
 | Price cell | Price, confidence state (indicative / detailed / confirmed), staleness, trend arrow |
-| Leave meter | Days off and Leave as two tiles, then a pip per day (leave / weekend or free evening / public holiday) with a key under it, and holiday chips |
+| Leave meter | Away and Leave as two tiles, then a pip per day (leave / weekend / evening flight, with a moon / public holiday) with a key under it, and holiday chips |
 | Season indicator | 0–1 as a 5-step scale, the reason under it ("1 week after peak colour") and a note for crowded weeks |
-| Calendar heat-strip | Days coloured by window cost; public holidays and weekends marked; tap a day to see windows starting then |
+| Calendar heat-strip | Days coloured by window cost; public holidays marked with a sticker (D-036), weekends tinted; tap a day to see windows starting then |
 | Sparkline | 30-day price history for a window |
 | Score breakdown | Stacked bar of cost components (price, leave, season, stops, duration penalty) in SGD |
 | Booking signal pill | Good price / Typical / High |
@@ -55,8 +55,8 @@ For a group the tiles read **All 3 of you** (the group's total), **Days off** an
 ## Comparison table — row order
 Header: rank seal, dates (+ weekday), departure time.
 1. Price (SGD), large · confidence · booking signal
-2. Days off, large · days off per leave day ("1.8× leave")
-3. Leave, large · special leave used, or "None needed"
+2. Away, large
+3. Leave, large · special leave used, days free ("3 days free"), or "None needed"
 4. Best for (archetypes). "Best overall" only shows when it's the only one
 5. Airline(s) and route (stops, flight time)
 6. Season fit

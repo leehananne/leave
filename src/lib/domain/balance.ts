@@ -49,13 +49,21 @@ export interface Spend {
  * Days added to a leave year outside the HR balance: floating extra days (a day in lieu) and Saturday holidays
  * whose day off the person picks. They are not part of "days left now".
  */
+/** Credits still to add to a year. One dated before the person typed their HR figure is already in that figure. */
+const creditsToAdd = (credits: Credit[], year: number, asOf?: ISODate) =>
+  credits.filter((c) => c.year === year && !(asOf && c.date && c.date < asOf));
+
 export interface Credit {
+  /** When it was earned, if it's tied to a date (a Saturday holiday). */
+  date?: ISODate;
   year: number;
   days: number;
   label?: string;
 }
 
 export interface YearBalance {
+  /** The day the person typed their HR figure, if they did. */
+  asOf?: ISODate;
   year: number;
   start: ISODate;
   end: ISODate;
@@ -226,7 +234,7 @@ export function yearBalance(
   const watched = watching.filter(inYear);
 
   // `taken` is in the past, so it is drawn first and from the carried pool first.
-  const extra = credits.filter((c) => c.year === year).reduce((n, c) => n + c.days, 0);
+  const extra = creditsToAdd(credits, year, e.asOf).reduce((n, c) => n + c.days, 0);
   const opening: Ledger = { carried: carriedIn, annual: entitlement + e.adjustment + extra, lapsed: 0 };
   const taken = run(opening, [{ date: start, days: e.taken }], undefined, start);
   const withBooked = run(taken, counted, expiry, end);
@@ -238,6 +246,7 @@ export function yearBalance(
     year,
     start,
     end,
+    asOf: e.asOf,
     entitlement,
     carriedIn,
     adjustment: e.adjustment,
@@ -372,7 +381,7 @@ export function balanceLines(
     if (y.adjustment) add("Other changes", y.adjustment);
     if (y.taken) add("Already taken", -y.taken);
   }
-  for (const c of credits) if (c.year === y.year) add(c.label ?? "Extra days off", c.days);
+  for (const c of creditsToAdd(credits, y.year, y.asOf)) add(c.label ?? "Extra days off", c.days);
   if (now) for (const s of booked) { if (s.date >= today && s.date <= y.end) add(`${s.label ?? "Trip"}, booked`, -s.days); }
   else add("Booked trips", -y.booked);
   if (y.lapsing > 0 && y.lapsesOn && (!now || y.lapsesOn >= today)) add(`Not used by ${longDate(y.lapsesOn)}`, -y.lapsing);

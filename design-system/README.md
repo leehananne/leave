@@ -14,7 +14,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 - Voice: plain, calm and specific, as if a friend who reads fare tables did the maths for you. Use "you" in UI copy and no "we". The assistant speaks in the first person in chat only.
 - Casing: sentence case for everything ("Add trip", "Why this ranking"). Uppercase only on stickers (`sticker-l`, `sticker-s`) and in `overline`.
 - Numbers: `S$1,240` (no space, comma thousands, no decimals for fares). Ranges use an en dash: `5–8 days`.
-- The three numbers people decide on are **Price**, **Days off** (days away = the trip's duration) and **Leave** (annual leave used). Wherever a window is shown, they appear together as KeyStats tiles or aligned columns, never as one inline sentence. Efficiency (`1.8 days off per leave day`) is supporting text. Call flight time "flight time", never "duration".
+- The three numbers people decide on are **Price**, **Away** (days away = the trip's duration) and **Leave** (annual leave used). Wherever a window is shown, they appear together as KeyStats tiles or aligned columns, never as one inline sentence. Under Leave, say how many days away cost none (`3 days free`). Say "dates", not "window", in UI copy. Call flight time "flight time", never "duration".
 - Dates: `Fri 12 Dec`. Ranges: `Fri 12 Dec – Sun 21 Dec`. Add the year only when it isn't the current one. Times use 24-hour clock: `19:40`.
 - Time since update: `Updated 2 h ago`, `Updated 3 d ago`. Past the refresh window it switches to `stale-fg` with a clock icon.
 - Prices: indicative prices get a `~` prefix in running text ("~S$1,240") and the word "Indicative" in the price cell meta. Never call an indicative price "the price".
@@ -30,7 +30,7 @@ A calm, bright, airy system for a personal fare dashboard. It ranks the three be
 - Primary actions are `surface-inverse` pills (black in light, off-white in dark) with `on-inverse` text. That's the confident, monochrome CTA from the references.
 - `accent` (terracotta) is the one accent. Use it for the #1 rank seal, the Add trip orb and selected slider fill, and nothing decorative. Put accent-coloured text in `accent-ink`.
 - Semantic pairs always come as fg on bg: `good-fg`/`good-bg` (teal, off the red–green axis), `typical-fg`/`typical-bg`, `high-fg`/`high-bg`, `stale-fg`/`stale-bg`, `error-fg`/`error-bg`, `info-fg`/`info-bg`.
-- Sticker colours (`sticker-*-fill`, `sticker-*-ink`, `sticker-paper`) belong to stamps and activity stickers only. They are physical objects, so they keep the same values in dark mode. Never use them for UI chrome or data.
+- Sticker colours (`sticker-*-fill`, `sticker-*-ink`, `sticker-paper`) belong to stamps and activity stickers only. They are physical objects, so they keep the same values in dark mode. Never use them for UI chrome or data. **Holiday stickers** (D-036) are the exception for drawings in data: coloured, 48-unit grid, one ink outline, readable at 20 px, always with the holiday's name in words. In dark mode they get a pale cut-out edge.
 - Data viz: the heat-strip uses `heat-1`…`heat-5`, a single-hue lightness ramp (cheap → expensive) that survives colour-blindness and greyscale. The score breakdown uses `viz-price`, `viz-leave`, `viz-season`, `viz-stops`, `viz-duration`. Every segment is also labelled with its value.
 - Dark mode: set `data-theme="dark"` on `<html>` from `prefers-color-scheme`, with a manual override in Settings. All pairs above hold 4.5:1 (text) or 3:1 (marks, control borders) in both themes.
 

@@ -36,9 +36,9 @@ export function flightsLabel(t: Pick<Trip, "cabin" | "maxStops" | "maxLeave">): 
 }
 
 function cardLabel(t: Trip, best: RankedWindow | undefined, stale?: string) {
-  if (!best) return `${t.name}, ${goalsLabel(t).toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No windows yet.`;
+  if (!best) return `${t.name}, ${goalsLabel(t).toLowerCase()}. ${t.status === "paused" ? "Paused. " : ""}No dates yet.`;
   const tail = t.status === "paused" ? "Paused." : stale ? `Prices ${stale}.` : best.signal ? `${{ good: "Good", typical: "Typical", high: "High" }[best.signal]} price.` : "";
-  return `${t.name}, ${goalsLabel(t).toLowerCase()}. Best window ${fmtRange(best.depart, best.ret)}, ${sgd(best.price, best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days off, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
+  return `${t.name}, ${goalsLabel(t).toLowerCase()}. Best dates ${fmtRange(best.depart, best.ret)}, ${sgd(best.price, best.confidence === "indicative")}${peopleOn(t) > 1 ? ` for ${peopleOn(t)} people` : ""}, ${best.leave.daysOff} days away, ${num(best.leave.leaveDays)} leave days. ${tail}`.trim();
 }
 
 /** The one chip a card has room for: paused, then old prices, then whether to book. */
@@ -49,7 +49,7 @@ function TripState({ trip, best, stale }: { trip: Trip; best?: RankedWindow; sta
 }
 
 /** Hero trip card on Home: the trip with a good price or the next one up (TripCard README, expanded). */
-export function TripCardExpanded({ trip, best, stale, change }: { trip: Trip; best?: RankedWindow; stale?: string; change?: number }) {
+export function TripCardExpanded({ trip, best, stale, cheaper }: { trip: Trip; best?: RankedWindow; stale?: string; cheaper?: number }) {
   const hue = tripHue(trip);
   return (
     <Link className="sdw-trip" href={`/trips/${trip.id}`} aria-label={cardLabel(trip, best, stale)}>
@@ -64,16 +64,16 @@ export function TripCardExpanded({ trip, best, stale, change }: { trip: Trip; be
           <div className="sdw-row" style={{ marginTop: 10 }}>
             <TripState trip={trip} best={best} stale={stale} />
           </div>
-          {change != null && change !== 0 && (
+          {!!cheaper && (
             <p className="caption sdw-muted" style={{ margin: "8px 0 0" }}>
-              {change < 0 ? "Down" : "Up"} {sgd(Math.abs(change))} this month
+              {sgd(cheaper)} cheaper than the last check
             </p>
           )}
         </div>
       </div>
       {best && (
         <div>
-          <p className="caption sdw-muted" style={{ margin: "0 0 8px" }}>Best window · {fmtRange(best.depart, best.ret)}</p>
+          <p className="caption sdw-muted" style={{ margin: "0 0 8px" }}>Best dates · {fmtRange(best.depart, best.ret)}</p>
           <KeyStats w={best} subs={false} people={peopleOn(trip)} />
         </div>
       )}

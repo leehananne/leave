@@ -60,7 +60,7 @@ export function leaveCredits(s: Settings): Credit[] {
   const floating = s.extraDaysOff.flatMap((e) => (e.kind === "floating" ? [{ year: e.year, days: e.days, label: e.name }] : []));
   const saturdays =
     s.saturdayPolicy === "choose"
-      ? saturdayHolidays(holidaysFor(s.userHolidays)).map((h) => ({ year: leaveYearOf(h.date, s.leave.yearStartMonth), days: 1, label: `${h.name} (Saturday)` }))
+      ? saturdayHolidays(holidaysFor(s.userHolidays)).map((h) => ({ year: leaveYearOf(h.date, s.leave.yearStartMonth), days: 1, label: `${h.name} (Saturday)`, date: h.date }))
       : [];
   return [...floating, ...saturdays];
 }

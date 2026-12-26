@@ -4,7 +4,7 @@ import { addDays, enumerateWindows } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
 import { placeFor } from "./place-search";
 import { airportsFor, findPlace, PLACES } from "./places";
-import { draftTrip, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
+import { draftTrip, monthsHint, monthsLabel, searchSpan, seasonHint, type TripInput } from "./trip-draft";
 import { fromRow, toRow, type TripRow } from "@/lib/supabase/trips-db";
 
 const TODAY = "2026-12-16";
@@ -56,9 +56,17 @@ describe("searchSpan", () => {
     expect(searchSpan([11], 7, TODAY)).toEqual({ earliest: "2027-11-01", lastDepart: horizon, latest: "2027-12-06", months: [11] });
   });
 
-  it("gives up when nothing is on sale yet", () => {
-    expect(searchSpan([11], 7, "2026-11-20")).toMatchObject({ earliest: "2026-11-22" }); // this November still counts
-    expect(searchSpan([12], 5, "2026-12-30")).toBeUndefined(); // 1 Jan is past this December, and Dec 2027 isn't on sale
+  it("means the next one when under a week is left, even before it's on sale", () => {
+    expect(searchSpan([11], 7, "2026-11-20")).toMatchObject({ earliest: "2026-11-22" }); // 9 days left: this November still counts
+    for (const today of ["2026-12-25", "2026-12-30"]) {
+      const span = searchSpan([12], 5, today)!;
+      expect(span).toMatchObject({ earliest: "2027-12-01", latest: "2028-01-04", months: [12] });
+      expect(span.lastDepart < span.earliest).toBe(true); // nothing on sale yet
+    }
+    expect(monthsHint([12], 5, "2026-12-25", [])).toBe("Dec 2027 isn't on sale yet. Prices start around 5 Jan.");
+    expect(monthsHint([12, 1], 5, "2026-12-25", [])).toBeUndefined();
+    expect(searchSpan([12, 6], 5, "2026-12-25")).toMatchObject({ earliest: "2027-06-01", latest: "2028-01-04", months: [6, 12] });
+    expect(searchSpan([12, 1], 5, "2026-12-25")).toMatchObject({ earliest: "2026-12-27", months: [12, 1] }); // January is ahead
   });
 });
 

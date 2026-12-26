@@ -45,7 +45,7 @@ For an employee whose Saturday is a non-working day, the Employment Act gives **
 
 On top of public holidays, per person (`extra_days_off`):
 - **Fixed date**, full or half day (Christmas Eve afternoon, a company holiday). A full day costs no leave and shows as a free pip; a half day costs 0.5. A departure or return day that is a half day never costs more than 0.5 under any policy. On a weekend it changes nothing. It is not a public holiday, so it's not in `holidays_covered`.
-- **Floating**, N days in a given leave year (a day in lieu you pick). Adds to that year's balance as a credit. Credits are outside "days left now", which is the HR system's annual-leave figure.
+- **Floating**, N days in a given leave year (a day in lieu you pick). Adds to that year's balance as a credit. Credits are outside "days left now", which is the HR system's annual-leave figure. A Saturday holiday dated before that figure was typed is taken to be in it already, so it isn't added again (D-035).
 - Settings suggests the common half days ahead (weekday Christmas Eve and Chinese New Year eve).
 
 ### 1.4 Holidays the person adds

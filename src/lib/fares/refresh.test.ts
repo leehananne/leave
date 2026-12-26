@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, DEFAULT_SETTINGS, diffDays, missesNoSchool, partyOf, windowsOverlap, type ISODate } from "@/lib/domain";
 import { SAMPLE_AIRLINES, SAMPLE_PEOPLE } from "@/lib/data/fixtures";
-import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, runRefresh, toPriced } from "./refresh";
+import { bestItinerary, isDue, PRICE_MAX, PRICE_TOP, planRefresh, priceOne, runRefresh, toPriced } from "./refresh";
 import { SALE_HORIZON_DAYS } from "./serpapi";
 import type { Constraints, DatePrice, FareSource, Itinerary, Route } from "./source";
 
@@ -283,5 +283,26 @@ describe("bestItinerary", () => {
     // A big enough fare gap still wins.
     expect(bestItinerary(w, [morning(400), evening(700)], S, "")?.priceSgd).toBe(400);
     expect(bestItinerary(w, [], S, "")).toBeUndefined();
+  });
+});
+
+describe("priceOne", () => {
+  const w = { depart: "2027-10-20", ret: "2027-10-25" };
+
+  it("prices one set of dates with one search, and keeps the best allowed flight", async () => {
+    const { source, prices } = fakeSource();
+    const found = await priceOne(japan, w, S, source);
+    expect(source.searches).toBe(1);
+    expect(prices).toEqual([{ ...w, destinations: ["HND", "NRT", "KIX"], maxStops: 1 }]);
+    expect(found?.window).toMatchObject({ ...w, carrier: "NH", confidence: "detailed", departTime: "20:35" });
+    expect(found!.window.price).toBe(found!.itinerary.priceSgd);
+    expect(found!.window.seasonNote).toBe("Out of season"); // 20 Oct is weeks before Tokyo turns
+  });
+
+  it("allows the stops the trip was widened to, and finds nothing when no airline of theirs flies", async () => {
+    const hard = fakeSource({ minStops: 2 });
+    expect(await priceOne(japan, w, S, hard.source)).toBeUndefined();
+    expect((await priceOne({ ...japan, widenedStops: 2 }, w, S, hard.source))?.window.stops).toBe(2);
+    expect(await priceOne(japan, w, S, fakeSource({ noItinerary: [w.depart] }).source)).toBeUndefined();
   });
 });

@@ -1,6 +1,6 @@
 # Leave
 
-Leave Singapore for a holiday on the fewest leave days. For each trip, Leave ranks the three best date windows by fare, leave spent and season, on the airlines you pick and the Singapore public-holiday calendar.
+Leave Singapore for a holiday on the fewest leave days. For each trip, Leave ranks the three best sets of dates by fare, leave spent and season, on the airlines you pick and the Singapore public-holiday calendar.
 
 `docs/` is the source of truth (vision, requirements, domain rules, ranking, architecture, decisions). `design-system/` is the "Leave" design system v1 (D-010). If the code disagrees with them, the docs win until they are updated.
 
@@ -111,6 +111,7 @@ src/
   proxy.ts                    Refreshes the session; signed out → /welcome (Next 16's middleware)
   app/auth/confirm/route.ts   Where the sign-in email's link lands
   app/api/trips/[id]/refresh  POST: start a fare refresh for one of your trips (returns the run id at once)
+  app/api/trips/[id]/check    POST: price one of the trip's dates now (one search)
   app/api/chat                POST: one turn of the add-trip chat (reply, trip so far, draft); counts the message, never stores it
   app/api/cron/refresh        GET: Vercel Cron, daily 03:17 SGT (vercel.json); refreshes trips that are due
   lib/

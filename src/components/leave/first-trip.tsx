@@ -60,7 +60,7 @@ export function FirstTripGuide({ trip, search, onDone }: {
       <div className="lv-guide__top">
         <span className="lv-guide__search" role="status">
           {search === "running" ? <span className="sdw-btn__spin" style={{ width: 14, height: 14 }} /> : <Icon name={search === "ready" ? "check" : "cloud-off"} size="sm" />}
-          {search === "running" ? "Finding your windows" : search === "ready" ? "Your top 3 are ready" : "The search hit a snag"}
+          {search === "running" ? "Finding your dates" : search === "ready" ? "Your top 3 are ready" : "The search hit a snag"}
         </span>
         <button type="button" className="sdw-topbar__link" onClick={finish}>Skip</button>
       </div>

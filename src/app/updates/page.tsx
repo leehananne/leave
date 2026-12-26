@@ -50,7 +50,7 @@ export default function UpdatesPage() {
         <div className="sdw-empty">
           <Doodle name="plane" size={120} />
           <h2 className="sdw-empty__title">Nothing new</h2>
-          <p className="sdw-empty__body">{trips.length ? "When a price drops or a new window takes No.1, it shows up here." : "Add a trip and its price changes show up here."}</p>
+          <p className="sdw-empty__body">{trips.length ? "When a price drops or new dates take No.1, it shows up here." : "Add a trip and its price changes show up here."}</p>
         </div>
       ) : (
         ["Today", "This week", "Earlier"].map((name) => {
@@ -65,7 +65,7 @@ export default function UpdatesPage() {
           );
         })
       )}
-      <MobileDock current="home" />
+      <MobileDock />
     </div>
   );
 }

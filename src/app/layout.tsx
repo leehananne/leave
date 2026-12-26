@@ -17,7 +17,7 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["nor
 
 export const metadata: Metadata = {
   title: "Leave",
-  description: "Leave Singapore on the fewest leave days: the three best date windows per trip, by fare, leave and season.",
+  description: "Leave Singapore on the fewest leave days: the three best sets of dates per trip, by fare, leave and season.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Leave", statusBarStyle: "default" },
 };
