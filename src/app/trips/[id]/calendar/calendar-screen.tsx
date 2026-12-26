@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  addDays, airlineName, eachDay, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, toISO, totalPrice, weekday, windowKey, windowsFor, type ISODate,
+  addDays, airlineName, eachDay, fmtDate, isWeekend, leaveFor, monthShort, num, sgd, toDate, toISO, weekday, windowKey, windowsFor, type ISODate,
 } from "@/lib/domain";
 import { SALE_HORIZON_DAYS } from "@/lib/fares/serpapi";
 import { useNow } from "@/lib/use-now";
@@ -27,7 +27,7 @@ function Calendar({ trip }: { trip: Trip }) {
   // Cheapest known price per departure day: screened calendar prices, overridden by priced itineraries.
   const cheapest = useMemo(() => {
     const m = new Map<ISODate, number>(Object.entries(trip.screen ?? {}));
-    for (const w of trip.priced) m.set(w.depart, Math.min(m.get(w.depart) ?? Infinity, totalPrice(w)));
+    for (const w of trip.priced) m.set(w.depart, Math.min(m.get(w.depart) ?? Infinity, w.price));
     return m;
   }, [trip]);
   // Quintiles across the whole trip range → heat-1 … heat-5 (single-hue, colour-blind safe).
@@ -68,7 +68,7 @@ function Calendar({ trip }: { trip: Trip }) {
     const screen = trip.screen?.[sel];
     // Screening assumes an evening departure is available (ranking-algorithm.md §2), so leave is optimistic.
     const leave = leaveFor({ depart: sel, ret, departTime: priced?.departTime ?? "19:00" }, settings).leaveDays;
-    const price = priced ? sgd(totalPrice(priced), priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
+    const price = priced ? sgd(priced.price, priced.confidence === "indicative") : screen ? sgd(screen, true) : "—";
     const tag = ranked ? `No.${ranked.rank} · ${airlineName(ranked.carrier)}` : priced ? airlineName(priced.carrier) : "Estimate";
     return { len, ret, leave, price, tag, rank: ranked?.rank };
   }).filter((r) => searched.has(windowKey({ depart: sel, ret: r.ret })));

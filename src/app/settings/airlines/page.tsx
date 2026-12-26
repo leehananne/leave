@@ -10,7 +10,7 @@ import { SubPage } from "@/components/leave/settings";
 /**
  * Settings · the airlines flights are looked up on. Changes save as they're made. Saved trips aren't searched again on
  * their own, because every check spends searches (D-017), so once the list has changed the page offers to check the
- * watched trips with it now instead of at their next weekly check (D-032).
+ * watched trips with it now instead of at their next weekly check (D-033).
  */
 export default function AirlinesPage() {
   const { settings, status } = useSettings();

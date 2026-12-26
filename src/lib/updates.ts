@@ -1,4 +1,4 @@
-import { ago, dayWord, fmtRange, num, partyOf, rank, sgd, totalPrice, type Person, type RankedWindow, type Settings } from "@/lib/domain";
+import { ago, dayWord, fmtRange, num, partyOf, rank, sgd, type Person, type RankedWindow, type Settings } from "@/lib/domain";
 import { isWatched } from "@/lib/data/bookings";
 import type { Trip, Update } from "@/lib/data/types";
 import { withFares, type FareRow } from "@/lib/supabase/trips-db";
@@ -64,7 +64,7 @@ function compareChecks(trip: Trip, prev: Ranked, cur: Ranked, people: number): U
   const base = { id: cur.check.id, tripId: trip.id, at: cur.check.finished_at };
   const [lead] = cur.top;
   const forAll = people > 1 ? ` for ${people}` : "";
-  const says = (w: RankedWindow) => `${fmtRange(w.depart, w.ret)}: ${sgd(totalPrice(w))}${forAll}, ${num(w.leave.leaveDays)} leave ${dayWord(w.leave.leaveDays)}.`;
+  const says = (w: RankedWindow) => `${fmtRange(w.depart, w.ret)}: ${sgd(w.price)}${forAll}, ${num(w.leave.leaveDays)} leave ${dayWord(w.leave.leaveDays)}.`;
 
   if (!prev.top.length) return [{ ...base, kind: "first-prices", title: `Prices are in for ${trip.name}`, body: says(lead), good: lead.signal === "good" }];
   const old = prev.top[0];
@@ -74,8 +74,8 @@ function compareChecks(trip: Trip, prev: Ranked, cur: Ranked, people: number): U
 
   const drops = cur.top.flatMap((w) => {
     const before = prev.all.find((p) => p.key === w.key);
-    const by = before ? totalPrice(before) - totalPrice(w) : 0;
-    return before && by >= totalPrice(before) * DROP_SHARE ? [{ w, by }] : [];
+    const by = before ? before.price - w.price : 0;
+    return before && by >= before.price * DROP_SHARE ? [{ w, by }] : [];
   }).sort((a, b) => b.by - a.by);
   if (!drops.length) return [];
   const { w, by } = drops[0];

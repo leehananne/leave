@@ -24,8 +24,6 @@ export interface PricedWindow {
   ret: ISODate;
   /** Round-trip fare for everyone going. */
   price: number;
-  /** Bag fee added for "bags extra" fares so they compare fairly with full-service fares (D-008). */
-  bagFee?: number;
   confidence: Confidence;
   fetchedAt: string;
   confirmedAt?: string;
@@ -38,6 +36,7 @@ export interface PricedWindow {
   flightMinutes: number;
   /** The flights out, for a journey worth spelling out. Unset on older prices. */
   segments?: Segment[];
+  /** Checked bags usually cost more on top. A label only: the fee is never estimated or ranked on (D-034). */
   bagsExtra?: boolean;
   /** Season fit S ∈ [0,1]: the window's average day (domain-rules.md §7). */
   season: number;
@@ -89,10 +88,6 @@ export interface Ranking {
   survivors: RankedWindow[];
 }
 
-export function totalPrice(w: PricedWindow): number {
-  return w.price + (w.bagFee ?? 0);
-}
-
 export function leaveFor(w: Pick<PricedWindow, "depart" | "ret" | "departTime">, s: Settings): LeaveResult {
   return countLeave(w.depart, w.ret, leaveOptions(s, w.departTime));
 }
@@ -105,7 +100,7 @@ export function leaveFor(w: Pick<PricedWindow, "depart" | "ret" | "departTime">,
 export function costOf(w: PricedWindow, leaveDays: number, bestHours: number, s: Settings, party: Party = SOLO_PARTY): CostComponents {
   const ease = party.easy.length ? EASY_JOURNEY_FACTOR : 1;
   return {
-    price: totalPrice(w) / party.size,
+    price: w.price / party.size,
     leave: s.lambda * leaveDays,
     season: s.mu * (1 - w.season),
     ...(party.mild.length > 0 && { weather: w.weather ? WEATHER_WEIGHT * harshness(w.weather).total : 0 }),
@@ -119,7 +114,7 @@ export const sumCost = (c: CostComponents) => c.price + c.leave + c.season + (c.
 /** Weather and the journey are axes only when someone going asked for them, so a direct flight isn't dropped for a cheaper one with stops. */
 function dominates(a: RankedWindow, b: RankedWindow, party: Party): boolean {
   const axes = ({ components: c, ...w }: RankedWindow) =>
-    [totalPrice(w), w.leave.leaveDays, 1 - w.season, c.weather ?? 0, party.easy.length ? c.stops + c.duration : 0];
+    [w.price, w.leave.leaveDays, 1 - w.season, c.weather ?? 0, party.easy.length ? c.stops + c.duration : 0];
   const av = axes(a), bv = axes(b);
   return av.every((x, i) => x <= bv[i]) && av.some((x, i) => x < bv[i]);
 }
@@ -193,14 +188,14 @@ export function rank(windows: PricedWindow[], s: Settings, party: Party = SOLO_P
 
   const minOf = (f: (w: RankedWindow) => number) => Math.min(...all.map(f));
   const best = {
-    cheapest: minOf(totalPrice),
+    cheapest: minOf((w) => w.price),
     leave: minOf((w) => w.leave.leaveDays),
     season: -minOf((w) => -w.season),
     value: -minOf((w) => -w.leave.efficiency),
   };
   for (const w of top) {
     const tags: Archetype[] = w.rank === 1 ? ["best"] : [];
-    if (totalPrice(w) === best.cheapest) tags.push("cheapest");
+    if (w.price === best.cheapest) tags.push("cheapest");
     if (w.leave.leaveDays === best.leave) tags.push("leave");
     if (w.season === best.season) tags.push("season");
     if (w.leave.efficiency === best.value) tags.push("value");

@@ -20,9 +20,9 @@ Severity: **Bug** (wrong result), **Major**, **Minor**, **Polish**. ✅ means ch
 | # | Bug | Where | Found by | |
 |---|---|---|---|---|
 | B-01 | **Picking "Dec" late in December picks this December.** `searchSpan` keeps whichever year has more days on sale. On 25 Dec, Dec 2026 has 5 (27–31) and Dec 2027 has none: sales run 330 days ahead, to 20 Nov 2027. A family watching next year's school holidays is watching this week, and the label still says "Dec, Jun 2027" | `src/lib/data/trip-draft.ts:104` | Priya | ✅ |
-| B-02 | ✅ **Done (D-032).** **Peach (MM) and ZIPAIR (ZG) aren't in the airline list**, so they can't be turned on. The operating-carrier rule then drops every fare they fly. In the recorded searches, Peach is the cheapest SIN–KIX fare both times (S$495 vs Scoot S$623; S$709 vs S$975 over Chinese New Year), and ZIPAIR is the cheapest direct SIN–NRT over Chinese New Year (S$1,215). Add both as low-cost (bags extra), with logos, and check which other carriers out of SIN are missing | `src/lib/domain/airlines.ts`; fixtures `outbound-osa-*.json`, `outbound-tyo-*.json` | Anne | ✅ |
+| B-02 | ✅ **Done (D-033).** **Peach (MM) and ZIPAIR (ZG) aren't in the airline list**, so they can't be turned on. The operating-carrier rule then drops every fare they fly. In the recorded searches, Peach is the cheapest SIN–KIX fare both times (S$495 vs Scoot S$623; S$709 vs S$975 over Chinese New Year), and ZIPAIR is the cheapest direct SIN–NRT over Chinese New Year (S$1,215). Add both as low-cost (bags extra), with logos, and check which other carriers out of SIN are missing | `src/lib/domain/airlines.ts`; fixtures `outbound-osa-*.json`, `outbound-tyo-*.json` | Anne | ✅ |
 | B-03 | **The Book link always searches the trip's first airport.** A window priced into KIX opens a SIN→HND search on Google Flights, at a different price. The booking sheet already uses the real landing airport | `src/app/trips/[id]/trip-detail.tsx:457` | Mei | ✅ |
-| B-04 | **Live fares never include a bag fee.** The pipeline only sets `bagsExtra`; only the sample data has a `bagFee`. So budget airlines rank on a price nobody pays. Where a fee exists, it's one flat amount added to the group total, then split per person | `src/lib/fares/refresh.ts:288`, `src/lib/domain/ranking.ts:93` | Priya | ✅ |
+| B-04 | ✅ **Done (D-034): labelled, not estimated.** **Live fares never include a bag fee.** The pipeline only sets `bagsExtra`; only the sample data has a `bagFee`. So budget airlines rank on a price nobody pays. Where a fee exists, it's one flat amount added to the group total, then split per person | `src/lib/fares/refresh.ts:288`, `src/lib/domain/ranking.ts:93` | Priya | ✅ |
 | B-05 | **A past Saturday-holiday credit is probably counted twice.** In "Left today" mode, credits for the year are added on top of the HR figure whatever their date, so the balance and carry-over come out one day high | `src/lib/domain/balance.ts:375` | Mei | likely |
 | B-06 | "Days left today" can go below zero (−20) | `src/components/leave/balance.tsx:146` | Richard | |
 | B-07 | The "Change what a leave day is worth" button in the Why sheet is squashed to 15 px tall | Why sheet | Mei | |
@@ -120,7 +120,7 @@ Severity: **Bug** (wrong result), **Major**, **Minor**, **Polish**. ✅ means ch
 
 **Priya, family planner**
 1. Sharing with her partner: a read-only link, or an .ics file for a booked trip. Hidden by D-023.
-2. The real cost for 4 with bags (B-04).
+2. The real cost for 4 with bags. Not possible with this fare data; low-cost fares are labelled instead (D-034).
 3. A visible school-holiday calendar: the dates, the year, and why a date was ruled out.
 4. A "not on sale yet, we'll watch it" state (F-05).
 5. Dates to avoid ("Raj can't do 1–7 Jun").

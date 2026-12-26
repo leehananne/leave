@@ -111,6 +111,14 @@ body { min-height: 100dvh; }
 .lv-goal-icon + .lv-goal-icon { margin-left: -5px; }
 /* What a window is best for: no gap when there's nothing to say. */
 .lv-badges { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; } /* wraps: the card scrolls down, never sideways */
+/* Same height as the badges beside it. The tap area reaches 44px without moving anything. */
+.lv-bags { position: relative; height: 24px; padding: 0 8px 0 10px; font-size: 12px; cursor: pointer; }
+.lv-bags::after { content: ""; position: absolute; inset: -10px 0; }
+.lv-bags .sdw-ic { width: 13px; height: 13px; }
+.lv-bags__note { display: flex; flex-direction: column; font: 400 15px/22px var(--font-sans); }
+.lv-bags__note :is(p, h3) { margin: 0; }
+.lv-bags__note h3 { margin-top: 16px; font: 600 15px/22px var(--font-sans); }
+.lv-bags__note h3 + p { color: var(--ink-muted); }
 .lv-badges:empty { padding: 6px 0; }
 .lv-detail-wrap { display: flex; gap: var(--space-6); align-items: flex-start; }
 
@@ -809,7 +817,7 @@ a.lv-ticket { display: block; color: inherit; text-decoration: none; }
 /* ---------- Narrow phones ---------- */
 /* Last, so it wins: short labels stay on one line at 360px. */
 @media (max-width: 379.98px) {
-  .lv-badges .sdw-ic, .lv-detail__what .sdw-arch:not(.lv-goal-icon) .sdw-ic { display: none; }
+  .lv-badges .sdw-ic:not(.lv-bags__more), .lv-detail__what .sdw-arch:not(.lv-goal-icon) .sdw-ic { display: none; }
   .lv-detail__what { gap: 6px; }
   .lv-detail__what .sdw-arch:not(.lv-goal-icon) { padding: 0 9px; }
   .sdw-key--compact { padding-inline: 8px; }

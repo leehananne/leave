@@ -1,5 +1,5 @@
 /**
- * The airlines a person can pick from (domain-rules.md §3, D-021, D-032): every passenger airline flying from Changi, plus
+ * The airlines a person can pick from (domain-rules.md §3, D-021, D-033): every passenger airline flying from Changi, plus
  * the long-haul ones that connect onwards. An airline missing here can never be turned on, so every fare it flies is
  * dropped. Alliances as of December 2026.
  */
