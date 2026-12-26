@@ -109,8 +109,8 @@ body { min-height: 100dvh; }
 .lv-goal-icons { display: flex; }
 .lv-detail__what .lv-goal-icon { width: 28px; padding: 0; box-shadow: 0 0 0 2px var(--canvas); }
 .lv-goal-icon + .lv-goal-icon { margin-left: -5px; }
-/* What a window is best for: one line, and no gap when there's nothing to say. */
-.lv-badges { display: flex; gap: 6px; padding: 10px 0; }
+/* What a window is best for: no gap when there's nothing to say. */
+.lv-badges { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; } /* wraps: the card scrolls down, never sideways */
 .lv-badges:empty { padding: 6px 0; }
 .lv-detail-wrap { display: flex; gap: var(--space-6); align-items: flex-start; }
 
